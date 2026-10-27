@@ -1,7 +1,123 @@
 export type LeadStatus = 'new' | 'interested' | 'follow_up' | 'converted';
-
 export type BusinessType = 'coaching' | 'salon' | 'retail' | 'general';
+export type KbCategory = 'faq' | 'services' | 'pricing_and_fees';
 
+export interface KnowledgeItem {
+  id: string;
+  category: KbCategory;
+  categoryLabel: string;
+  title: string;
+  content: string;
+  updatedAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  sender: 'customer' | 'ai' | 'human';
+  text: string;
+  timestamp: string;
+  deliveryStatus?: 'sent' | 'delivered' | 'read';
+  confidenceScore?: number;
+  sourceKBTitle?: string;
+  isApprovalPending?: boolean;
+  groundedIn?: string;
+}
+
+export interface Conversation {
+  id: string;
+  contactName: string;
+  phoneNumber: string;
+  status: LeadStatus;
+  needsAttention: boolean;
+  isHumanAssigned: boolean;
+  assignedTo: string;
+  lastMessagePreview: string;
+  lastMessageTime: string;
+  messages: ChatMessage[];
+}
+
+export interface BusinessProfile {
+  id: string;
+  name: string;
+  industry: string;
+  supportEmail: string;
+  supportEmailVerified?: boolean;
+  supportPhone: string;
+  timezone: string;
+  businessHours: string;
+  currency: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  role: 'owner' | 'manager' | 'agent' | 'viewer';
+  isEmailVerified?: boolean;
+  emailVerifiedAt?: string | null;
+}
+
+export interface VerificationRecord {
+  id: string;
+  email: string;
+  rawEmail?: string;
+  purpose: string;
+  status: 'pending' | 'verified' | 'expired' | 'max_attempts_exceeded' | 'superseded';
+  attempts: number;
+  maxAttempts: number;
+  resendEmailId?: string;
+  createdAt: string;
+  verifiedAt?: string | null;
+  expiresAt: string;
+}
+
+export interface VerificationStatus {
+  email: string;
+  isVerified: boolean;
+  isUserVerified: boolean;
+  isBusinessVerified: boolean;
+  pendingCode: boolean;
+  cooldownRemaining: number;
+  expiresRemaining: number;
+  verifiedAt?: string | null;
+}
+
+export interface WhatsAppConnection {
+  status: 'not_connected' | 'connected' | 'pending_verification';
+  provider: 'meta_cloud_api';
+  phoneNumber: string;
+  phoneNumberId: string;
+  wabaId: string;
+  webhookVerified: boolean;
+  isSandbox?: boolean;
+  lastConnectedAt: string | null;
+  graphApiVersion: string;
+}
+
+export interface AutomationSettings {
+  autoReplyEnabled: boolean;
+  welcomeMessage: string;
+  followupDelayHours: number;
+  followupMessage: string;
+  confidenceThreshold: number;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  status: 'Active' | 'Pending';
+}
+
+export interface GroundedAiResponse {
+  replyText: string;
+  matchedKbTitle: string | null;
+  category: string;
+  confidence: number;
+}
+
+// Legacy interfaces to maintain backward compatibility
 export interface Lead {
   id: string;
   contactName: string;
@@ -15,17 +131,6 @@ export interface Lead {
   lastMessagePreview: string;
   estimatedValue?: string;
   assignedStaff?: string;
-}
-
-export interface ChatMessage {
-  id: string;
-  sender: 'customer' | 'ai' | 'human';
-  text: string;
-  timestamp: string;
-  deliveryStatus?: 'sent' | 'delivered' | 'read';
-  confidenceScore?: number;
-  sourceKBTitle?: string;
-  isApprovalPending?: boolean;
 }
 
 export interface SampleScenario {

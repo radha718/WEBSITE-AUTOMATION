@@ -3,38 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FlowPilot AI — WhatsApp Business Automation & AI Lead Qualification</title>
-  <meta name="description" content="AI-powered WhatsApp Business automation platform for coaching institutes, educational businesses, salons, and local service providers. Manage enquiries, qualify leads, and streamline follow-ups." />
+  <title>FlowPilot AI — Automate Your WhatsApp. Grow Your Business.</title>
+  <meta name="description" content="Reply to customer enquiries automatically, manage leads, and follow up without doing everything manually." />
 
-  <!-- Preconnect to typography fonts -->
+  <!-- Preconnect to fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Tailwind CSS CDN Engine fallback -->
+  <!-- Tailwind CSS CDN fallback engine with navy and light-blue accents -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
           colors: {
-            brand: {
-              50: '#ecfdf5',
-              100: '#d1fae5',
-              200: '#a7f3d0',
-              300: '#6ee7b7',
-              400: '#34d399',
-              500: '#10b981',
-              600: '#059669',
-              700: '#047857',
-              800: '#065f46',
-              900: '#064e3b',
-              950: '#022c22',
-              whatsapp: '#25D366',
-              'whatsapp-dark': '#075e54',
-              'whatsapp-teal': '#128c7e',
-            },
-            charcoal: {
+            navy: {
               50: '#f8fafc',
               100: '#f1f5f9',
               200: '#e2e8f0',
@@ -46,638 +30,1239 @@
               800: '#1e293b',
               900: '#0f172a',
               950: '#020617',
+            },
+            lightblue: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
             }
           },
           fontFamily: {
-            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          boxShadow: {
-            'soft-xs': '0 1px 2px 0 rgba(15, 23, 42, 0.04)',
-            'soft-sm': '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
-            'soft-md': '0 4px 6px -1px rgba(15, 23, 42, 0.05), 0 2px 4px -2px rgba(15, 23, 42, 0.04)',
-            'soft-lg': '0 10px 15px -3px rgba(15, 23, 42, 0.06), 0 4px 6px -4px rgba(15, 23, 42, 0.04)',
-            'soft-xl': '0 20px 25px -5px rgba(15, 23, 42, 0.07), 0 8px 10px -6px rgba(15, 23, 42, 0.04)',
-            'glass': '0 8px 32px -4px rgba(15, 23, 42, 0.06), 0 1px 2px 0 rgba(15, 23, 42, 0.04)',
-            'device': '0 25px 60px -15px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.08)',
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
           }
         }
       }
     }
   </script>
 
-  <!-- Local compiled style -->
+  <!-- Local compiled styles -->
 
   <!-- Favicon -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23059669'><path d='M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.37 5.08L2.1 21.9l4.98-1.24C8.5 21.5 10.2 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.57 0-3.05-.43-4.32-1.18l-.31-.18-2.96.74.8-2.86-.2-.33C4.24 14.93 3.8 13.51 3.8 12c0-4.52 3.68-8.2 8.2-8.2s8.2 3.68 8.2 8.2-3.68 8.2-8.2 8.2z'/></svg>" />
-  <script type="module" crossorigin src="/assets/index-oQ36LFlz.js"></script>
-  <link rel="stylesheet" crossorigin href="/assets/index-Dk3Qy-nn.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%230f172a'><path d='M12 2C6.48 2 2 6.48 2 12c0 1.85.5 3.58 1.37 5.08L2.1 21.9l4.98-1.24C8.5 21.5 10.2 22 12 22c5.52 0 10-4.48 10-10S17.52 2 12 2zm0 18c-1.57 0-3.05-.43-4.32-1.18l-.31-.18-2.96.74.8-2.86-.2-.33C4.24 14.93 3.8 13.51 3.8 12c0-4.52 3.68-8.2 8.2-8.2s8.2 3.68 8.2 8.2-3.68 8.2-8.2 8.2z'/></svg>" />
+  <script type="module" crossorigin src="/assets/index-DVPlc2i_.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-KZLT4pZp.css">
 </head>
 
-<body class="bg-[#fafbfe] text-charcoal-800 antialiased selection:bg-brand-500/15 selection:text-brand-950 font-sans">
+<body class="bg-white text-slate-800 antialiased font-sans flex flex-col min-h-screen">
 
   <!-- =========================================================================
-       SYSTEM TRUST & COMPLIANCE RIBBON
+       LANDING PAGE VIEW
        ========================================================================= -->
-  <div class="bg-charcoal-950 text-white text-xs border-b border-charcoal-800/80 py-2 px-4 transition-all">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      <div class="flex items-center gap-2 truncate">
-        <span class="inline-flex items-center justify-center w-2 h-2 rounded-full bg-emerald-400"></span>
-        <span class="text-charcoal-300 font-medium truncate">Official Meta Cloud API Graph v21.0 Compliant Architecture</span>
-      </div>
-      <div class="hidden sm:flex items-center gap-6 text-charcoal-400 font-mono text-[11px] tabular-nums">
-        <span>Zero Unofficial Scraping</span>
-        <span class="text-charcoal-700">|</span>
-        <span>99.4% Response SLA</span>
-        <span class="text-charcoal-700">|</span>
-        <button type="button" data-open-connection-modal class="text-brand-400 hover:text-brand-300 transition-colors font-sans">
-          Sandbox Status: <span class="whatsapp-status-badge font-semibold text-emerald-400">Simulation Ready</span>
-        </button>
-      </div>
-    </div>
-  </div>
+  <div id="landing-page-view" class="flex-1 flex flex-col">
 
-  <!-- =========================================================================
-       NAVIGATION BAR (Apple Translucent Material)
-       ========================================================================= -->
-  <header id="main-navbar" class="sticky top-0 z-40 w-full glass-panel border-b border-slate-200/70 transition-all duration-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16">
+    <!-- 1. NAVIGATION BAR -->
+    <header class="sticky top-0 z-30 w-full bg-white/95 backdrop-blur-sm border-b border-slate-200">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex items-center justify-between h-16">
 
-        <!-- Brand Identity -->
-        <a href="#" class="flex items-center gap-3 group focus:outline-none focus:ring-2 focus:ring-brand-500 rounded-xl p-1">
-          <div class="w-9 h-9 rounded-xl bg-charcoal-950 flex items-center justify-center text-white shadow-soft-sm group-hover:scale-105 transition-transform">
-            <svg class="w-5 h-5 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
-              <path d="M12 8v4l3 2"></path>
-            </svg>
-          </div>
-          <div class="flex items-baseline gap-1.5">
-            <span class="font-extrabold text-lg text-charcoal-950 tracking-tight">FlowPilot</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">AI</span>
-          </div>
-        </a>
-
-        <!-- Desktop Navigation Links -->
-        <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-charcoal-600">
-          <a href="#features" class="hover:text-charcoal-950 transition-colors">Features</a>
-          <a href="#how-it-works" class="hover:text-charcoal-950 transition-colors">How It Works</a>
-          <a href="#interactive-demo" class="hover:text-charcoal-950 transition-colors flex items-center gap-1.5">
-            <span>Live Studio</span>
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <!-- FlowPilot AI logo -->
+          <a href="#" class="flex items-center gap-2.5 text-slate-900 group">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white">
+              <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                <path d="M12 8v4l3 2"></path>
+              </svg>
+            </div>
+            <span class="font-bold text-lg tracking-tight">FlowPilot AI</span>
           </a>
-          <a href="#use-cases" class="hover:text-charcoal-950 transition-colors">Solutions</a>
-          <a href="#pricing" class="hover:text-charcoal-950 transition-colors">Pricing</a>
-          <a href="#faq" class="hover:text-charcoal-950 transition-colors">FAQ</a>
-        </nav>
 
-        <!-- Header Actions -->
-        <div class="hidden md:flex items-center gap-3">
+          <!-- Desktop Navigation -->
+          <nav class="hidden md:flex items-center gap-8 text-sm font-medium text-slate-600">
+            <a href="#how-it-works" class="hover:text-slate-900 transition-colors" data-i18n="nav_how_it_works">How It Works</a>
+            <a href="#features" class="hover:text-slate-900 transition-colors" data-i18n="nav_features">Features</a>
+          </nav>
+
+          <!-- Desktop Actions -->
+          <div class="hidden md:flex items-center gap-3">
+            <!-- Language Toggle Button (EN | हिंदी) -->
+            <button
+              type="button"
+              id="lang-toggle-btn"
+              class="lang-toggle-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shadow-2xs"
+              aria-label="Switch Language / भाषा बदलें"
+              title="Switch Language (English / हिंदी)"
+            >
+              <svg class="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span class="lang-text-en font-bold text-sky-600">EN</span>
+              <span class="text-slate-300 font-normal">|</span>
+              <span class="lang-text-hi text-slate-500 font-normal">हिंदी</span>
+            </button>
+
+            <button
+              type="button"
+              id="nav-signin-btn"
+              class="text-sm font-medium text-slate-700 hover:text-slate-900 px-3 py-2 rounded-lg hover:bg-slate-50 transition-colors"
+              data-i18n="nav_signin"
+            >
+              Sign In
+            </button>
+            <button
+              type="button"
+              id="nav-connect-btn"
+              class="btn-primary"
+              data-i18n="nav_connect_wa"
+            >
+              Connect WhatsApp
+            </button>
+          </div>
+
+          <!-- Mobile menu button -->
           <button
             type="button"
-            data-open-connection-modal
-            class="whatsapp-status-badge btn-tactile text-xs font-semibold px-3 py-1.5 rounded-lg bg-slate-100 text-charcoal-700 hover:bg-slate-200 border border-slate-200/80"
+            id="mobile-nav-toggle-btn"
+            class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 focus:outline-none"
+            aria-label="Toggle menu"
           >
-            Connect WhatsApp
-          </button>
-          <button
-            type="button"
-            data-open-signin
-            class="btn-tactile text-sm font-medium text-charcoal-700 hover:text-charcoal-950 px-3 py-1.5"
-          >
-            Sign In
-          </button>
-          <button
-            type="button"
-            data-open-signup
-            data-plan="growth"
-            class="btn-tactile inline-flex items-center justify-center px-4 py-2 rounded-xl text-sm font-semibold text-white bg-charcoal-950 hover:bg-charcoal-800 shadow-soft-sm"
-          >
-            Start Free Trial
-          </button>
-        </div>
-
-        <!-- Mobile Menu Toggle Button -->
-        <button
-          type="button"
-          id="mobile-menu-toggle-btn"
-          aria-label="Open Navigation Menu"
-          aria-expanded="false"
-          class="md:hidden p-2 rounded-lg text-charcoal-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500"
-        >
-          <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7" />
-          </svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Mobile Drawer Overlay -->
-    <div id="mobile-menu-backdrop" class="hidden fixed inset-0 bg-charcoal-950/40 backdrop-blur-sm z-40 transition-opacity"></div>
-
-    <!-- Mobile Menu Drawer Content -->
-    <div id="mobile-menu-drawer" class="hidden fixed top-0 right-0 bottom-0 w-80 max-w-[85vw] bg-white z-50 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
-      <div>
-        <div class="flex items-center justify-between pb-6 border-b border-slate-100">
-          <span class="font-extrabold text-lg text-charcoal-950 tracking-tight">FlowPilot AI</span>
-          <button type="button" id="mobile-menu-close-btn" class="p-2 text-charcoal-400 hover:text-charcoal-700">
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
         </div>
-        <nav class="flex flex-col gap-4 mt-6 text-base font-medium text-charcoal-700">
-          <a href="#features" class="py-2 hover:text-brand-700">Features</a>
-          <a href="#how-it-works" class="py-2 hover:text-brand-700">How It Works</a>
-          <a href="#interactive-demo" class="py-2 hover:text-brand-700">Interactive Studio</a>
-          <a href="#use-cases" class="py-2 hover:text-brand-700">Solutions</a>
-          <a href="#pricing" class="py-2 hover:text-brand-700">Pricing</a>
-          <a href="#faq" class="py-2 hover:text-brand-700">FAQ</a>
-        </nav>
-      </div>
-      <div class="pt-6 border-t border-slate-100 flex flex-col gap-3">
-        <button type="button" data-open-connection-modal class="w-full py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-charcoal-800 text-center">
-          WhatsApp Settings
-        </button>
-        <button type="button" data-open-signin class="w-full py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-charcoal-800 text-center">
-          Sign In
-        </button>
-        <button type="button" data-open-signup class="w-full py-2.5 rounded-xl bg-charcoal-950 text-white text-sm font-semibold text-center">
-          Start Free Trial
-        </button>
-      </div>
-    </div>
-  </header>
 
-  <main>
-    <!-- =========================================================================
-         SECTION 1: HERO WORKSPACE & LIVE CO-PILOT SHOWCASE
-         ========================================================================= -->
-    <section class="relative pt-12 pb-20 md:pt-20 md:pb-28 overflow-hidden bg-gradient-to-b from-white via-[#fafbfe] to-white border-b border-slate-200/60">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
-
-          <!-- Left Column: High-Impact Persuasion -->
-          <div class="lg:col-span-6 space-y-6">
-
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-100/80 border border-slate-200 text-xs font-semibold text-charcoal-800">
-              <span class="w-2 h-2 rounded-full bg-brand-500 animate-pulse"></span>
-              <span>Autonomous WhatsApp Sales & Admission Assistant</span>
-            </div>
-
-            <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-charcoal-950 tracking-tight leading-[1.08]">
-              Turn WhatsApp Enquiries Into Enrolled Students and Paying Clients.
-            </h1>
-
-            <p class="text-lg sm:text-xl text-charcoal-600 leading-relaxed max-w-2xl text-pretty">
-              Connect your official WhatsApp Business number to verified syllabi, salon menus, and product catalogs. FlowPilot AI qualifies leads in 1.8 seconds, drafts grounded replies for counselor approval, and automates 24h follow-ups.
-            </p>
-
-            <!-- Tactile CTAs -->
-            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-2">
-              <a
-                href="#interactive-demo"
-                class="btn-tactile inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-charcoal-950 text-white font-semibold text-sm shadow-soft-md hover:bg-charcoal-800"
-              >
-                <span>Launch Interactive Studio</span>
-                <svg class="w-4 h-4 text-brand-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </a>
-
-              <button
-                type="button"
-                data-open-connection-modal
-                class="btn-tactile inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-white border border-slate-200 text-charcoal-800 font-semibold text-sm shadow-soft-xs hover:bg-slate-50 hover:border-slate-300"
-              >
-                <svg class="w-4 h-4 text-brand-600" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2z"/>
-                </svg>
-                <span>Connect WhatsApp Account</span>
-              </button>
-            </div>
-
-            <!-- Trust proof points -->
-            <div class="pt-6 border-t border-slate-200/70 grid grid-cols-3 gap-4 text-xs">
-              <div>
-                <span class="block font-extrabold text-charcoal-950 text-base tabular-nums">1.8s</span>
-                <span class="text-charcoal-500 font-medium">Avg First Response</span>
-              </div>
-              <div>
-                <span class="block font-extrabold text-charcoal-950 text-base tabular-nums">100%</span>
-                <span class="text-charcoal-500 font-medium">Grounded Knowledge</span>
-              </div>
-              <div>
-                <span class="block font-extrabold text-charcoal-950 text-base tabular-nums">Meta v21</span>
-                <span class="text-charcoal-500 font-medium">Cloud API Standard</span>
-              </div>
-            </div>
-
+        <!-- Mobile dropdown -->
+        <div id="mobile-nav-menu" class="hidden md:hidden border-t border-slate-100 py-4 space-y-3">
+          <div class="flex items-center justify-between py-2 border-b border-slate-100">
+            <span class="text-xs font-medium text-slate-600" data-i18n="nav_lang_toggle">Language / भाषा</span>
+            <button
+              type="button"
+              id="mobile-lang-toggle-btn"
+              class="lang-toggle-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 shadow-2xs"
+            >
+              <span class="lang-text-en font-bold text-sky-600">EN</span>
+              <span class="text-slate-300 font-normal">|</span>
+              <span class="lang-text-hi text-slate-500 font-normal">हिंदी</span>
+            </button>
           </div>
-
-          <!-- Right Column: Interactive Hero Mockup Card -->
-          <div class="lg:col-span-6">
-            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-glass-lg relative overflow-hidden">
-
-              <div class="flex items-center justify-between pb-4 border-b border-slate-200/80 mb-6">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-3 h-3 rounded-full bg-emerald-500"></div>
-                  <span class="font-bold text-xs uppercase tracking-wider text-charcoal-900">Live Copilot Telemetry</span>
-                </div>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 tabular-nums">
-                  Simulated Active Window: 23h 48m
-                </span>
-              </div>
-
-              <!-- Interactive Scenario Preview Bubble -->
-              <div class="space-y-4">
-                <div class="chat-bubble-inbound p-4 max-w-[90%]">
-                  <div class="flex items-center justify-between text-xs mb-1">
-                    <span class="font-semibold text-charcoal-950">Aarav Patel (Parent)</span>
-                    <span class="text-charcoal-400 font-mono text-[11px]">10:14 AM</span>
-                  </div>
-                  <p class="text-sm text-charcoal-800 leading-relaxed">
-                    "Hello! My sister is preparing for NEET 2026. What are your weekend batch timings and fee structure for the Two-Year Comprehensive Program?"
-                  </p>
-                </div>
-
-                <div class="chat-bubble-outbound-ai p-4 max-w-[92%] ml-auto border border-emerald-200/90">
-                  <div class="flex items-center justify-between text-xs mb-1.5 pb-1 border-b border-emerald-200/60">
-                    <div class="flex items-center gap-1.5 font-semibold text-brand-900">
-                      <span class="w-4 h-4 rounded-full bg-brand-600 text-white text-[9px] flex items-center justify-center font-bold">AI</span>
-                      <span>FlowPilot Grounded Reply</span>
-                    </div>
-                    <span class="text-[11px] font-mono text-emerald-800 font-bold tabular-nums">96% Grounded</span>
-                  </div>
-                  <p class="text-sm text-charcoal-900 leading-relaxed">
-                    "Hi Aarav! Apex Academy's NEET 2026 2-Year Weekend Batch meets Saturdays (3 PM – 7 PM) and Sundays (9 AM – 2 PM). The program fee is $950/year with study kits and mock tests included. Would you like me to hold a free trial seat for her this Saturday?"
-                  </p>
-                  <div class="mt-2.5 pt-1.5 border-t border-emerald-200/50 flex items-center justify-between text-[11px] text-emerald-900 font-medium">
-                    <span class="truncate">Source: NEET 2026 Weekend Curriculum Schedule</span>
-                    <span class="text-emerald-700 font-semibold shrink-0">✓✓ Sent</span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Live Stage Indicator -->
-              <div class="mt-6 pt-4 border-t border-slate-200/80 flex items-center justify-between text-xs">
-                <span class="text-charcoal-500 font-medium">CRM Pipeline Status:</span>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                  <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-                  Interested Lead ($950)
-                </span>
-              </div>
-
-            </div>
+          <a href="#how-it-works" class="block text-sm font-medium text-slate-700 hover:text-slate-900 py-1" data-i18n="nav_how_it_works">How It Works</a>
+          <a href="#features" class="block text-sm font-medium text-slate-700 hover:text-slate-900 py-1" data-i18n="nav_features">Features</a>
+          <div class="pt-2 flex flex-col gap-2">
+            <button type="button" id="mobile-nav-signin-btn" class="w-full py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg" data-i18n="nav_signin">Sign In</button>
+            <button type="button" id="mobile-nav-connect-btn" class="w-full btn-primary" data-i18n="nav_connect_wa">Connect WhatsApp</button>
           </div>
+        </div>
+      </div>
+    </header>
 
+    <!-- 2. HERO SECTION -->
+    <section class="py-16 md:py-24 bg-white border-b border-slate-100">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-3xl mx-auto mb-12">
+          <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold text-slate-900 tracking-tight leading-tight mb-5" data-i18n="hero_title">
+            Automate Your WhatsApp.<br class="hidden sm:inline" /> Grow Your Business.
+          </h1>
+          <p class="text-lg sm:text-xl text-slate-600 leading-relaxed max-w-2xl mx-auto mb-8" data-i18n="hero_desc">
+            Reply to customer enquiries automatically, manage leads, and follow up without doing everything manually.
+          </p>
+
+          <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <button
+              type="button"
+              id="hero-connect-btn"
+              class="w-full sm:w-auto btn-primary px-6 py-3 text-base"
+              data-i18n="hero_cta_primary"
+            >
+              Connect WhatsApp
+            </button>
+            <a
+              href="#how-it-works"
+              class="w-full sm:w-auto btn-secondary px-6 py-3 text-base"
+              data-i18n="hero_cta_secondary"
+            >
+              See How It Works
+            </a>
+          </div>
         </div>
 
+        <!-- One clean product preview showing a WhatsApp conversation and automated reply -->
+        <div class="max-w-xl mx-auto">
+          <div class="border border-slate-200 rounded-2xl bg-white shadow-sm overflow-hidden">
+            <!-- Preview header -->
+            <div class="bg-slate-900 px-4 py-3 flex items-center justify-between text-white">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-slate-700 flex items-center justify-center font-semibold text-sm text-sky-300">
+                  SJ
+                </div>
+                <div>
+                  <div class="font-semibold text-sm leading-tight">Sarah Jenkins</div>
+                  <div class="text-xs text-slate-300" data-i18n="preview_inbound_title">WhatsApp Inbound Enquiry</div>
+                </div>
+              </div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-sky-950 text-sky-200 border border-sky-800" data-i18n="preview_lead_captured">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                Lead Captured
+              </span>
+            </div>
+
+            <!-- Preview messages -->
+            <div class="p-6 bg-slate-50 space-y-4">
+              <!-- Customer question -->
+              <div class="flex flex-col items-start">
+                <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-4 shadow-sm text-sm text-slate-800 max-w-[88%]">
+                  <p data-i18n="preview_cust_q">Hi! What are your consultation fees and are you open on Saturdays?</p>
+                </div>
+                <span class="text-[11px] text-slate-400 mt-1 ml-1">10:14 AM</span>
+              </div>
+
+              <!-- Automated AI reply -->
+              <div class="flex flex-col items-end">
+                <div class="bg-sky-50 border border-sky-200/80 rounded-2xl rounded-tr-sm p-4 shadow-sm text-sm text-slate-800 max-w-[88%]">
+                  <div class="flex items-center gap-1.5 text-xs font-semibold text-sky-800 mb-1" data-i18n="preview_instant_reply">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+                    </svg>
+                    FlowPilot AI • Instant Reply
+                  </div>
+                  <p data-i18n="preview_ai_reply">Hello Sarah! Our initial consultation is $75 (45 minutes). Yes, we're open Saturdays from 10:00 AM to 4:00 PM EST. Would you like me to book a consultation slot for you this Saturday?</p>
+                </div>
+                <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mt-1 mr-1">
+                  <span>10:14 AM</span>
+                  <span>•</span>
+                  <span class="text-sky-700 font-medium" data-i18n="preview_delivered_auto">Delivered automatically</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Preview footer note -->
+            <div class="px-6 py-3 bg-white border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+              <span data-i18n="preview_status_lead">Status: <strong class="text-slate-700">Interested Lead</strong></span>
+              <span data-i18n="preview_grounded">Grounded in your business FAQs</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- =========================================================================
-         SECTION 2: META CLOUD API ARCHITECTURE (Official vs Unofficial)
-         ========================================================================= -->
-    <section class="py-16 md:py-24 bg-white border-b border-slate-200/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="max-w-3xl mb-12">
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-            Built Strictly on the Official Meta WhatsApp Business Cloud API.
+    <!-- 3. HOW IT WORKS -->
+    <section id="how-it-works" class="py-16 md:py-20 bg-slate-50 border-b border-slate-100">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3">
+            How It Works
           </h2>
-          <p class="mt-3 text-base sm:text-lg text-charcoal-600 leading-relaxed text-pretty">
-            Never risk losing your business phone number to unofficial QR-code scrapers. FlowPilot AI connects directly to Meta's verified enterprise endpoints.
+          <p class="text-base text-slate-600">
+            Set up in minutes without any technical expertise.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-
-          <!-- Official Meta Architecture Card -->
-          <div class="rounded-3xl p-8 bg-emerald-50/50 border border-emerald-200 shadow-soft-sm relative flex flex-col justify-between">
-            <div class="space-y-4">
-              <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
-                <svg class="w-5 h-5 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                  <path d="m9 12 2 2 4-4"/>
-                </svg>
-                <span>FlowPilot Official Architecture</span>
-              </div>
-              <h3 class="text-xl font-bold text-charcoal-950">Official Meta Graph API v21.0</h3>
-              <p class="text-sm text-charcoal-700 leading-relaxed">
-                Uses official Meta Embedded Signup. We never ask for your personal WhatsApp session keys or scan-linked device web logins.
-              </p>
-              <ul class="space-y-2.5 text-xs text-charcoal-700 pt-2 font-medium">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Zero phone number ban risk (authorized by WhatsApp)
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Real-time webhook delivery with &lt;200ms latency
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Compliant with the official 24-hour customer service window
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Automated switch to verified Meta utility templates after window expiry
-                </li>
-              </ul>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <!-- Step 1 -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 text-center">
+            <div class="w-12 h-12 rounded-xl bg-slate-900 text-sky-400 font-bold text-lg flex items-center justify-center mx-auto mb-4">
+              1
             </div>
-
-            <div class="mt-6 pt-4 border-t border-emerald-200/80 flex items-center justify-between">
-              <span class="text-xs font-semibold text-emerald-800">Status: Meta Graph v21.0 Ready</span>
-              <button type="button" data-open-connection-modal class="text-xs font-bold text-emerald-800 hover:text-emerald-950 underline underline-offset-2">
-                Launch Sandbox Pairing →
-              </button>
-            </div>
-          </div>
-
-          <!-- Unofficial Scrapers Warning Card -->
-          <div class="rounded-3xl p-8 bg-slate-50 border border-slate-200 shadow-soft-sm flex flex-col justify-between">
-            <div class="space-y-4">
-              <div class="flex items-center gap-2 text-rose-700 font-bold text-sm">
-                <svg class="w-5 h-5 text-rose-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="15" y1="9" x2="9" y2="15"/>
-                  <line x1="9" y1="9" x2="15" y2="15"/>
-                </svg>
-                <span>Unofficial Web-Scraper Tools</span>
-              </div>
-              <h3 class="text-xl font-bold text-charcoal-950">Reverse-Engineered Web Sessions</h3>
-              <p class="text-sm text-charcoal-600 leading-relaxed">
-                Platforms that ask you to scan a WhatsApp Web QR code run headless browser scripts that violate Meta's Terms of Service.
-              </p>
-              <ul class="space-y-2.5 text-xs text-charcoal-600 pt-2 font-medium">
-                <li class="flex items-center gap-2 text-rose-800">
-                  <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-                  High probability of permanent WhatsApp phone number bans
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                  Frequent connection drops when WhatsApp web client updates
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                  Unencrypted storage of user session cookies on third-party servers
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
-                  No audit logs or enterprise RBAC access controls
-                </li>
-              </ul>
-            </div>
-
-            <div class="mt-6 pt-4 border-t border-slate-200 flex items-center justify-between text-xs text-charcoal-500">
-              <span>Risk Level: Extreme / Non-compliant</span>
-              <span class="font-mono text-[11px] text-slate-500">Banned by Meta Terms</span>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 3: THE INTERACTIVE STUDIO (Masterpiece Interactive Demo)
-         ========================================================================= -->
-    <section id="interactive-demo" class="py-20 md:py-28 bg-[#fafbfe] border-b border-slate-200/80">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-              Interactive Automation Studio & CRM Pipeline.
-            </h2>
-            <p class="mt-2 text-base sm:text-lg text-charcoal-600 leading-relaxed max-w-2xl text-pretty">
-              Switch customer scenarios, simulate live enquiries, approve AI responses, and watch the pipeline analytics recalculate in real time.
+            <h3 class="text-lg font-bold text-slate-900 mb-2" data-i18n="hiw_step1_title">Connect WhatsApp</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="hiw_step1_desc">
+              Connect your business account securely through the official Meta WhatsApp Business Platform.
             </p>
           </div>
 
-          <!-- Scenario Switchers (Interactive Buttons) -->
-          <div class="flex flex-col sm:flex-row gap-2" id="demo-scenario-selectors">
-            <!-- Rendered dynamically by demoManager.ts -->
+          <!-- Step 2 -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 text-center">
+            <div class="w-12 h-12 rounded-xl bg-slate-900 text-sky-400 font-bold text-lg flex items-center justify-center mx-auto mb-4">
+              2
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2" data-i18n="hiw_step2_title">Set Up Your AI</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="hiw_step2_desc">
+              Add your FAQs, services, pricing, and business information in simple plain English.
+            </p>
+          </div>
+
+          <!-- Step 3 -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 text-center">
+            <div class="w-12 h-12 rounded-xl bg-slate-900 text-sky-400 font-bold text-lg flex items-center justify-center mx-auto mb-4">
+              3
+            </div>
+            <h3 class="text-lg font-bold text-slate-900 mb-2" data-i18n="hiw_step3_title">Automate Enquiries</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="hiw_step3_desc">
+              Let AI answer common questions instantly and help qualify leads 24 hours a day.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ESSENTIAL FEATURES (Only four features) -->
+    <section id="features" class="py-16 md:py-20 bg-white border-b border-slate-100">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center max-w-2xl mx-auto mb-14">
+          <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight mb-3" data-i18n="feat_title">
+            Essential Features
+          </h2>
+          <p class="text-base text-slate-600" data-i18n="feat_subtitle">
+            Everything your business needs to manage customer conversations effortlessly.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-4xl mx-auto">
+          <!-- Feature 1: AI-powered WhatsApp replies -->
+          <div class="border border-slate-200 rounded-xl p-6 hover:border-slate-300 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5" data-i18n="feat1_title">AI-Powered WhatsApp Replies</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="feat1_desc">
+              Instant, accurate answers to common customer questions based solely on your verified business knowledge.
+            </p>
+          </div>
+
+          <!-- Feature 2: Automatic lead capture -->
+          <div class="border border-slate-200 rounded-xl p-6 hover:border-slate-300 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5" data-i18n="feat2_title">Automatic Lead Capture</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="feat2_desc">
+              Automatically identifies interested prospects and records their contact details as soon as they message.
+            </p>
+          </div>
+
+          <!-- Feature 3: Follow-up reminders -->
+          <div class="border border-slate-200 rounded-xl p-6 hover:border-slate-300 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5" data-i18n="feat3_title">Follow-Up Reminders</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="feat3_desc">
+              Track pending enquiries and trigger timely follow-up messages so prospective customers never slip away.
+            </p>
+          </div>
+
+          <!-- Feature 4: Human handover when needed -->
+          <div class="border border-slate-200 rounded-xl p-6 hover:border-slate-300 transition-colors">
+            <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <polyline points="16 11 18 13 22 9"></polyline>
+              </svg>
+            </div>
+            <h3 class="text-base font-bold text-slate-900 mb-1.5" data-i18n="feat4_title">Human Handover When Needed</h3>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="feat4_desc">
+              Pause AI automation and step in with one click whenever an enquiry requires a personal human touch.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FINAL CALL TO ACTION -->
+    <section class="py-16 md:py-20 bg-slate-900 text-white text-center">
+      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight mb-4" data-i18n="cta_title">
+          Ready to simplify your customer communication?
+        </h2>
+        <p class="text-slate-300 text-base sm:text-lg mb-8 max-w-xl mx-auto" data-i18n="cta_desc">
+          Start answering enquiries automatically and convert more WhatsApp conversations into paying customers.
+        </p>
+        <button
+          type="button"
+          id="cta-get-started-btn"
+          class="btn-accent px-8 py-3 text-base font-semibold"
+          data-i18n="cta_btn"
+        >
+          Get Started
+        </button>
+      </div>
+    </section>
+
+    <!-- 6. MINIMAL FOOTER -->
+    <footer class="mt-auto bg-white border-t border-slate-200 py-8 text-sm text-slate-500">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-slate-800">FlowPilot AI</span>
+          <span data-i18n="footer_rights">© 2026. All rights reserved.</span>
+        </div>
+        <div class="flex items-center gap-6">
+          <a href="#" id="footer-privacy-btn" class="hover:text-slate-800 transition-colors" data-i18n="footer_privacy">Privacy Policy</a>
+          <a href="#" id="footer-terms-btn" class="hover:text-slate-800 transition-colors" data-i18n="footer_terms">Terms</a>
+          <a href="#" id="footer-contact-btn" class="hover:text-slate-800 transition-colors" data-i18n="footer_contact">Contact</a>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+
+  <!-- =========================================================================
+       SIMPLE USER DASHBOARD VIEW
+       ========================================================================= -->
+  <div id="dashboard-view" class="hidden flex-1 flex flex-col bg-slate-50 min-h-screen">
+
+    <!-- Dashboard Top Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+          <a href="#" id="dash-logo-link" class="flex items-center gap-2.5 text-slate-900 font-bold text-lg">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center text-white">
+              <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+              </svg>
+            </div>
+            <span>FlowPilot AI</span>
+          </a>
+          <span class="text-slate-300 hidden sm:inline">|</span>
+          <span id="dash-current-section-title" class="text-sm font-semibold text-slate-700 hidden sm:inline">Overview</span>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <!-- Language Toggle Button in Dashboard (EN | हिंदी) -->
+          <button
+            type="button"
+            id="dash-lang-toggle-btn"
+            class="lang-toggle-btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition-colors shadow-2xs"
+            aria-label="Switch Language / भाषा बदलें"
+            title="Switch Language (English / हिंदी)"
+          >
+            <svg class="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="2" y1="12" x2="22" y2="12"></line>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+            </svg>
+            <span class="lang-text-en font-bold text-sky-600">EN</span>
+            <span class="text-slate-300 font-normal">|</span>
+            <span class="lang-text-hi text-slate-500 font-normal">हिंदी</span>
+          </button>
+
+          <!-- Email verification indicator -->
+          <div id="dash-top-email-verified-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 cursor-pointer hover:bg-amber-100 transition-colors" title="Click to verify your email">
+            <svg id="dash-top-email-icon-unverified" class="w-3.5 h-3.5 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd" />
+            </svg>
+            <svg id="dash-top-email-icon-verified" class="w-3.5 h-3.5 text-emerald-600 hidden" fill="currentColor" viewBox="0 0 20 20">
+              <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+            </svg>
+            <span id="dash-top-email-verified-text" data-i18n="dash_email_verify">Verify Email</span>
+          </div>
+
+          <!-- WhatsApp indicator -->
+          <div id="dash-top-wa-pill" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200">
+            <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="dash-top-wa-text" data-i18n="dash_wa_not_connected">Not Connected</span>
+          </div>
+
+          <button
+            type="button"
+            id="dash-view-website-btn"
+            class="text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition-colors"
+            data-i18n="dash_view_website"
+          >
+            View Website
+          </button>
+
+          <button
+            type="button"
+            id="dash-signout-btn"
+            class="text-xs sm:text-sm font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg transition-colors"
+            data-i18n="dash_signout"
+          >
+            Sign Out
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Dashboard Main Layout -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 flex flex-col md:flex-row gap-6">
+
+      <!-- Sidebar on Desktop / Menu on Mobile -->
+      <aside class="w-full md:w-60 flex-shrink-0">
+        <nav class="bg-white border border-slate-200 rounded-xl p-2 flex md:flex-col gap-1 overflow-x-auto">
+          <!-- Overview Tab -->
+          <button
+            type="button"
+            data-dash-tab="overview"
+            class="dash-nav-btn active flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-900 bg-slate-100 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+            <span data-i18n="dash_overview">Overview</span>
+          </button>
+
+          <!-- Inbox Tab -->
+          <button
+            type="button"
+            data-dash-tab="inbox"
+            class="dash-nav-btn flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+              <span data-i18n="dash_inbox">Inbox</span>
+            </div>
+            <span id="dash-nav-inbox-badge" class="px-1.5 py-0.5 rounded text-xs font-semibold bg-sky-100 text-sky-800">2</span>
+          </button>
+
+          <!-- Knowledge Base Tab -->
+          <button
+            type="button"
+            data-dash-tab="knowledge-base"
+            class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span data-i18n="dash_kb">Knowledge Base</span>
+          </button>
+
+          <!-- Automation Tab -->
+          <button
+            type="button"
+            data-dash-tab="automation"
+            class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polyline>
+            </svg>
+            <span data-i18n="dash_automation">Automation</span>
+          </button>
+
+          <!-- Settings Tab -->
+          <button
+            type="button"
+            data-dash-tab="settings"
+            class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+            <span data-i18n="dash_settings">Settings</span>
+          </button>
+        </nav>
+      </aside>
+        </nav>
+      </aside>
+
+      <!-- Dashboard Main Content Area -->
+      <main class="flex-1 min-w-0">
+
+        <!-- ==================== TAB 1: OVERVIEW ==================== -->
+        <div id="section-overview" class="dash-section space-y-6">
+
+          <!-- WhatsApp Connection Status Banner -->
+          <div id="dash-wa-status-card" class="bg-white border border-slate-200 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <div id="dash-wa-icon-box" class="w-10 h-10 rounded-lg bg-slate-100 flex items-center justify-center text-slate-600 flex-shrink-0">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="flex items-center gap-2">
+                  <h3 class="font-bold text-slate-900 text-sm">WhatsApp Connection Status</h3>
+                  <span id="dash-wa-status-tag" class="badge badge-new">Not Connected</span>
+                </div>
+                <p id="dash-wa-status-desc" class="text-xs text-slate-500 mt-0.5">
+                  Connect your business WhatsApp number through Meta to start receiving customer enquiries.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="dash-wa-action-btn"
+              class="btn-primary text-xs sm:text-sm py-2 px-4 whitespace-nowrap"
+            >
+              Connect WhatsApp
+            </button>
+          </div>
+
+          <!-- Key Metrics: Simple, clear, no excessive telemetry -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <!-- New enquiries -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+              <div class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1" data-i18n="ov_enquiries_today">New Enquiries Today</div>
+              <div class="flex items-baseline justify-between">
+                <div id="metric-new-enquiries" class="text-2xl font-bold text-slate-900">2</div>
+                <span class="text-xs font-medium text-sky-600 bg-sky-50 px-2 py-0.5 rounded" data-i18n="ov_enquiries_sub">+3 from yesterday</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-2" data-i18n="ov_leads_sub">Incoming questions awaiting reply</div>
+            </div>
+
+            <!-- Leads requiring attention -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+              <div class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1" data-i18n="ov_leads_attention">Leads Requiring Attention</div>
+              <div class="flex items-baseline justify-between">
+                <div id="metric-attention-leads" class="text-2xl font-bold text-slate-900">2</div>
+                <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Action needed</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-2">Enquiries ready for human booking or follow-up</div>
+            </div>
+
+            <!-- Automation Status -->
+            <div class="bg-white border border-slate-200 rounded-xl p-5">
+              <div class="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1" data-i18n="ov_auto_status">AI Automation Status</div>
+              <div class="flex items-baseline justify-between">
+                <div id="metric-automation-status" class="text-2xl font-bold text-slate-900">Active</div>
+                <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">24/7 Enabled</span>
+              </div>
+              <div class="text-xs text-slate-500 mt-2">Grounded in your Knowledge Base</div>
+            </div>
+          </div>
+
+          <!-- Recent Conversations -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base" data-i18n="ov_recent_conversations">Recent Customer Enquiries</h3>
+                <p class="text-xs text-slate-500">Latest customer enquiries received on WhatsApp</p>
+              </div>
+              <button
+                type="button"
+                id="overview-goto-inbox-btn"
+                class="text-xs font-semibold text-sky-600 hover:text-sky-700"
+                data-i18n="ov_view_all_inbox"
+              >
+                View all in Inbox →
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs text-slate-400 font-medium uppercase tracking-wider">
+                    <th class="py-2.5 px-3">Customer</th>
+                    <th class="py-2.5 px-3">Status</th>
+                    <th class="py-2.5 px-3">Mode</th>
+                    <th class="py-2.5 px-3">Last Message</th>
+                    <th class="py-2.5 px-3 text-right">Time</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-recent-convs-tbody" class="divide-y divide-slate-100 text-slate-700">
+                  <!-- Injected dynamically -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
 
-        <!-- Studio Workspace Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-          <!-- Left Column: Lifelike WhatsApp Phone Simulator -->
-          <div class="lg:col-span-6 flex justify-center">
-            <div class="w-full max-w-[420px] device-frame">
-              <div class="device-screen flex flex-col h-[620px]">
+        <!-- ==================== TAB 2: INBOX ==================== -->
+        <div id="section-inbox" class="dash-section hidden">
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm flex flex-col md:flex-row h-[700px]">
 
-                <!-- WhatsApp Mobile Top Bar (Dark Teal) -->
-                <div class="bg-[#075e54] text-white px-4 py-3 flex items-center justify-between shadow-soft-sm shrink-0">
-                  <div class="flex items-center gap-3">
-                    <div id="demo-contact-avatar" class="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center font-bold text-sm text-white shadow-soft-sm">
-                      AP
+            <!-- Left column: Conversation list -->
+            <div class="w-full md:w-80 border-r border-slate-200 flex flex-col bg-white">
+              <!-- Search & Filter -->
+              <div class="p-3 border-b border-slate-100 space-y-2">
+                <div class="relative">
+                  <input
+                    type="text"
+                    id="inbox-search-input"
+                    placeholder="Search conversations..."
+                    data-i18n-placeholder="inbox_search_placeholder"
+                    class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                  />
+                  <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                </div>
+
+                <!-- Filter pills -->
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-inbox-filter="all" class="inbox-filter-btn active px-2.5 py-1 rounded text-xs font-medium bg-slate-900 text-white" data-i18n="inbox_filter_all">All</button>
+                  <button type="button" data-inbox-filter="needs_attention" class="inbox-filter-btn px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:bg-slate-100" data-i18n="inbox_filter_attention">Attention</button>
+                  <button type="button" data-inbox-filter="human" class="inbox-filter-btn px-2.5 py-1 rounded text-xs font-medium text-slate-600 hover:bg-slate-100" data-i18n="inbox_filter_human">Human Assigned</button>
+                </div>
+              </div>
+
+              <!-- List container -->
+              <div id="inbox-conversations-list" class="flex-1 overflow-y-auto divide-y divide-slate-100 custom-scrollbar">
+                <!-- Conversation items injected dynamically -->
+              </div>
+            </div>
+
+            <!-- Right column: Conversation thread -->
+            <div class="flex-1 flex flex-col bg-slate-50 min-w-0">
+
+              <!-- Active Chat Header -->
+              <div id="inbox-chat-header" class="bg-white border-b border-slate-200 p-3.5 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="inbox-active-avatar" class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-xs flex-shrink-0">
+                    SJ
+                  </div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                      <span id="inbox-active-name" class="font-bold text-slate-900 text-sm truncate">Sarah Jenkins</span>
+                      <span id="inbox-active-status-badge" class="badge badge-interested">Interested</span>
                     </div>
-                    <div>
-                      <div class="flex items-center gap-1.5">
-                        <span id="demo-contact-name" class="font-bold text-sm leading-tight text-white">Aarav Patel</span>
-                        <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
-                          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
-                        </svg>
-                      </div>
-                      <div class="flex items-center gap-2 text-[11px] text-emerald-100/90 font-medium">
-                        <span id="demo-contact-phone">+91 98201 44521</span>
-                        <span>·</span>
-                        <span id="demo-industry-badge">Coaching Institute</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="flex items-center gap-3 text-white/90">
-                    <button type="button" class="p-1 hover:text-white" title="Video Call (Simulated)">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                      </svg>
-                    </button>
-                    <button type="button" class="p-1 hover:text-white" title="Phone Call (Simulated)">
-                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/>
-                      </svg>
-                    </button>
+                    <div id="inbox-active-phone" class="text-xs text-slate-500 truncate">+1 (555) 492-1102</div>
                   </div>
                 </div>
 
-                <!-- Chat Message Area (WhatsApp Wallpaper Pattern) -->
-                <div id="demo-chat-messages" class="wa-wallpaper flex-1 p-4 overflow-y-auto space-y-3 custom-scrollbar">
-                  <!-- Populated dynamically by demoManager.ts -->
-                </div>
+                <!-- Handover Button & Actions -->
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    id="inbox-handover-btn"
+                    class="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5"
+                    title="Toggle between AI automation and human agent"
+                  >
+                    <svg class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                      <circle cx="9" cy="7" r="4"></circle>
+                    </svg>
+                    <span id="inbox-handover-btn-text" data-i18n="inbox_assign_human">Assign to Human</span>
+                  </button>
 
-                <!-- Custom Interactive Enquiry Input -->
-                <div class="bg-white p-3 border-t border-slate-200 shrink-0">
-                  <form id="demo-custom-enquiry-form" class="flex items-center gap-2">
-                    <input
-                      type="text"
-                      id="demo-custom-enquiry-input"
-                      placeholder="Ask fees, batch timings, or trial slot..."
-                      class="flex-1 bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"
-                    />
-                    <button
-                      type="submit"
-                      class="btn-tactile p-2 rounded-xl bg-[#075e54] text-white hover:bg-[#128c7e] shrink-0"
-                      title="Send message"
-                    >
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="22" y1="2" x2="11" y2="13"/>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                      </svg>
-                    </button>
-                  </form>
-                  <div class="mt-2 flex items-center gap-1.5 overflow-x-auto text-[10px] text-charcoal-500 custom-scrollbar whitespace-nowrap">
-                    <span>Try asking:</span>
-                    <button type="button" class="quick-ask-chip px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-charcoal-700">"Fee installment options?"</button>
-                    <button type="button" class="quick-ask-chip px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-charcoal-700">"Weekend timings?"</button>
-                    <button type="button" class="quick-ask-chip px-2 py-0.5 rounded-full bg-slate-100 hover:bg-slate-200 text-charcoal-700">"Any discount?"</button>
-                  </div>
+                  <select
+                    id="inbox-change-status-select"
+                    class="text-xs border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none"
+                  >
+                    <option value="new">Status: New</option>
+                    <option value="interested">Status: Interested</option>
+                    <option value="follow_up">Status: Follow-Up</option>
+                    <option value="converted">Status: Converted</option>
+                  </select>
                 </div>
+              </div>
 
+              <!-- Message History Bubbles -->
+              <div id="inbox-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar">
+                <!-- Messages injected dynamically -->
+              </div>
+
+              <!-- Reply Composer Box -->
+              <div class="bg-white border-t border-slate-200 p-3">
+                <form id="inbox-reply-form" class="flex items-center gap-2">
+                  <input
+                    type="text"
+                    id="inbox-reply-input"
+                    placeholder="Type a reply to send on WhatsApp..."
+                    data-i18n-placeholder="inbox_reply_placeholder"
+                    class="flex-1 px-3.5 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                    autocomplete="off"
+                    required
+                  />
+                  <button
+                    type="submit"
+                    id="inbox-send-btn"
+                    class="btn-primary text-xs sm:text-sm py-2 px-4"
+                    data-i18n="inbox_send_reply"
+                  >
+                    Send Reply
+                  </button>
+                </form>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1.5 px-1">
+                  <span id="inbox-mode-hint">AI replies enabled unless assigned to human</span>
+                  <button type="button" id="inbox-simulate-customer-msg-btn" class="text-sky-600 hover:text-sky-700 font-medium" data-i18n="inbox_simulate_btn">
+                    + Simulate Customer Enquiry
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+
+        <!-- ==================== TAB 3: KNOWLEDGE BASE ==================== -->
+        <div id="section-knowledge-base" class="dash-section hidden space-y-6">
+
+          <!-- Header & Controls -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 class="text-lg font-bold text-slate-900" data-i18n="kb_title">Knowledge Base</h3>
+                <p class="text-sm text-slate-500" data-i18n="kb_desc">
+                  Add your FAQs, services, pricing, and business information. FlowPilot AI uses this information to answer customer questions accurately.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="kb-add-entry-btn"
+                class="btn-primary text-sm whitespace-nowrap"
+                data-i18n="kb_add_btn"
+              >
+                + Add Information
+              </button>
+            </div>
+
+            <!-- Category Filter Tabs & Search -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-1 overflow-x-auto">
+                <button type="button" data-kb-filter="all" class="kb-filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white" data-i18n="kb_tab_all">All</button>
+                <button type="button" data-kb-filter="faq" class="kb-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100" data-i18n="kb_tab_faq">FAQs</button>
+                <button type="button" data-kb-filter="services" class="kb-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100" data-i18n="kb_tab_services">Products & Services</button>
+                <button type="button" data-kb-filter="pricing_and_fees" class="kb-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100" data-i18n="kb_tab_pricing">Pricing & Hours</button>
+              </div>
+
+              <div class="relative w-full sm:w-64">
+                <input
+                  type="text"
+                  id="kb-search-input"
+                  placeholder="Search information..."
+                  data-i18n-placeholder="kb_search_placeholder"
+                  class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                />
+                <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
               </div>
             </div>
           </div>
 
-          <!-- Right Column: AI Copilot Workstation & Live Leads CRM -->
-          <div class="lg:col-span-6 space-y-6">
+          <!-- Knowledge Base Entries List -->
+          <div id="kb-items-container" class="space-y-3">
+            <!-- Injected dynamically -->
+          </div>
 
-            <!-- Grounding & Telemetry Panel -->
-            <div class="glass-card rounded-3xl p-6 sm:p-7 shadow-soft-sm space-y-5">
+          <!-- Empty State (hidden by default) -->
+          <div id="kb-empty-state" class="hidden bg-white border border-slate-200 rounded-xl p-12 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+            <h4 class="font-bold text-slate-900 text-sm mb-1">No knowledge base entries found</h4>
+            <p class="text-xs text-slate-500 max-w-sm mx-auto mb-4">Try clearing your search query or add a new entry to train your AI.</p>
+            <button type="button" id="kb-empty-add-btn" class="btn-primary text-xs py-2 px-4">+ Add Information</button>
+          </div>
 
-              <div class="flex items-center justify-between pb-3 border-b border-slate-200/80">
-                <div class="flex items-center gap-2">
-                  <div class="w-2.5 h-2.5 rounded-full bg-brand-500 animate-pulse"></div>
-                  <h3 class="font-bold text-sm text-charcoal-950 uppercase tracking-wider">Grounding & AI Telemetry</h3>
-                </div>
-                <div id="demo-status-controller">
-                  <!-- Injected by demoManager -->
-                </div>
-              </div>
+        </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <span class="text-xs font-semibold text-charcoal-500 block mb-1">Matched Knowledge Base Document:</span>
-                  <p id="demo-kb-match" class="font-bold text-xs text-charcoal-900 leading-snug truncate">
-                    NEET 2025/2026 Weekend Curriculum & Fee Schedule
-                  </p>
-                  <span id="demo-kb-category" class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded bg-slate-200/70 text-charcoal-700 font-medium">
-                    Courses & Fees
-                  </span>
-                </div>
 
-                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                  <div class="flex items-center justify-between text-xs mb-1">
-                    <span class="font-semibold text-charcoal-500">Grounding Confidence:</span>
-                    <span id="demo-confidence-score" class="font-bold text-brand-700 tabular-nums">96%</span>
-                  </div>
-                  <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden my-1.5">
-                    <div id="demo-confidence-bar" class="h-full bg-brand-500 rounded-full transition-all duration-300" style="width: 96%"></div>
-                  </div>
-                  <span class="text-[10px] text-charcoal-500 block">Verified against catalog schema</span>
-                </div>
-              </div>
+        <!-- ==================== TAB 4: AUTOMATION ==================== -->
+        <div id="section-automation" class="dash-section hidden space-y-6">
 
-              <!-- Recommended Next Follow-up -->
-              <div class="p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200/80 flex items-start gap-3">
-                <svg class="w-5 h-5 text-amber-600 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="12" cy="12" r="10"/>
-                  <polyline points="12 6 12 12 16 14"/>
-                </svg>
-                <div class="text-xs">
-                  <span class="font-bold text-amber-900 block mb-0.5">Automated Policy Follow-Up:</span>
-                  <p id="demo-suggested-followup" class="text-amber-800 leading-relaxed">
-                    Send diagnostic test booking link if no customer response in 4 hours.
+          <!-- Automation Rules Card -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <h3 class="text-lg font-bold text-slate-900 mb-1" data-i18n="auto_title">Automation Settings</h3>
+            <p class="text-sm text-slate-500 mb-6" data-i18n="auto_desc">
+              Configure how FlowPilot AI replies to customers and manages follow-ups.
+            </p>
+
+            <form id="automation-settings-form" class="space-y-6">
+
+              <!-- Master Toggle: Enable / Disable Auto-Replies -->
+              <div class="flex items-start justify-between pb-6 border-b border-slate-100">
+                <div class="pr-4">
+                  <label for="auto-reply-toggle" class="font-bold text-slate-900 text-sm block cursor-pointer" data-i18n="auto_enable_toggle">
+                    Enable Automatic AI Replies
+                  </label>
+                  <p class="text-xs text-slate-500 mt-0.5">
+                    When turned on, incoming customer questions are answered automatically using your Knowledge Base.
                   </p>
                 </div>
+                <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                  <input type="checkbox" id="auto-reply-toggle" class="sr-only peer" checked />
+                  <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-slate-900"></div>
+                </label>
               </div>
 
-              <!-- 1-Click Approve AI Reply Action -->
-              <div class="pt-2 flex flex-col sm:flex-row items-center gap-3">
+              <!-- Welcome Message -->
+              <div class="space-y-2">
+                <label class="block font-semibold text-slate-900 text-xs uppercase tracking-wider" data-i18n="auto_welcome_title">
+                  First-Time Welcome Greeting
+                </label>
+                <textarea
+                  id="welcome-message-input"
+                  rows="2"
+                  class="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                  required
+                >Hello! Thanks for reaching out to Apex Academy. How can we help you today?</textarea>
+                <p class="text-[11px] text-slate-400">Sent immediately when a new customer messages for the very first time.</p>
+              </div>
+
+              <!-- Follow-Up Rules -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                <div class="space-y-2">
+                  <label class="block font-semibold text-slate-900 text-xs uppercase tracking-wider" data-i18n="auto_followup_title">
+                    Follow-Up Reminder Delay
+                  </label>
+                  <select
+                    id="followup-delay-select"
+                    class="w-full px-3.5 py-2.5 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-sky-500"
+                  >
+                    <option value="2">After 2 hours of inactivity</option>
+                    <option value="4" selected>After 4 hours of inactivity</option>
+                    <option value="12">After 12 hours of inactivity</option>
+                    <option value="24">After 24 hours of inactivity</option>
+                    <option value="0">Disabled (No automatic reminder)</option>
+                  </select>
+                </div>
+
+                <div class="space-y-2">
+                  <label class="block font-semibold text-slate-900 text-xs uppercase tracking-wider" data-i18n="auto_followup_title">
+                    Follow-Up Message Text
+                  </label>
+                  <input
+                    type="text"
+                    id="followup-message-input"
+                    class="w-full px-3.5 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                    value="Hi! Just checking in to see if you had any questions or if you'd like to book a free trial this Saturday?"
+                  />
+                </div>
+              </div>
+
+              <div class="pt-4 flex justify-end">
                 <button
-                  type="button"
-                  id="demo-approve-btn"
-                  class="btn-tactile w-full sm:w-auto flex-1 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-brand-600 text-white font-semibold text-xs shadow-soft-sm hover:bg-brand-700"
+                  type="submit"
+                  id="save-automation-btn"
+                  class="btn-primary text-sm py-2 px-5"
+                  data-i18n="auto_save_btn"
                 >
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="20 6 9 17 4 12"/>
-                  </svg>
-                  <span>1-Click Approve & Dispatch AI Reply</span>
+                  Save Automation Settings
                 </button>
-
-                <div class="text-xs text-charcoal-500 font-medium px-2 py-1 text-center">
-                  Est. Potential Value: <span id="demo-estimated-value" class="font-bold text-charcoal-900 tabular-nums">$950</span>
-                </div>
               </div>
+            </form>
+          </div>
 
+          <!-- LIVE AI RESPONSE PREVIEW (Required by Section 4) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm">
+            <div class="mb-4">
+              <h3 class="text-base font-bold text-slate-900" data-i18n="auto_preview_title">Preview AI Responses Before Activating</h3>
+              <p class="text-xs text-slate-500" data-i18n="auto_preview_desc">
+                Test how AI answers customer questions using your current business Knowledge Base.
+              </p>
             </div>
 
-            <!-- Live Pipeline Analytics Bar -->
-            <div class="glass-card rounded-3xl p-6 sm:p-7 shadow-soft-sm">
-              <div class="flex items-center justify-between pb-3 border-b border-slate-200/80 mb-4">
-                <h4 class="font-bold text-sm text-charcoal-950 uppercase tracking-wider">Live Pipeline Telemetry</h4>
-                <span class="text-xs text-charcoal-500">Real-Time DB Sync</span>
+            <div class="space-y-3">
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  id="preview-query-input"
+                  placeholder="e.g., What are your weekend timings? or How much are consultation fees?"
+                  value="What are your fees and weekend timings?"
+                  class="flex-1 px-3.5 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                />
+                <button
+                  type="button"
+                  id="preview-generate-btn"
+                  class="btn-secondary text-xs sm:text-sm py-2 px-4 whitespace-nowrap"
+                  data-i18n="auto_test_btn"
+                >
+                  Preview AI Reply
+                </button>
               </div>
 
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                  <span id="analytics-total-enquiries" class="block font-extrabold text-2xl text-charcoal-950 tabular-nums">342</span>
-                  <span class="text-[11px] font-medium text-charcoal-500">Total Enquiries</span>
+              <!-- Quick prompt chips -->
+              <div class="flex items-center gap-1.5 flex-wrap text-xs text-slate-500">
+                <span>Try asking:</span>
+                <button type="button" class="preview-prompt-chip underline hover:text-sky-600">What are your fees?</button>
+                <span>•</span>
+                <button type="button" class="preview-prompt-chip underline hover:text-sky-600">Are you open on Saturdays?</button>
+                <span>•</span>
+                <button type="button" class="preview-prompt-chip underline hover:text-sky-600">Do you offer a free trial?</button>
+              </div>
+
+              <!-- Preview result box -->
+              <div id="preview-result-container" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+                  <span class="font-semibold text-slate-700 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-sky-500"></span>
+                    Simulated AI Reply
+                  </span>
+                  <span id="preview-grounded-badge" class="badge badge-new">
+                    Grounded in: Standard Program Fees & Installments
+                  </span>
                 </div>
-                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                  <span id="analytics-resp-time" class="block font-extrabold text-2xl text-charcoal-950 tabular-nums">1.8s</span>
-                  <span class="text-[11px] font-medium text-charcoal-500">Avg Response</span>
+                <p id="preview-reply-text" class="text-sm text-slate-800 leading-relaxed">
+                  Click "Preview AI Reply" to test responses against your current Knowledge Base entries.
+                </p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- ==================== TAB 5: SETTINGS ==================== -->
+        <div id="section-settings" class="dash-section hidden space-y-6">
+
+          <!-- Settings navigation cards -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-6">
+            <h3 class="text-lg font-bold text-slate-900">Settings</h3>
+
+            <!-- 1. WhatsApp Connection Settings -->
+            <div class="pb-6 border-b border-slate-100">
+              <h4 class="font-bold text-slate-900 text-sm mb-1">WhatsApp Connection</h4>
+              <p class="text-xs text-slate-500 mb-4">Official Meta WhatsApp Business Cloud API integration</p>
+
+              <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3 text-sm">
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 text-xs">Connection State</span>
+                  <span id="settings-wa-status-badge" class="badge badge-new">Not Connected</span>
                 </div>
-                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                  <span id="analytics-conversion-rate" class="block font-extrabold text-2xl text-brand-700 tabular-nums">20%</span>
-                  <span class="text-[11px] font-medium text-charcoal-500">Conversion Rate</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 text-xs">Phone Number</span>
+                  <span id="settings-wa-phone" class="font-medium text-slate-800 text-xs">None linked</span>
                 </div>
-                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/60">
-                  <span id="analytics-active-leads" class="block font-extrabold text-2xl text-charcoal-950 tabular-nums">5</span>
-                  <span class="text-[11px] font-medium text-charcoal-500">Active CRM Leads</span>
+                <div class="flex items-center justify-between">
+                  <span class="text-slate-600 text-xs">Integration Method</span>
+                  <span class="text-slate-700 text-xs">Meta Cloud API (Graph v21.0)</span>
                 </div>
               </div>
 
-              <!-- Pipeline Distribution Bar & Legend -->
-              <div class="mt-4 pt-4 border-t border-slate-200/60">
-                <div id="analytics-pipeline-bar" class="w-full flex h-2 rounded-full overflow-hidden bg-slate-100 mb-2.5">
-                  <!-- Injected by demoManager -->
-                </div>
-                <div id="analytics-pipeline-legend" class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <!-- Injected by demoManager -->
-                </div>
+              <div class="mt-4 flex gap-2">
+                <button
+                  type="button"
+                  id="settings-connect-wa-btn"
+                  class="btn-primary text-xs py-2 px-4"
+                >
+                  Connect WhatsApp
+                </button>
+                <button
+                  type="button"
+                  id="settings-disconnect-wa-btn"
+                  class="hidden text-xs py-2 px-4 text-red-600 hover:bg-red-50 border border-red-200 rounded-lg transition-colors"
+                >
+                  Disconnect Account
+                </button>
               </div>
-                  <span id="demo-stat-active-leads" class="block font-extrabold text-2xl text-charcoal-950 tabular-nums">5</span>
-                  <span class="text-[11px] font-medium text-charcoal-500">Active CRM Leads</span>
-                </div>
-              </div>
+            </div>
 
-              <!-- Interactive Leads CRM Table -->
-              <div class="mt-6 pt-5 border-t border-slate-200/80">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
-                  <span class="font-bold text-xs uppercase tracking-wider text-charcoal-900">Leads CRM Database</span>
-                  <div class="flex items-center gap-1 overflow-x-auto text-xs" id="demo-leads-filter-container">
-                    <!-- Populated dynamically -->
+            <!-- 2. Business Profile Form -->
+            <div class="pb-6 border-b border-slate-100">
+              <h4 class="font-bold text-slate-900 text-sm mb-1">Business Profile</h4>
+              <p class="text-xs text-slate-500 mb-4">Your business details used by FlowPilot AI</p>
+
+              <form id="business-profile-form" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>
+                    <input type="text" id="biz-name-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="Apex Academy & Wellness" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Industry / Category</label>
+                    <input type="text" id="biz-industry-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="Education & Local Services" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Support Email</label>
+                    <input type="email" id="biz-email-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="hello@apexacademy.com" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Support Phone</label>
+                    <input type="tel" id="biz-phone-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="+1 (555) 234-5678" required />
                   </div>
                 </div>
 
-                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Operating Hours</label>
+                    <input type="text" id="biz-hours-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="Mon-Fri: 9:00 AM - 6:00 PM, Sat: 10:00 AM - 4:00 PM" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Timezone</label>
+                    <input type="text" id="biz-timezone-input" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" value="America/New_York (EST)" required />
+                  </div>
+                </div>
+
+                <div class="flex justify-end pt-2">
+                  <button type="submit" id="save-biz-profile-btn" class="btn-primary text-xs py-2 px-4">
+                    Save Business Profile
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- 3. Team Access -->
+            <div class="pb-6 border-b border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm">Team Access</h4>
+                  <p class="text-xs text-slate-500">Staff members authorized to handle WhatsApp conversations</p>
+                </div>
+              </div>
+
+              <div class="overflow-x-auto mb-4">
+                <table class="w-full text-left text-xs border border-slate-200 rounded-lg overflow-hidden">
+                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold uppercase">
+                    <tr>
+                      <th class="py-2 px-3">Name</th>
+                      <th class="py-2 px-3">Email</th>
+                      <th class="py-2 px-3">Role</th>
+                      <th class="py-2 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="team-members-tbody" class="divide-y divide-slate-100 text-slate-700">
+                    <!-- Injected dynamically -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Invite Member Inline Form -->
+              <form id="invite-team-form" class="flex flex-col sm:flex-row gap-2">
+                <input type="text" id="invite-name-input" placeholder="Colleague's Name" class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 flex-1 focus:outline-none" required />
+                <input type="email" id="invite-email-input" placeholder="colleague@company.com" class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 flex-1 focus:outline-none" required />
+                <select id="invite-role-select" class="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none">
+                  <option value="Agent">Agent</option>
+                  <option value="Manager">Manager</option>
+                </select>
+                <button type="submit" id="invite-submit-btn" class="btn-secondary text-xs py-1.5 px-3 whitespace-nowrap">Invite</button>
+              </form>
+            </div>
+
+            <!-- 4. Resend Email Verification & Security System -->
+            <div class="pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between mb-2">
+                <div>
+                  <h4 class="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <span>Email Verification System</span>
+                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800">
+                      Powered by Resend
+                    </span>
+                  </h4>
+                  <p class="text-xs text-slate-500">Secure transactional 6-digit OTP verification with brute-force protection and rate-limiting cooldown.</p>
+                </div>
+                <button type="button" id="refresh-verifications-btn" class="text-xs text-sky-600 hover:text-sky-700 font-medium flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                  </svg>
+                  Refresh Logs
+                </button>
+              </div>
+
+              <!-- Status Cards Grid -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                <!-- User Email Status Card -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Account Email</span>
+                      <span id="settings-user-verified-badge" class="badge badge-needs-attention text-[11px]">Unverified</span>
+                    </div>
+                    <div id="settings-user-email-display" class="font-mono text-xs font-semibold text-slate-800 break-all mb-1">owner@apexacademy.com</div>
+                    <p id="settings-user-verified-time" class="text-[11px] text-slate-400">Not verified yet</p>
+                  </div>
+                  <div class="mt-3">
+                    <button type="button" id="verify-account-email-btn" class="w-full btn-primary text-xs py-1.5 px-3">
+                      Verify Account Email
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Business Support Email Status Card -->
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50 flex flex-col justify-between">
+                  <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                      <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Business Support Email</span>
+                      <span id="settings-biz-verified-badge" class="badge badge-needs-attention text-[11px]">Unverified</span>
+                    </div>
+                    <div id="settings-biz-email-display" class="font-mono text-xs font-semibold text-slate-800 break-all mb-1">hello@apexacademy.com</div>
+                    <p class="text-[11px] text-slate-400">Used for WhatsApp business customer notifications</p>
+                  </div>
+                  <div class="mt-3">
+                    <button type="button" id="verify-biz-email-btn" class="w-full btn-secondary text-xs py-1.5 px-3">
+                      Verify Business Email
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Resend Verification Tester -->
+              <div class="p-4 rounded-xl border border-slate-200 bg-white mb-4">
+                <h5 class="text-xs font-bold text-slate-900 mb-1 flex items-center gap-1.5">
+                  <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                  Interactive Verification Tester
+                </h5>
+                <p class="text-xs text-slate-500 mb-3">
+                  Test the complete Resend delivery pipeline. Send a live verification code to <code class="text-sky-600 bg-sky-50 px-1 py-0.5 rounded">delivered@resend.dev</code> or any address, then validate the code below.
+                </p>
+
+                <!-- Step A: Send Code -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Recipient Email</label>
+                    <input type="email" id="test-verify-email-input" value="delivered@resend.dev" placeholder="delivered@resend.dev" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-600 mb-1">Purpose</label>
+                    <select id="test-verify-purpose-select" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none">
+                      <option value="test_verification">Test Verification</option>
+                      <option value="account_verification">Account Verification</option>
+                      <option value="business_email">Business Support Email</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 mb-3">
+                  <button type="button" id="test-verify-send-btn" class="btn-primary text-xs py-1.5 px-4 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                      <path d="M10.894 2.553a1 1 0 00-1.788 0l-7 14a1 1 0 001.169 1.409l5-1.429A1 1 0 009 15.571V11a1 1 0 112 0v4.571a1 1 0 00.725.962l5 1.428a1 1 0 001.17-1.408l-7-14z" />
+                    </svg>
+                    Send Verification Email via Resend
+                  </button>
+                  <span id="test-verify-cooldown-text" class="text-xs text-slate-500 hidden"></span>
+                </div>
+
+                <!-- Test alert output -->
+                <div id="test-verify-send-alert" class="hidden mb-3 p-2.5 rounded-lg text-xs"></div>
+
+                <!-- Step B: Validate Code -->
+                <div id="test-verify-check-container" class="pt-3 border-t border-slate-100">
+                  <label class="block text-[11px] font-semibold text-slate-600 mb-1">Enter 6-Digit Code to Validate</label>
+                  <div class="flex gap-2">
+                    <input type="text" id="test-verify-code-input" placeholder="e.g. 123456" maxlength="6" class="w-36 px-3 py-1.5 text-xs font-mono font-bold tracking-widest text-center rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" />
+                    <button type="button" id="test-verify-check-btn" class="btn-secondary text-xs py-1.5 px-4">
+                      Check Code
+                    </button>
+                  </div>
+                  <div id="test-verify-check-alert" class="hidden mt-2 p-2.5 rounded-lg text-xs"></div>
+                </div>
+              </div>
+
+              <!-- Verification Audit Trail -->
+              <div>
+                <h5 class="text-xs font-bold text-slate-700 mb-2">Recent Verification Audit Log</h5>
+                <div class="border border-slate-200 rounded-lg overflow-hidden">
                   <table class="w-full text-left text-xs">
-                    <thead class="bg-slate-50 text-charcoal-500 border-b border-slate-200 font-semibold uppercase tracking-wider text-[10px]">
+                    <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
                       <tr>
-                        <th class="py-2.5 px-3">Contact</th>
-                        <th class="py-2.5 px-3">Offering Interest</th>
-                        <th class="py-2.5 px-3">Status Dropdown</th>
-                        <th class="py-2.5 px-3">Value</th>
+                        <th class="py-2 px-3">Recipient</th>
+                        <th class="py-2 px-3">Purpose</th>
+                        <th class="py-2 px-3">Resend Email ID</th>
+                        <th class="py-2 px-3">Status</th>
+                        <th class="py-2 px-3">Timestamp</th>
                       </tr>
                     </thead>
-                    <tbody id="demo-leads-table-body" class="divide-y divide-slate-100 bg-white">
-                      <!-- Rendered by demoManager.ts -->
+                    <tbody id="verification-history-tbody" class="divide-y divide-slate-100">
+                      <tr>
+                        <td colspan="5" class="py-3 px-3 text-center text-slate-400">Loading verification history...</td>
+                      </tr>
                     </tbody>
                   </table>
                 </div>
@@ -685,1005 +1270,313 @@
 
             </div>
 
+            <!-- 5. Account Settings -->
+            <div>
+              <h4 class="font-bold text-slate-900 text-sm mb-1">Account Settings</h4>
+              <p class="text-xs text-slate-500 mb-3">Signed in as <span id="settings-user-email" class="font-semibold text-slate-700">owner@apexacademy.com</span></p>
+              <button type="button" id="settings-signout-btn" class="text-xs text-red-600 hover:text-red-700 font-medium">Sign Out of FlowPilot AI</button>
+            </div>
+
           </div>
 
         </div>
 
-      </div>
-    </section>
+      </main>
 
-    <!-- =========================================================================
-         SECTION 4: TAILORED INDUSTRY SOLUTIONS (Coaching, Salon, Retail)
-         ========================================================================= -->
-    <section id="use-cases" class="py-20 md:py-28 bg-white border-b border-slate-200/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    </div>
 
-        <div class="max-w-3xl mb-16">
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-            Engineered Specifically for High-Enquiry Local Businesses.
-          </h2>
-          <p class="mt-3 text-base sm:text-lg text-charcoal-600 leading-relaxed text-pretty">
-            Different businesses have radically different conversation mechanics. FlowPilot AI is customized with pre-configured schemas for your vertical.
-          </p>
-        </div>
+  </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-
-          <!-- Solution 1: Coaching Institutes -->
-          <div class="glass-card rounded-3xl p-8 shadow-soft-sm flex flex-col justify-between hover:shadow-soft-lg transition-shadow">
-            <div class="space-y-4">
-              <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                </svg>
-              </div>
-              <h3 class="text-xl font-bold text-charcoal-950">Coaching Institutes & Academies</h3>
-              <p class="text-sm text-charcoal-600 leading-relaxed">
-                Automate high-volume NEET, JEE, CBSE, and IELTS admission queries without losing high-intent prospects during peak evening hours.
-              </p>
-              <ul class="space-y-2 text-xs text-charcoal-700 pt-2 font-medium">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Batch timetables & subject schedule broadcast
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Automated offline diagnostic trial registration
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Fee installment breakdowns & prospectus PDF trigger
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-                  Direct counselor escalation for high-intent parents
-                </li>
-              </ul>
-            </div>
-
-            <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-semibold text-emerald-800">Avg Lead Value: $950</span>
-              <a href="#interactive-demo" class="text-xs font-bold text-charcoal-900 hover:text-brand-700">Test Flow →</a>
-            </div>
-          </div>
-
-          <!-- Solution 2: Salons & Spas -->
-          <div class="glass-card rounded-3xl p-8 shadow-soft-sm flex flex-col justify-between hover:shadow-soft-lg transition-shadow">
-            <div class="space-y-4">
-              <div class="w-12 h-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <circle cx="6" cy="6" r="3"/>
-                  <circle cx="6" cy="18" r="3"/>
-                  <line x1="20" y1="4" x2="8.12" y2="15.88"/>
-                  <line x1="14.47" y1="14.48" x2="20" y2="20"/>
-                  <line x1="8.12" y1="8.12" x2="12" y2="12"/>
-                </svg>
-              </div>
-              <h3 class="text-xl font-bold text-charcoal-950">Salons, Spas & Wellness Clinics</h3>
-              <p class="text-sm text-charcoal-600 leading-relaxed">
-                Respond to appointment enquiries, answer pricing questions, and hold slots while senior stylists and therapists are on the floor.
-              </p>
-              <ul class="space-y-2 text-xs text-charcoal-700 pt-2 font-medium">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-                  Stylist chair schedule & Saturday availability check
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-                  30-minute provisional appointment slot hold
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-                  Balayage & treatment service pricing transparency
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
-                  Automatic slot release notification if unconfirmed
-                </li>
-              </ul>
-            </div>
-
-            <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-semibold text-teal-800">Avg Lead Value: $145</span>
-              <a href="#interactive-demo" class="text-xs font-bold text-charcoal-900 hover:text-brand-700">Test Flow →</a>
-            </div>
-          </div>
-
-          <!-- Solution 3: Retail & Local Commerce -->
-          <div class="glass-card rounded-3xl p-8 shadow-soft-sm flex flex-col justify-between hover:shadow-soft-lg transition-shadow">
-            <div class="space-y-4">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center">
-                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
-                  <line x1="3" y1="6" x2="21" y2="6"/>
-                  <path d="M16 10a4 4 0 0 1-8 0"/>
-                </svg>
-              </div>
-              <h3 class="text-xl font-bold text-charcoal-950">Retail Boutiques & Small Shops</h3>
-              <p class="text-sm text-charcoal-600 leading-relaxed">
-                Connect your verified WhatsApp product catalog to check live stock, confirm delivery timelines, and send payment links instantly.
-              </p>
-              <ul class="space-y-2 text-xs text-charcoal-700 pt-2 font-medium">
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                  Real-time catalog inventory availability verification
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                  Courier dispatch SLAs & local delivery estimates
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                  Direct secure payment link generation via chat
-                </li>
-                <li class="flex items-center gap-2">
-                  <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                  Shipping tracking updates within 24h window
-                </li>
-              </ul>
-            </div>
-
-            <div class="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
-              <span class="text-xs font-semibold text-indigo-800">Avg Lead Value: $135</span>
-              <a href="#interactive-demo" class="text-xs font-bold text-charcoal-900 hover:text-brand-700">Test Flow →</a>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 5: HOW IT WORKS (The 4-Step Process)
-         ========================================================================= -->
-    <section id="how-it-works" class="py-20 md:py-28 bg-[#fafbfe] border-b border-slate-200/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="max-w-3xl mb-16">
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-            From Scattered Messages to an Automated Pipeline.
-          </h2>
-          <p class="mt-3 text-base sm:text-lg text-charcoal-600 leading-relaxed text-pretty">
-            Set up once and let FlowPilot AI handle incoming enquiries while maintaining complete human supervisory control.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-          <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-soft-xs space-y-3">
-            <span class="text-xs font-bold font-mono text-brand-700 px-2 py-0.5 rounded bg-brand-50 border border-brand-200">Step 1</span>
-            <h3 class="text-lg font-bold text-charcoal-950">Connect Account</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Complete Meta's 2-minute Embedded Signup flow to link your verified WhatsApp Business Account (WABA).
-            </p>
-          </div>
-
-          <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-soft-xs space-y-3">
-            <span class="text-xs font-bold font-mono text-brand-700 px-2 py-0.5 rounded bg-brand-50 border border-brand-200">Step 2</span>
-            <h3 class="text-lg font-bold text-charcoal-950">Ground Knowledge</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Input course timetables, fees, service menus, salon pricing, or FAQs. The AI strictly quotes only approved facts.
-            </p>
-          </div>
-
-          <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-soft-xs space-y-3">
-            <span class="text-xs font-bold font-mono text-brand-700 px-2 py-0.5 rounded bg-brand-50 border border-brand-200">Step 3</span>
-            <h3 class="text-lg font-bold text-charcoal-950">Select Co-Pilot Mode</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Choose Autonomous Mode for instant answers, or Human Copilot Mode where staff approve drafts before sending.
-            </p>
-          </div>
-
-          <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-soft-xs space-y-3">
-            <span class="text-xs font-bold font-mono text-brand-700 px-2 py-0.5 rounded bg-brand-50 border border-brand-200">Step 4</span>
-            <h3 class="text-lg font-bold text-charcoal-950">Convert & Measure</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Organize leads automatically into stages (New, Interested, Follow-up, Converted) with real analytics sync.
-            </p>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 6: ENTERPRISE TRUST & DATA SECURITY
-         ========================================================================= -->
-    <section id="features" class="py-20 md:py-28 bg-white border-b border-slate-200/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="max-w-3xl mb-16">
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-            Security, Multi-Tenancy, and Compliance by Design.
-          </h2>
-          <p class="mt-3 text-base sm:text-lg text-charcoal-600 leading-relaxed text-pretty">
-            Your customer conversations and student data remain protected by enterprise encryption and strict tenant partitioning.
-          </p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-
-          <div class="glass-card p-6 rounded-3xl space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-charcoal-900">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-            </div>
-            <h3 class="text-base font-bold text-charcoal-950">Tenant Row Isolation</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Every query is scoped by cryptographic <code class="bg-slate-100 px-1 py-0.5 rounded text-charcoal-900 font-mono">business_id</code> keys. Zero data leakage between tenants.
-            </p>
-          </div>
-
-          <div class="glass-card p-6 rounded-3xl space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-charcoal-900">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="12" cy="12" r="10"/>
-                <polyline points="12 6 12 12 16 14"/>
-              </svg>
-            </div>
-            <h3 class="text-base font-bold text-charcoal-950">24h Policy Enforcement</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Built-in timer enforces WhatsApp customer service windows, automatically falling back to verified utility templates.
-            </p>
-          </div>
-
-          <div class="glass-card p-6 rounded-3xl space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-charcoal-900">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                <circle cx="9" cy="7" r="4"/>
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-              </svg>
-            </div>
-            <h3 class="text-base font-bold text-charcoal-950">Role-Based Access</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Granular permission levels for Admins, Admissions Counselors, and Front Desk staff with full action audit logging.
-            </p>
-          </div>
-
-          <div class="glass-card p-6 rounded-3xl space-y-3">
-            <div class="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-charcoal-900">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-              </svg>
-            </div>
-            <h3 class="text-base font-bold text-charcoal-950">Zero Hallucinations</h3>
-            <p class="text-xs text-charcoal-600 leading-relaxed">
-              Confidence threshold checks prevent unverified answers. Ambiguous questions are routed to human staff with 1 click.
-            </p>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 7: TRANSPARENT PRICING MATRIX
-         ========================================================================= -->
-    <section id="pricing" class="py-20 md:py-28 bg-[#fafbfe] border-b border-slate-200/70">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6 mb-12">
-          <div>
-            <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-              Predictable Plans for Growing Teams.
-            </h2>
-            <p class="mt-2 text-base text-charcoal-600 text-pretty">
-              Choose the tier that fits your enquiry volume. Upgrade, downgrade, or cancel anytime.
-            </p>
-          </div>
-
-          <!-- Billing Interval Toggle (Tactile) -->
-          <div class="flex items-center gap-3 p-1.5 rounded-2xl bg-slate-200/80 border border-slate-300/80 shrink-0">
-            <span id="billing-label-monthly" class="text-xs font-bold text-charcoal-900 px-2 py-1">Monthly</span>
-            <button
-              type="button"
-              id="pricing-billing-toggle"
-              aria-label="Toggle annual billing discount"
-              class="relative w-12 h-6 rounded-full bg-charcoal-950 p-0.5 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-colors"
-            >
-              <div id="billing-toggle-pill" class="w-5 h-5 rounded-full bg-white shadow-sm transform transition-transform duration-200 translate-x-0"></div>
-            </button>
-            <div class="flex items-center gap-1.5 px-2 py-1">
-              <span id="billing-label-annual" class="text-xs font-medium text-charcoal-500">Annual</span>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">Save 20%</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
-
-          <!-- Plan: Starter -->
-          <div class="glass-card rounded-3xl p-8 flex flex-col justify-between shadow-soft-sm hover:shadow-soft-md transition-all">
-            <div class="space-y-6">
-              <div>
-                <h3 class="text-lg font-bold text-charcoal-950">Starter</h3>
-                <p class="text-xs text-charcoal-600 mt-1">Essential enquiry organization for small single-location businesses.</p>
-              </div>
-
-              <div>
-                <div class="flex items-baseline gap-1">
-                  <span id="price-val-plan-starter" class="text-4xl font-extrabold text-charcoal-950 tracking-tight tabular-nums">$29</span>
-                  <span id="price-period-plan-starter" class="text-xs text-charcoal-500">/month</span>
-                </div>
-                <span id="price-billing-note-plan-starter" class="text-[11px] text-charcoal-500 block mt-1">Billed monthly (cancel anytime)</span>
-              </div>
-
-              <ul class="space-y-3 text-xs text-charcoal-700 pt-4 border-t border-slate-100">
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>1 WhatsApp Business phone number</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Knowledge Base (up to 30 items)</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Pre-approved greeting automations</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Standard inbox for 1 staff seat</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>CSV lead export anytime</span>
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              data-open-signup
-              data-plan="starter"
-              class="btn-tactile mt-8 w-full py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-xs text-charcoal-800"
-            >
-              Start Free Trial
-            </button>
-          </div>
-
-          <!-- Plan: Growth (Popular / Highlighted) -->
-          <div class="glass-card rounded-3xl p-8 flex flex-col justify-between border-2 border-brand-500 shadow-soft-xl relative bg-white">
-            <div class="absolute -top-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-brand-600 text-white font-bold text-[10px] uppercase tracking-wider shadow-sm">
-              Most Popular Choice
-            </div>
-
-            <div class="space-y-6">
-              <div>
-                <h3 class="text-lg font-bold text-charcoal-950">Growth</h3>
-                <p class="text-xs text-charcoal-600 mt-1">High-intent lead qualification & smart follow-ups for busy institutes.</p>
-              </div>
-
-              <div>
-                <div class="flex items-baseline gap-1">
-                  <span id="price-val-plan-growth" class="text-4xl font-extrabold text-charcoal-950 tracking-tight tabular-nums">$79</span>
-                  <span id="price-period-plan-growth" class="text-xs text-charcoal-500">/month</span>
-                </div>
-                <span id="price-billing-note-plan-growth" class="text-[11px] text-charcoal-500 block mt-1">Billed monthly (cancel anytime)</span>
-              </div>
-
-              <ul class="space-y-3 text-xs text-charcoal-700 pt-4 border-t border-slate-100">
-                <li class="flex items-center gap-2 font-semibold text-charcoal-900">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Everything in Starter, plus:</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Unlimited Knowledge Base documents</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Multi-turn AI enquiry qualification</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>24h compliant follow-up scheduling</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Shared team inbox for 3 staff seats</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Real-time conversion analytics & telemetry</span>
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              data-open-signup
-              data-plan="growth"
-              class="btn-tactile mt-8 w-full py-3.5 rounded-xl bg-charcoal-950 text-white hover:bg-charcoal-800 font-semibold text-xs shadow-soft-sm"
-            >
-              Start 14-Day Free Trial
-            </button>
-          </div>
-
-          <!-- Plan: Business -->
-          <div class="glass-card rounded-3xl p-8 flex flex-col justify-between shadow-soft-sm hover:shadow-soft-md transition-all">
-            <div class="space-y-6">
-              <div>
-                <h3 class="text-lg font-bold text-charcoal-950">Business</h3>
-                <p class="text-xs text-charcoal-600 mt-1">High-volume automation, multiple branches, and custom ERP workflows.</p>
-              </div>
-
-              <div>
-                <div class="flex items-baseline gap-1">
-                  <span id="price-val-plan-business" class="text-4xl font-extrabold text-charcoal-950 tracking-tight tabular-nums">$199</span>
-                  <span id="price-period-plan-business" class="text-xs text-charcoal-500">/month</span>
-                </div>
-                <span id="price-billing-note-plan-business" class="text-[11px] text-charcoal-500 block mt-1">Billed monthly (cancel anytime)</span>
-              </div>
-
-              <ul class="space-y-3 text-xs text-charcoal-700 pt-4 border-t border-slate-100">
-                <li class="flex items-center gap-2 font-semibold text-charcoal-900">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Everything in Growth, plus:</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Multiple WhatsApp numbers & branches</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Unlimited staff seats & granular RBAC</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Custom CRM / ERP webhooks</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>Dedicated Meta WABA onboarding specialist</span>
-                </li>
-                <li class="flex items-center gap-2">
-                  <svg class="w-4 h-4 text-brand-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
-                  <span>24/7 Priority SLA support</span>
-                </li>
-              </ul>
-            </div>
-
-            <button
-              type="button"
-              data-open-sales
-              class="btn-tactile mt-8 w-full py-3 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 font-semibold text-xs text-charcoal-800"
-            >
-              Contact Sales
-            </button>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 8: KEYBOARD-ACCESSIBLE FAQ ACCORDION
-         ========================================================================= -->
-    <section id="faq" class="py-20 md:py-28 bg-white border-b border-slate-200/70">
-      <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-
-        <div class="mb-14 text-center">
-          <h2 class="text-3xl sm:text-4xl font-extrabold text-charcoal-950 tracking-tight">
-            Frequently Asked Questions.
-          </h2>
-          <p class="mt-2 text-base text-charcoal-600">
-            Clear facts on WhatsApp Business Cloud API integration, security, and AI grounding.
-          </p>
-        </div>
-
-        <div id="faq-accordion-container" class="space-y-4">
-
-          <!-- FAQ Item 1 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>What is AI WhatsApp automation?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              AI WhatsApp automation connects your official WhatsApp Business number to an intelligent assistant that understands natural customer questions. Instead of manual typing, the AI references your verified business information (such as course syllabi, fee structures, salon services, or shop inventory) to draft and send instant, accurate replies 24/7, while capturing prospect details as organized leads.
-            </div>
-          </div>
-
-          <!-- FAQ Item 2 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>How do I connect my WhatsApp Business account?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              FlowPilot AI integrates using the official Meta WhatsApp Business Cloud API. You complete an official Meta Embedded Signup flow where you link or create your Meta Business Manager, select your phone number, and grant authorized messaging permissions. Our platform securely receives customer webhooks without ever asking for your private passwords or personal session keys.
-            </div>
-          </div>
-
-          <!-- FAQ Item 3 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>Can the AI answer questions about my courses or services?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              Yes. You control the Knowledge Base. You can input course lists, batch schedules, installment options, service menus, salon pricing, or product availability. The AI only responds with information you have explicitly approved, ensuring accurate, hallucination-free communication.
-            </div>
-          </div>
-
-          <!-- FAQ Item 4 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>Can I review AI responses before sending them?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              Yes! FlowPilot AI supports both "Autonomous Mode" and "Human Copilot Mode". In Copilot mode, the AI generates the recommended draft based on your knowledge base and displays it in your inbox dashboard. Your team can approve it with one click or edit the message before it is sent to the customer.
-            </div>
-          </div>
-
-          <!-- FAQ Item 5 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>Does the platform work for coaching institutes?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              Coaching institutes are one of our core target use cases. FlowPilot AI effortlessly handles high-volume admission queries, captures student grade/exam details, shares subject timetables and fee cards, schedules diagnostic trials, and alerts counselors when high-intent parents are waiting.
-            </div>
-          </div>
-
-          <!-- FAQ Item 6 -->
-          <div class="faq-accordion-item rounded-2xl border border-slate-200 bg-slate-50/50 overflow-hidden">
-            <button
-              type="button"
-              class="faq-accordion-trigger w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm text-charcoal-950 hover:bg-slate-100/60 focus:outline-none"
-              aria-expanded="false"
-            >
-              <span>Is my business data protected?</span>
-              <svg class="faq-accordion-icon w-4 h-4 text-charcoal-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="6 9 12 15 18 9"/>
-              </svg>
-            </button>
-            <div class="faq-accordion-content hidden px-6 pb-5 pt-1 text-xs text-charcoal-600 leading-relaxed border-t border-slate-200/50">
-              Security and privacy are built into our architecture. All tenant data is strictly partitioned using relational database row isolation. We enforce encryption in transit (TLS 1.3) and at rest (AES-256). We strictly adhere to Meta Business messaging policies and never share your customer data with third-party advertising networks.
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-    </section>
-
-    <!-- =========================================================================
-         SECTION 9: HIGH-CONTRAST CONVERSION CALL-TO-ACTION
-         ========================================================================= -->
-    <section class="py-20 md:py-28 bg-charcoal-950 text-white relative overflow-hidden">
-      <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10 space-y-6">
-
-        <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-          Spend Less Time Answering Routine Chats.<br />
-          More Time Growing Your Business.
-        </h2>
-
-        <p class="text-base sm:text-lg text-charcoal-400 max-w-2xl mx-auto leading-relaxed text-pretty">
-          Bring customer enquiries, lead qualification, and knowledge-grounded automation into one unified workspace.
-        </p>
-
-        <div class="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
-          <button
-            type="button"
-            data-open-signup
-            data-plan="growth"
-            class="btn-tactile w-full sm:w-auto px-8 py-4 rounded-xl bg-brand-500 hover:bg-brand-400 text-charcoal-950 font-bold text-sm shadow-soft-lg"
-          >
-            Start 14-Day Free Trial
-          </button>
-          <button
-            type="button"
-            data-open-sales
-            class="btn-tactile w-full sm:w-auto px-8 py-4 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white border border-charcoal-700 font-semibold text-sm"
-          >
-            Schedule Consultation
-          </button>
-        </div>
-
-        <p class="text-xs text-charcoal-500 pt-2 font-mono">
-          Official Meta Cloud API compliant · No credit card required · Instant simulation sandbox
-        </p>
-
-      </div>
-    </section>
-  </main>
 
   <!-- =========================================================================
-       FOOTER (Apple-clean Typography & Developer Metadata)
+       MODALS & DIALOGS
        ========================================================================= -->
-  <footer class="bg-white border-t border-slate-200 text-charcoal-600 text-xs py-14">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-8 pb-12 border-b border-slate-200/80">
 
-        <div class="col-span-2 space-y-3">
-          <div class="flex items-center gap-2">
-            <span class="font-extrabold text-base text-charcoal-950 tracking-tight">FlowPilot AI</span>
-            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">v1.0.0</span>
+  <!-- 1. AUTH MODAL (Sign In / Sign Up) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-sm shadow-xl p-6 relative">
+      <button type="button" data-close-modal class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- STEP 1: CREDENTIALS STEP -->
+      <div id="auth-credentials-step">
+        <div class="text-center mb-6">
+          <div class="w-10 h-10 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center mx-auto mb-3">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+            </svg>
           </div>
-          <p class="text-xs text-charcoal-500 max-w-sm leading-relaxed">
-            AI-powered WhatsApp Business automation and lead qualification platform for coaching institutes, salons, and local service providers.
-          </p>
-          <div class="text-[11px] text-charcoal-400 pt-2 space-y-1">
-            <div>Meta Graph API: <span class="font-mono text-charcoal-600">v21.0 Webhook Standard</span></div>
-            <div>Database Schema: <span class="font-mono text-charcoal-600">PostgreSQL Multi-Tenant (schema.sql)</span></div>
+          <h3 id="auth-modal-title" class="font-bold text-lg text-slate-900" data-i18n="auth_signin_title">Sign In to FlowPilot AI</h3>
+          <p class="text-xs text-slate-500 mt-1" data-i18n="auth_signin_sub">Manage your WhatsApp automations and customer inbox</p>
+        </div>
+
+        <!-- Auth error alert -->
+        <div id="auth-error-alert" class="hidden mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700"></div>
+
+        <form id="auth-form" class="space-y-3.5">
+          <div id="auth-name-container" class="hidden">
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="auth_name_label">Full Name</label>
+            <input type="text" id="auth-name-input" placeholder="Elena Vance" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" />
           </div>
-        </div>
 
-        <div>
-          <span class="font-bold text-xs uppercase tracking-wider text-charcoal-900 block mb-3">Product</span>
-          <ul class="space-y-2">
-            <li><a href="#features" class="hover:text-charcoal-950">Features</a></li>
-            <li><a href="#interactive-demo" class="hover:text-charcoal-950">Interactive Studio</a></li>
-            <li><a href="#how-it-works" class="hover:text-charcoal-950">How It Works</a></li>
-            <li><a href="#pricing" class="hover:text-charcoal-950">Pricing Plans</a></li>
-            <li><a href="#faq" class="hover:text-charcoal-950">FAQ</a></li>
-          </ul>
-        </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="auth_email_label">Email Address</label>
+            <input type="email" id="auth-email-input" required placeholder="owner@apexacademy.com" value="owner@apexacademy.com" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" />
+          </div>
 
-        <div>
-          <span class="font-bold text-xs uppercase tracking-wider text-charcoal-900 block mb-3">Solutions</span>
-          <ul class="space-y-2">
-            <li><a href="#use-cases" class="hover:text-charcoal-950">Coaching Institutes</a></li>
-            <li><a href="#use-cases" class="hover:text-charcoal-950">Salons & Spas</a></li>
-            <li><a href="#use-cases" class="hover:text-charcoal-950">Retail Boutiques</a></li>
-            <li><a href="#use-cases" class="hover:text-charcoal-950">Local Commerce</a></li>
-          </ul>
-        </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1" data-i18n="auth_password_label">Password</label>
+            <input type="password" id="auth-password-input" required placeholder="••••••••" value="password123" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500" />
+          </div>
 
-        <div>
-          <span class="font-bold text-xs uppercase tracking-wider text-charcoal-900 block mb-3">Compliance</span>
-          <ul class="space-y-2">
-            <li><a href="#" class="hover:text-charcoal-950">Meta Cloud Policy</a></li>
-            <li><a href="#" class="hover:text-charcoal-950">Privacy Policy</a></li>
-            <li><a href="#" class="hover:text-charcoal-950">Terms of Service</a></li>
-            <li><a href="#" class="hover:text-charcoal-950">Security Architecture</a></li>
-          </ul>
-        </div>
+          <button
+            type="submit"
+            id="auth-submit-btn"
+            class="w-full btn-primary py-2.5 text-sm font-semibold mt-2"
+            data-i18n="auth_signin_btn"
+          >
+            Sign In
+          </button>
+        </form>
 
+        <div class="mt-4 pt-4 border-t border-slate-100 text-center text-xs text-slate-500">
+          <span id="auth-toggle-label" data-i18n="auth_no_account">Don't have an account?</span>
+          <button type="button" id="auth-toggle-btn" class="font-semibold text-sky-600 hover:text-sky-700 ml-1" data-i18n="auth_signup_btn">Sign Up</button>
+        </div>
       </div>
 
-      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-charcoal-500">
-        <div>
-          © 2026 FlowPilot AI Inc. All rights reserved. Built with TypeScript, Tailwind CSS & Vite.
-        </div>
-        <div class="flex items-center gap-4">
-          <span class="inline-flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            Server: <span class="font-mono text-charcoal-700">Port 3000 (0.0.0.0)</span>
+      <!-- STEP 2: RESEND EMAIL VERIFICATION STEP -->
+      <div id="auth-verify-step" class="hidden">
+        <div class="text-center mb-5">
+          <div class="w-12 h-12 rounded-2xl bg-sky-50 border border-sky-200 text-sky-600 flex items-center justify-center mx-auto mb-3 shadow-xs">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-100 text-sky-800 mb-1">
+            Resend Email Verification
           </span>
+          <h3 class="font-bold text-lg text-slate-900" data-i18n="auth_check_inbox">Check Your Inbox</h3>
+          <p class="text-xs text-slate-500 mt-1">
+            <span data-i18n="auth_code_sent_to">We sent a 6-digit verification code to</span><br />
+            <strong id="auth-verify-target-email" class="font-semibold text-slate-800 break-all">owner@apexacademy.com</strong>
+          </p>
+        </div>
+
+        <!-- Verification alert (errors / success) -->
+        <div id="auth-verify-alert" class="hidden mb-4 p-3 rounded-lg text-xs"></div>
+
+        <!-- 6-digit OTP Input Boxes -->
+        <div class="mb-4">
+          <label class="block text-xs font-semibold text-slate-700 mb-2 text-center" data-i18n="auth_enter_code">Enter 6-Digit Code</label>
+          <div class="flex items-center justify-center gap-1.5 sm:gap-2" id="auth-otp-inputs-container">
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="0" />
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="1" />
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="2" />
+            <span class="text-slate-300 font-bold">-</span>
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="3" />
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="4" />
+            <input type="text" maxlength="1" inputmode="numeric" pattern="[0-9]*" class="auth-otp-digit w-10 sm:w-11 h-12 text-center text-xl font-mono font-bold rounded-lg border border-slate-300 focus:border-sky-500 focus:ring-2 focus:ring-sky-100 outline-none transition-all" data-index="5" />
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-500 mt-2 px-1">
+            <span><span data-i18n="auth_expires_in">Expires in:</span> <strong id="auth-verify-timer" class="text-slate-700 font-mono">10:00</strong></span>
+            <span id="auth-verify-attempts-left" class="text-slate-500">5 attempts left</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="auth-verify-submit-btn"
+          class="w-full btn-primary py-2.5 text-sm font-semibold mb-3"
+          data-i18n="auth_verify_btn"
+        >
+          Verify Code & Continue
+        </button>
+
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-3 border-t border-slate-100">
+          <button type="button" id="auth-verify-back-btn" class="text-slate-600 hover:text-slate-800 font-medium flex items-center gap-1">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span data-i18n="auth_change_email">Change email</span>
+          </button>
+          <button type="button" id="auth-resend-btn" class="font-semibold text-sky-600 hover:text-sky-700 disabled:opacity-50 disabled:cursor-not-allowed" data-i18n="auth_resend_btn">
+            Resend Code
+          </button>
         </div>
       </div>
     </div>
-  </footer>
+  </div>
 
-  <!-- =========================================================================
-       MODAL 1: WHATSAPP CLOUD API CONNECTION MODAL (with Sandbox Toggle)
-       ========================================================================= -->
-  <div id="whatsapp-connection-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/60 backdrop-blur-sm animate-fade-in">
-    <div class="glass-panel bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center font-bold">
-            WA
-          </div>
-          <h3 class="text-base font-bold text-charcoal-950">WhatsApp Business Cloud API</h3>
-        </div>
-        <button type="button" data-close-connection-modal class="p-1.5 text-charcoal-400 hover:text-charcoal-700 rounded-lg">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+
+  <!-- 2. WHATSAPP CONNECTION MODAL (Section 5 requirements) -->
+  <div id="whatsapp-connect-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-lg shadow-xl p-6 relative">
+      <button type="button" data-close-modal class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-xl bg-slate-900 text-sky-400 flex items-center justify-center flex-shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
           </svg>
-        </button>
+        </div>
+        <div>
+          <h3 class="font-bold text-lg text-slate-900">Connect WhatsApp</h3>
+          <p class="text-xs text-slate-500">Official Meta WhatsApp Business Cloud API</p>
+        </div>
       </div>
 
-      <div class="space-y-4 py-5 text-xs text-charcoal-600">
-        <p class="leading-relaxed">
-          FlowPilot AI relies strictly on Meta's official Embedded Signup SDK popup. Programmable automation requires an authorized Meta Business Manager and verified WhatsApp phone number.
-        </p>
+      <!-- Section 5 requirement: 1 short paragraph explaining connection method -->
+      <p class="text-sm text-slate-600 leading-relaxed mb-5 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+        FlowPilot AI integrates directly with Meta's official WhatsApp Business Cloud API. Connecting your account allows AI to reply to customer enquiries securely, without requiring your WhatsApp password or using unauthorized browser sessions.
+      </p>
 
-        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
-          <span class="font-bold text-charcoal-950 block">Official Setup Architecture:</span>
-          <div class="space-y-1.5 font-mono text-[11px] text-charcoal-700">
-            <div>1. Launch Meta Embedded Signup Popup</div>
-            <div>2. Bind Phone Number to WABA ID</div>
-            <div>3. Subscribe to Inbound Webhooks (<span class="text-brand-700">/api/v1/webhooks/whatsapp</span>)</div>
-          </div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between">
-          <div>
-            <span class="font-bold text-emerald-900 block text-xs">Interactive Prototype Sandbox:</span>
-            <span class="text-[11px] text-emerald-800 whatsapp-status-text">
-              Simulated virtual WhatsApp number for instant testing.
-            </span>
+      <!-- Connection options -->
+      <div class="space-y-3 mb-6">
+        <!-- Official Meta connection option -->
+        <div class="border border-slate-200 rounded-xl p-4 hover:border-slate-300 transition-colors">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="font-bold text-sm text-slate-900">Official Meta Authorization</div>
+              <div class="text-xs text-slate-500 mt-0.5">Authorizes your business number via Meta Embedded Signup</div>
+            </div>
+            <span class="badge badge-converted">Recommended</span>
           </div>
           <button
             type="button"
-            id="modal-sandbox-toggle-btn"
-            class="btn-tactile px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs shrink-0"
+            id="modal-connect-official-btn"
+            class="mt-3 w-full btn-primary text-xs sm:text-sm py-2"
           >
-            Toggle Sandbox Mode
+            Connect WhatsApp with Meta
+          </button>
+        </div>
+
+        <!-- Safe sandbox test mode -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
+          <div class="flex items-start justify-between">
+            <div>
+              <div class="font-bold text-sm text-slate-800">Virtual Test Sandbox (+1 555-019-2830)</div>
+              <div class="text-xs text-slate-500 mt-0.5">Safe virtual testing number for prototyping without a live Meta account</div>
+            </div>
+            <span class="badge badge-new">Prototype Mode</span>
+          </div>
+          <button
+            type="button"
+            id="modal-connect-sandbox-btn"
+            class="mt-3 w-full btn-secondary text-xs sm:text-sm py-2"
+          >
+            Activate Virtual Sandbox
           </button>
         </div>
       </div>
 
-      <div class="pt-3 border-t border-slate-100 flex justify-end">
-        <button
-          type="button"
-          data-close-connection-modal
-          class="btn-tactile px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-charcoal-800 text-xs font-semibold"
-        >
-          Close Window
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 2: START FREE TRIAL / SIGN UP MODAL
-       ========================================================================= -->
-  <div id="signup-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/60 backdrop-blur-sm animate-fade-in">
-    <div class="glass-panel bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <h3 class="text-base font-bold text-charcoal-950">Start 14-Day Free Trial</h3>
-        <button type="button" data-close-modal class="p-1.5 text-charcoal-400 hover:text-charcoal-700 rounded-lg">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+      <!-- Security guarantee notes (Section 5 requirements) -->
+      <div class="text-xs text-slate-500 space-y-1 border-t border-slate-100 pt-3">
+        <div class="flex items-center gap-1.5 text-slate-600">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>
-        </button>
-      </div>
-
-      <!-- Form Container -->
-      <div id="signup-form-container">
-        <form id="signup-form" class="space-y-4 py-4 text-xs">
-          <div id="signup-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs"></div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Your Full Name</label>
-            <input
-              type="text"
-              id="signup-name"
-              required
-              placeholder="e.g. Rahul Sharma"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Business / Institute Name</label>
-            <input
-              type="text"
-              id="signup-business"
-              required
-              placeholder="e.g. Apex Medical Academy"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Selected Plan</label>
-            <select
-              id="signup-plan-select"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            >
-              <option value="starter">Starter Plan ($29/mo)</option>
-              <option value="growth" selected>Growth Plan ($79/mo) — Recommended</option>
-              <option value="business">Business Plan ($199/mo)</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Work Email</label>
-            <input
-              type="email"
-              id="signup-email"
-              required
-              placeholder="rahul@apexacademy.com"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">WhatsApp Business Phone</label>
-            <input
-              type="tel"
-              id="signup-phone"
-              required
-              placeholder="+91 98201 00000"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500 font-mono"
-            />
-          </div>
-
-          <button
-            type="submit"
-            class="btn-tactile w-full py-3 rounded-xl bg-charcoal-950 text-white font-bold text-xs hover:bg-charcoal-800 shadow-soft-sm mt-2"
-          >
-            Create Workspace & Start Trial
-          </button>
-        </form>
-      </div>
-
-      <!-- Success State -->
-      <div id="signup-success-container" class="hidden py-6 text-center space-y-3">
-        <div class="w-12 h-12 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polyline points="20 6 9 17 4 12"/>
-          </svg>
+          <span>We never ask for or store your personal WhatsApp password.</span>
         </div>
-        <h4 class="font-bold text-base text-charcoal-950">Workspace Provisioned!</h4>
-        <p class="text-xs text-charcoal-600">
-          Your FlowPilot AI trial tenant has been created. A verification link and Meta Cloud onboarding token has been sent to <span id="signup-success-email" class="font-semibold text-charcoal-900"></span>.
-        </p>
-        <button
-          type="button"
-          data-close-modal
-          class="btn-tactile mt-4 px-5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 font-semibold text-xs text-charcoal-800"
-        >
-          Return to Studio
-        </button>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- =========================================================================
-       MODAL 3: SIGN IN MODAL
-       ========================================================================= -->
-  <div id="signin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/60 backdrop-blur-sm animate-fade-in">
-    <div class="glass-panel bg-white rounded-3xl max-w-sm w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <h3 class="text-base font-bold text-charcoal-950">Sign In to FlowPilot</h3>
-        <button type="button" data-close-modal class="p-1.5 text-charcoal-400 hover:text-charcoal-700 rounded-lg">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+        <div class="flex items-center gap-1.5 text-slate-600">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>
-        </button>
-      </div>
-
-      <div id="signin-form-container">
-        <form id="signin-form" class="space-y-4 py-4 text-xs">
-          <div id="signin-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs"></div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Registered Email</label>
-            <input
-              type="email"
-              id="signin-email"
-              required
-              placeholder="name@business.com"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Password</label>
-            <input
-              type="password"
-              id="signin-password"
-              required
-              placeholder="••••••••"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
-            />
-          </div>
-
-          <button
-            type="submit"
-            class="btn-tactile w-full py-3 rounded-xl bg-charcoal-950 text-white font-bold text-xs hover:bg-charcoal-800 shadow-soft-sm mt-2"
-          >
-            Sign In to Workspace
-          </button>
-        </form>
-      </div>
-
-      <div id="signin-success-container" class="hidden py-6 text-center space-y-3">
-        <h4 class="font-bold text-base text-charcoal-950">Signed In Successfully</h4>
-        <p class="text-xs text-charcoal-600">Redirecting to live tenant workspace session...</p>
-        <button type="button" data-close-modal class="btn-tactile px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
-          Close Window
-        </button>
+          <span>Uses official Meta Cloud API endpoints (Graph v21.0). Zero unauthorized scraping.</span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL 4: CONTACT SALES MODAL
-       ========================================================================= -->
-  <div id="sales-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-charcoal-950/60 backdrop-blur-sm animate-fade-in">
-    <div class="glass-panel bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border border-slate-200 relative">
-      <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-        <h3 class="text-base font-bold text-charcoal-950">Enterprise Consultation</h3>
-        <button type="button" data-close-modal class="p-1.5 text-charcoal-400 hover:text-charcoal-700 rounded-lg">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
+
+  <!-- 3. KNOWLEDGE BASE ADD / EDIT MODAL -->
+  <div id="kb-item-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-md shadow-xl p-6 relative">
+      <button type="button" data-close-modal class="absolute right-4 top-4 text-slate-400 hover:text-slate-600 p-1">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <h3 id="kb-modal-title" class="font-bold text-lg text-slate-900 mb-1">Add Business Information</h3>
+      <p class="text-xs text-slate-500 mb-4">Provide accurate information so AI can answer customer enquiries.</p>
+
+      <form id="kb-item-form" class="space-y-4">
+        <input type="hidden" id="kb-item-id" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+          <select id="kb-category-select" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-sky-500">
+            <option value="faq">FAQ (Frequently Asked Question)</option>
+            <option value="services">Product or Service</option>
+            <option value="pricing_and_fees">Pricing & Operating Hours</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Title or Question</label>
+          <input
+            type="text"
+            id="kb-title-input"
+            required
+            placeholder="e.g., Weekend Batch Timings"
+            class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Information / Answer</label>
+          <textarea
+            id="kb-content-input"
+            required
+            rows="4"
+            placeholder="Explain the answer clearly so AI can quote or reference it..."
+            class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" data-close-modal class="btn-secondary text-xs sm:text-sm py-2 px-4">Cancel</button>
+          <button type="submit" id="kb-modal-save-btn" class="btn-primary text-xs sm:text-sm py-2 px-4">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- 4. CONFIRMATION MODAL (Destructive action confirmation) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-xs">
+    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-sm shadow-xl p-6 relative">
+      <div class="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
       </div>
 
-      <div id="sales-form-container">
-        <form id="sales-form" class="space-y-4 py-4 text-xs">
-          <div id="sales-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs"></div>
+      <h3 id="confirm-modal-title" class="font-bold text-base text-slate-900 text-center mb-1">Confirm Action</h3>
+      <p id="confirm-modal-message" class="text-xs text-slate-500 text-center mb-6">Are you sure you want to proceed?</p>
 
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Your Name</label>
-            <input type="text" id="sales-name" required placeholder="Full Name" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Corporate Email</label>
-            <input type="email" id="sales-email" required placeholder="you@company.com" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500" />
-          </div>
-
-          <div>
-            <label class="block font-semibold text-charcoal-800 mb-1">Monthly Conversation Volume</label>
-            <select class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500">
-              <option>1,000 - 5,000 conversations/mo</option>
-              <option>5,000 - 25,000 conversations/mo</option>
-              <option>25,000+ conversations/mo (Custom SLA)</option>
-            </select>
-          </div>
-
-          <button
-            type="submit"
-            class="btn-tactile w-full py-3 rounded-xl bg-charcoal-950 text-white font-bold text-xs hover:bg-charcoal-800 shadow-soft-sm mt-2"
-          >
-            Request Enterprise Architecture Call
-          </button>
-        </form>
-      </div>
-
-      <div id="sales-success-container" class="hidden py-6 text-center space-y-3">
-        <h4 class="font-bold text-base text-charcoal-950">Inquiry Received</h4>
-        <p class="text-xs text-charcoal-600">Our enterprise solution architect will connect within 4 business hours.</p>
-        <button type="button" data-close-modal class="btn-tactile px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold">
-          Close Window
-        </button>
+      <div class="flex items-center justify-center gap-3">
+        <button type="button" id="confirm-cancel-btn" class="btn-secondary text-xs sm:text-sm py-2 px-4 flex-1">Cancel</button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-red-600 hover:bg-red-700 text-white transition-colors flex-1">Confirm</button>
       </div>
     </div>
   </div>
 
-  <!-- Vite TypeScript module entrypoint -->
-  <!-- Fallback loader for static server environments -->
+
+  <!-- 5. TOAST NOTIFICATION CONTAINER -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+    <!-- Toasts injected dynamically -->
+  </div>
+
+
+  <!-- Scripts -->
 </body>
 </html>

@@ -1,8 +1,8 @@
 
 ======================================================
-🚀 FlowPilot AI Web Server is RUNNING & ACCESSIBLE
+🚀 FlowPilot AI Web Server (Redesigned Minimal SaaS) is RUNNING
 ======================================================
-Port: 3000 | Host: 0.0.0.0 (Bound to 0.0.0.0 for anywhere access)
+Port: 3000 | Host: 0.0.0.0 (Bound to 0.0.0.0)
 
 Access URLs:
   ➜ Local:      http://localhost:3000/

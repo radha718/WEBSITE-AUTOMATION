@@ -3,165 +3,121 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  }
-
   html {
     scroll-behavior: smooth;
     color: #0f172a;
-    background-color: #fafbfe;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+    background-color: #ffffff;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply antialiased text-charcoal-800 bg-[#fafbfe] selection:bg-brand-500/15 selection:text-brand-950;
+    @apply antialiased text-slate-800 bg-white font-sans;
     min-height: 100vh;
   }
 
-  /* Accessible high-precision focus states */
+  /* Accessible focus indicators */
   a:focus-visible,
   button:focus-visible,
   input:focus-visible,
   select:focus-visible,
   textarea:focus-visible {
-    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+    @apply outline-none ring-2 ring-sky-500 ring-offset-2 ring-offset-white;
   }
 
-  /* Optical typography helpers */
   h1, h2, h3, h4, h5, h6 {
-    text-wrap: balance;
-    letter-spacing: -0.025em;
-  }
-
-  p {
-    text-wrap: pretty;
+    letter-spacing: -0.02em;
+    color: #0f172a;
   }
 }
 
 @layer components {
-  /* Apple-inspired frosted glass layers */
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.78);
-    backdrop-filter: blur(20px) saturate(180%);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    border: 1px solid rgba(255, 255, 255, 0.7);
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  /* Minimal clean button base */
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 active:scale-[0.98] transition-all shadow-sm;
   }
 
-  .glass-card {
-    background: rgba(255, 255, 255, 0.85);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(226, 232, 240, 0.8);
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.04);
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold text-slate-700 bg-white hover:bg-slate-50 border border-slate-300 active:scale-[0.98] transition-all;
   }
 
-  .glass-panel-dark {
-    background: rgba(15, 23, 42, 0.85);
-    backdrop-filter: blur(24px) saturate(190%);
-    -webkit-backdrop-filter: blur(24px) saturate(190%);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+  .btn-accent {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-semibold text-white bg-sky-600 hover:bg-sky-500 active:scale-[0.98] transition-all shadow-sm;
   }
 
-  /* Tactile button feedback (scale-on-press) */
-  .btn-tactile {
-    transition-property: transform, opacity, background-color, border-color, box-shadow;
-    transition-duration: 150ms;
-    transition-timing-function: var(--ease-out);
-    will-change: transform;
-  }
-  .btn-tactile:active {
-    transform: scale(0.97);
-  }
-
-  /* Tabular numbers for non-jittering metrics */
-  .tabular-nums {
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* WhatsApp Phone Simulator Styles */
-  .device-frame {
-    border-radius: 44px;
-    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 20px 50px -10px rgba(15, 23, 42, 0.16);
-    background: #000;
-    padding: 10px;
-    position: relative;
-  }
-
-  .device-screen {
-    border-radius: 36px;
-    overflow: hidden;
-    position: relative;
-    background: #eef2f5;
-  }
-
-  /* WhatsApp subtle wallpaper doodle pattern */
-  .wa-wallpaper {
-    background-color: #efeae2;
-    background-image: radial-gradient(#d5cdc4 0.75px, transparent 0.75px), radial-gradient(#d5cdc4 0.75px, #efeae2 0.75px);
-    background-size: 24px 24px;
-    background-position: 0 0, 12px 12px;
-  }
-
-  /* Realistic WhatsApp Speech Bubbles */
-  .chat-bubble-inbound {
-    background: #ffffff;
-    border-radius: 12px;
-    border-top-left-radius: 2px;
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
-    position: relative;
-  }
-
-  .chat-bubble-outbound-ai {
-    background: #d9fdd3;
-    border-radius: 12px;
-    border-top-right-radius: 2px;
-    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
-    position: relative;
+  .btn-outline-accent {
+    @apply inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 active:scale-[0.98] transition-all;
   }
 
   /* Status Badges */
-  .badge-status {
-    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums;
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
+
   .badge-new {
-    @apply bg-blue-50 text-blue-700 border border-blue-200/80;
+    @apply bg-sky-50 text-sky-700 border border-sky-200;
   }
+
   .badge-interested {
-    @apply bg-amber-50 text-amber-800 border border-amber-200/80;
+    @apply bg-amber-50 text-amber-800 border border-amber-200;
   }
+
   .badge-followup {
-    @apply bg-purple-50 text-purple-700 border border-purple-200/80;
+    @apply bg-indigo-50 text-indigo-700 border border-indigo-200;
   }
+
   .badge-converted {
-    @apply bg-emerald-50 text-emerald-800 border border-emerald-200/80;
+    @apply bg-emerald-50 text-emerald-800 border border-emerald-200;
+  }
+
+  /* WhatsApp Speech Bubbles */
+  .bubble-inbound {
+    @apply bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-3.5 shadow-sm text-sm text-slate-800 max-w-[85%];
+  }
+
+  .bubble-outbound-ai {
+    @apply bg-sky-50 border border-sky-100 rounded-2xl rounded-tr-sm p-3.5 shadow-sm text-sm text-slate-800 max-w-[85%] ml-auto;
+  }
+
+  .bubble-outbound-human {
+    @apply bg-slate-900 rounded-2xl rounded-tr-sm p-3.5 shadow-sm text-sm text-white max-w-[85%] ml-auto;
+  }
+
+  /* Clean minimal card */
+  .simple-card {
+    @apply bg-white border border-slate-200 rounded-xl p-6 shadow-sm;
+  }
+
+  /* Custom Clean Scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 9999px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
   }
 }
 
-/* Custom Scrollbars */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.4);
-  border-radius: 9999px;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.7);
+/* Toast container animations */
+.toast-enter {
+  animation: slideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Accordion Smooth Expand */
-.faq-accordion-content {
-  transition: max-height 250ms var(--ease-out), opacity 200ms var(--ease-out);
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
