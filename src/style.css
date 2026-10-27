@@ -1,0 +1,167 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color: #0f172a;
+    background-color: #fafbfe;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply antialiased text-charcoal-800 bg-[#fafbfe] selection:bg-brand-500/15 selection:text-brand-950;
+    min-height: 100vh;
+  }
+
+  /* Accessible high-precision focus states */
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-white;
+  }
+
+  /* Optical typography helpers */
+  h1, h2, h3, h4, h5, h6 {
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Apple-inspired frosted glass layers */
+  .glass-panel {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.7);
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.03);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(226, 232, 240, 0.8);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 8px 24px -4px rgba(15, 23, 42, 0.04);
+  }
+
+  .glass-panel-dark {
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Tactile button feedback (scale-on-press) */
+  .btn-tactile {
+    transition-property: transform, opacity, background-color, border-color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease-out);
+    will-change: transform;
+  }
+  .btn-tactile:active {
+    transform: scale(0.97);
+  }
+
+  /* Tabular numbers for non-jittering metrics */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* WhatsApp Phone Simulator Styles */
+  .device-frame {
+    border-radius: 44px;
+    box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.08), 0 20px 50px -10px rgba(15, 23, 42, 0.16);
+    background: #000;
+    padding: 10px;
+    position: relative;
+  }
+
+  .device-screen {
+    border-radius: 36px;
+    overflow: hidden;
+    position: relative;
+    background: #eef2f5;
+  }
+
+  /* WhatsApp subtle wallpaper doodle pattern */
+  .wa-wallpaper {
+    background-color: #efeae2;
+    background-image: radial-gradient(#d5cdc4 0.75px, transparent 0.75px), radial-gradient(#d5cdc4 0.75px, #efeae2 0.75px);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
+  }
+
+  /* Realistic WhatsApp Speech Bubbles */
+  .chat-bubble-inbound {
+    background: #ffffff;
+    border-radius: 12px;
+    border-top-left-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    position: relative;
+  }
+
+  .chat-bubble-outbound-ai {
+    background: #d9fdd3;
+    border-radius: 12px;
+    border-top-right-radius: 2px;
+    box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+    position: relative;
+  }
+
+  /* Status Badges */
+  .badge-status {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold tabular-nums;
+  }
+  .badge-new {
+    @apply bg-blue-50 text-blue-700 border border-blue-200/80;
+  }
+  .badge-interested {
+    @apply bg-amber-50 text-amber-800 border border-amber-200/80;
+  }
+  .badge-followup {
+    @apply bg-purple-50 text-purple-700 border border-purple-200/80;
+  }
+  .badge-converted {
+    @apply bg-emerald-50 text-emerald-800 border border-emerald-200/80;
+  }
+}
+
+/* Custom Scrollbars */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.7);
+}
+
+/* Accordion Smooth Expand */
+.faq-accordion-content {
+  transition: max-height 250ms var(--ease-out), opacity 200ms var(--ease-out);
+}

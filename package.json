@@ -1,0 +1,21 @@
+{
+  "name": "flowpilot-ai",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "FlowPilot AI - AI-Powered WhatsApp Business Automation Platform",
+  "scripts": {
+    "dev": "vite",
+    "serve": "node server.js",
+    "start": "node server.js",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.3",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11"
+  }
+}

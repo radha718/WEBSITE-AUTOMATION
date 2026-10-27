@@ -1,0 +1,12 @@
+
+======================================================
+🚀 FlowPilot AI Web Server is RUNNING & ACCESSIBLE
+======================================================
+Port: 3000 | Host: 0.0.0.0 (Bound to 0.0.0.0 for anywhere access)
+
+Access URLs:
+  ➜ Local:      http://localhost:3000/
+  ➜ Network:    http://10.0.0.26:3000/  (ens3)
+  ➜ Direct IP:  http://130.210.21.47:3000/
+======================================================
+
