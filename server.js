@@ -23,7 +23,12 @@ const __dirname = path.dirname(__filename);
 
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '0.0.0.0';
-const DATA_FILE = path.join(__dirname, 'database', 'data.json');
+
+const IS_VERCEL = !!process.env.VERCEL;
+const INITIAL_DATA_FILE = path.join(__dirname, 'database', 'data.json');
+const DATA_FILE = IS_VERCEL
+  ? path.join('/tmp', 'flowpilot-data.json')
+  : INITIAL_DATA_FILE;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=UTF-8',
@@ -47,8 +52,16 @@ const MIME_TYPES = {
 // --- DATA ACCESS LAYER ---
 function readDb() {
   try {
-    if (fs.existsSync(DATA_FILE)) {
-      const raw = fs.readFileSync(DATA_FILE, 'utf-8');
+    if (IS_VERCEL && !fs.existsSync(DATA_FILE) && fs.existsSync(INITIAL_DATA_FILE)) {
+      try {
+        fs.copyFileSync(INITIAL_DATA_FILE, DATA_FILE);
+      } catch (copyErr) {
+        console.error('Error copying initial data file to /tmp:', copyErr);
+      }
+    }
+    const targetFile = fs.existsSync(DATA_FILE) ? DATA_FILE : (fs.existsSync(INITIAL_DATA_FILE) ? INITIAL_DATA_FILE : null);
+    if (targetFile) {
+      const raw = fs.readFileSync(targetFile, 'utf-8');
       const parsed = JSON.parse(raw);
       if (!parsed.verifications) parsed.verifications = [];
       if (parsed.user && parsed.user.isEmailVerified === undefined) {
@@ -182,12 +195,22 @@ function generateGroundedAiReply(userQuery, kbList, business) {
 
 // Helper to parse JSON body
 function parseRequestBody(req) {
+  if (req.body && typeof req.body === 'object') {
+    return Promise.resolve(req.body);
+  }
+  if (typeof req.body === 'string') {
+    try {
+      return Promise.resolve(JSON.parse(req.body));
+    } catch {
+      return Promise.resolve({});
+    }
+  }
   return new Promise((resolve, reject) => {
     let body = '';
     req.on('data', chunk => {
       body += chunk.toString();
       if (body.length > 1e6) {
-        req.connection.destroy();
+        req.connection?.destroy?.();
         reject(new Error('Payload too large'));
       }
     });
@@ -211,8 +234,8 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
-// --- HTTP SERVER ---
-const server = http.createServer(async (req, res) => {
+// --- API HANDLER ---
+export async function handleApiRequest(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -223,15 +246,28 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-  const pathname = decodeURIComponent(parsedUrl.pathname);
+  const rawUrl = req.headers['x-forwarded-uri'] || req.headers['x-matched-path'] || req.url || '/';
+  const parsedUrl = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
+  let pathname = decodeURIComponent(parsedUrl.pathname);
+
+  const pathParam = (req.query && req.query.path) || parsedUrl.searchParams.get('path');
+  if (pathParam && (pathname === '/api' || pathname === '/api/' || pathname === '/api/index' || pathname === '/api/index.js')) {
+    const segments = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
+    pathname = `/api/${segments.replace(/^\/+/, '')}`;
+  }
+
+  if (pathname === '/api' || pathname === '/api/') {
+    return sendJson(res, 200, {
+      status: 'healthy',
+      service: 'FlowPilot AI API',
+      version: '2.0.0',
+      timestamp: new Date().toISOString()
+    });
+  }
+
   const method = req.method;
 
-  // ==========================================
-  // REST API ROUTING
-  // ==========================================
-  if (pathname.startsWith('/api/')) {
-    try {
+  try {
       // 1. Health & status check
       if (pathname === '/api/health' || pathname === '/api/status') {
         return sendJson(res, 200, {
@@ -244,7 +280,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 2. Full data sync
-      if (pathname === '/api/data' && method === 'GET') {
+      if (pathname === '/api/data' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, db);
       }
@@ -322,14 +358,14 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
-      if (pathname === '/api/verify/status' && method === 'GET') {
+      if (pathname === '/api/verify/status' && (method === 'GET' || method === 'HEAD')) {
         const email = parsedUrl.searchParams.get('email') || '';
         const db = readDb();
         const status = getVerificationStatus(email, db);
         return sendJson(res, 200, { success: true, status });
       }
 
-      if (pathname === '/api/verify/history' && method === 'GET') {
+      if (pathname === '/api/verify/history' && (method === 'GET' || method === 'HEAD')) {
         const limit = parseInt(parsedUrl.searchParams.get('limit') || '20', 10);
         const db = readDb();
         const history = getVerificationHistory(db, limit);
@@ -358,7 +394,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 4. Knowledge Base CRUD
-      if (pathname === '/api/kb' && method === 'GET') {
+      if (pathname === '/api/kb' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, { items: db.knowledgeBase || [] });
       }
@@ -424,7 +460,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 5. Conversations & Messages & Handover
-      if (pathname === '/api/conversations' && method === 'GET') {
+      if (pathname === '/api/conversations' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, { conversations: db.conversations || [] });
       }
@@ -520,7 +556,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 6. Automation Settings & Grounded Preview
-      if (pathname === '/api/automation' && method === 'GET') {
+      if (pathname === '/api/automation' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, { automation: db.automation });
       }
@@ -557,7 +593,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 7. Business Settings & Team
-      if (pathname === '/api/settings' && method === 'GET') {
+      if (pathname === '/api/settings' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, { business: db.business, team: db.team, whatsapp: db.whatsapp });
       }
@@ -594,7 +630,7 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 8. Official WhatsApp Integration Status & Connect
-      if (pathname === '/api/whatsapp/status' && method === 'GET') {
+      if (pathname === '/api/whatsapp/status' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
         return sendJson(res, 200, { whatsapp: db.whatsapp });
       }
@@ -650,6 +686,16 @@ const server = http.createServer(async (req, res) => {
       console.error('API Error:', apiErr);
       return sendJson(res, 500, { success: false, message: 'Internal Server Error', error: apiErr.message });
     }
+}
+
+// --- HTTP SERVER ---
+export const server = http.createServer(async (req, res) => {
+  const rawUrl = req.headers['x-forwarded-uri'] || req.headers['x-matched-path'] || req.url || '/';
+  const parsedUrl = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
+  const pathname = decodeURIComponent(parsedUrl.pathname);
+
+  if (pathname.startsWith('/api/') || pathname === '/api') {
+    return handleApiRequest(req, res);
   }
 
   // ==========================================
@@ -696,32 +742,38 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, HOST, () => {
-  const networkInterfaces = os.networkInterfaces();
-  const addresses = [];
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === __filename;
 
-  for (const name of Object.keys(networkInterfaces)) {
-    for (const net of networkInterfaces[name] || []) {
-      if (net.family === 'IPv4') {
-        addresses.push({
-          name,
-          address: net.address,
-        });
+if (isDirectRun) {
+  server.listen(PORT, HOST, () => {
+    const networkInterfaces = os.networkInterfaces();
+    const addresses = [];
+
+    for (const name of Object.keys(networkInterfaces)) {
+      for (const net of networkInterfaces[name] || []) {
+        if (net.family === 'IPv4') {
+          addresses.push({
+            name,
+            address: net.address,
+          });
+        }
       }
     }
-  }
 
-  console.log('\n======================================================');
-  console.log('🚀 FlowPilot AI Web Server (Redesigned Minimal SaaS) is RUNNING');
-  console.log('======================================================');
-  console.log(`Port: ${PORT} | Host: ${HOST} (Bound to 0.0.0.0)\n`);
-  console.log('Access URLs:');
-  console.log(`  ➜ Local:      http://localhost:${PORT}/`);
-  addresses.forEach((item) => {
-    if (item.address !== '127.0.0.1') {
-      console.log(`  ➜ Network:    http://${item.address}:${PORT}/  (${item.name})`);
-    }
+    console.log('\n======================================================');
+    console.log('🚀 FlowPilot AI Web Server (Redesigned Minimal SaaS) is RUNNING');
+    console.log('======================================================');
+    console.log(`Port: ${PORT} | Host: ${HOST} (Bound to 0.0.0.0)\n`);
+    console.log('Access URLs:');
+    console.log(`  ➜ Local:      http://localhost:${PORT}/`);
+    addresses.forEach((item) => {
+      if (item.address !== '127.0.0.1') {
+        console.log(`  ➜ Network:    http://${item.address}:${PORT}/  (${item.name})`);
+      }
+    });
+    console.log(`  ➜ Direct IP:  http://130.210.21.47:${PORT}/`);
+    console.log('======================================================\n');
   });
-  console.log(`  ➜ Direct IP:  http://130.210.21.47:${PORT}/`);
-  console.log('======================================================\n');
-});
+}
+
+export default server;
