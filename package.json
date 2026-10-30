@@ -9,7 +9,10 @@
     "serve": "node server.js",
     "start": "node server.js",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "tunnel": "node scripts/tunnel.js",
+    "test:whatsapp": "node scripts/whatsapp-test-webhook.js",
+    "backup": "node scripts/backup-db.js"
   },
   "devDependencies": {
     "autoprefixer": "^10.4.19",

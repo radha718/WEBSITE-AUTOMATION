@@ -17,6 +17,18 @@ import {
   getVerificationHistory,
   sendVerificationEmail
 } from './verificationService.js';
+import {
+  verifyWebhookChallenge,
+  validateWebhookSignature,
+  parseIncomingWebhookPayload,
+  handleWhatsAppWebhookEvent,
+  sendWhatsAppMessage,
+  getMetaConfig,
+  diagnosticState,
+  formatPhoneNumber,
+  normalizeRawPhone
+} from './whatsappService.js';
+import { generateGroundedAiResponse } from './aiService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -70,6 +82,19 @@ function readDb() {
       }
       if (parsed.business && parsed.business.supportEmailVerified === undefined) {
         parsed.business.supportEmailVerified = false;
+      }
+      if (Array.isArray(parsed.conversations)) {
+        for (const c of parsed.conversations) {
+          if (!c.phoneNumber || c.phoneNumber === 'undefined' || c.phoneNumber === 'null') {
+            c.phoneNumber = formatPhoneNumber(c.rawPhone || c.whatsappId) || 'Phone number unavailable';
+          }
+          if (!c.rawPhone && c.phoneNumber && c.phoneNumber !== 'Phone number unavailable') {
+            c.rawPhone = normalizeRawPhone(c.phoneNumber);
+          }
+          if (!c.whatsappId) {
+            c.whatsappId = c.rawPhone || normalizeRawPhone(c.phoneNumber) || '';
+          }
+        }
       }
       return parsed;
     }
@@ -193,12 +218,16 @@ function generateGroundedAiReply(userQuery, kbList, business) {
   };
 }
 
-// Helper to parse JSON body
+// Helper to parse JSON body and preserve raw body for HMAC signature verification
 function parseRequestBody(req) {
   if (req.body && typeof req.body === 'object') {
+    if (!req.rawBody) {
+      req.rawBody = JSON.stringify(req.body);
+    }
     return Promise.resolve(req.body);
   }
   if (typeof req.body === 'string') {
+    req.rawBody = req.body;
     try {
       return Promise.resolve(JSON.parse(req.body));
     } catch {
@@ -215,6 +244,7 @@ function parseRequestBody(req) {
       }
     });
     req.on('end', () => {
+      req.rawBody = body;
       try {
         resolve(body ? JSON.parse(body) : {});
       } catch (e) {
@@ -253,7 +283,8 @@ export async function handleApiRequest(req, res) {
   const pathParam = (req.query && req.query.path) || parsedUrl.searchParams.get('path');
   if (pathParam && (pathname === '/api' || pathname === '/api/' || pathname === '/api/index' || pathname === '/api/index.js')) {
     const segments = Array.isArray(pathParam) ? pathParam.join('/') : pathParam;
-    pathname = `/api/${segments.replace(/^\/+/, '')}`;
+    const cleanSeg = segments.replace(/^\/+/, '');
+    pathname = cleanSeg.startsWith('webhook/') ? `/${cleanSeg}` : `/api/${cleanSeg}`;
   }
 
   if (pathname === '/api' || pathname === '/api/') {
@@ -268,6 +299,158 @@ export async function handleApiRequest(req, res) {
   const method = req.method;
 
   try {
+      // ==========================================
+      // WHATSAPP OFFICIAL CLOUD API WEBHOOKS
+      // ==========================================
+
+      // 1A. Webhook Verification Challenge (GET /webhook/whatsapp or /api/webhook/whatsapp)
+      if ((pathname === '/webhook/whatsapp' || pathname === '/api/webhook/whatsapp') && (method === 'GET' || method === 'HEAD')) {
+        const challengeResult = verifyWebhookChallenge(parsedUrl.searchParams);
+        if (challengeResult.success) {
+          console.log('[Meta Webhook] Successfully verified webhook subscription challenge.');
+          res.writeHead(200, {
+            'Content-Type': 'text/plain; charset=UTF-8',
+            'Cache-Control': 'no-store'
+          });
+          res.end(challengeResult.challenge);
+          return;
+        } else {
+          console.warn('[Meta Webhook] Verification failed:', challengeResult.message);
+          res.writeHead(403, {
+            'Content-Type': 'text/plain; charset=UTF-8',
+            'Cache-Control': 'no-store'
+          });
+          res.end('Forbidden: ' + (challengeResult.message || 'Verification token mismatch'));
+          return;
+        }
+      }
+
+      // 1B. Webhook Event Receiver (POST /webhook/whatsapp or /api/webhook/whatsapp)
+      if ((pathname === '/webhook/whatsapp' || pathname === '/api/webhook/whatsapp') && method === 'POST') {
+        const payload = await parseRequestBody(req);
+        const signatureHeader = req.headers['x-hub-signature-256'] || req.headers['x-hub-signature'];
+
+        // Validate HMAC-SHA256 signature if app secret is set
+        const sigValidation = validateWebhookSignature(req.rawBody, signatureHeader);
+        if (!sigValidation.valid) {
+          console.warn('[Meta Webhook] Signature verification failed:', sigValidation.error);
+          return sendJson(res, 403, {
+            success: false,
+            error: sigValidation.error
+          });
+        }
+
+        // Parse official Meta WhatsApp Cloud API payload
+        const parsedEvent = parseIncomingWebhookPayload(payload);
+        const db = readDb();
+
+        const processResult = await handleWhatsAppWebhookEvent({
+          parsedEvent,
+          db,
+          writeDb
+        });
+
+        // Always return immediate 200 OK to Meta to acknowledge delivery
+        return sendJson(res, 200, {
+          status: 'EVENT_RECEIVED',
+          ...processResult
+        });
+      }
+
+      // 1C. WhatsApp Cloud API Config & Diagnostics (GET /api/whatsapp/config)
+      if (pathname === '/api/whatsapp/config' && (method === 'GET' || method === 'HEAD')) {
+        const config = getMetaConfig();
+        const db = readDb();
+        return sendJson(res, 200, {
+          hasAccessToken: !!config.accessToken,
+          accessTokenPrefix: config.accessToken ? (config.accessToken.substring(0, 7) + '...') : null,
+          phoneNumberId: config.phoneNumberId || db.whatsapp.phoneNumberId || null,
+          wabaId: config.wabaId || db.whatsapp.wabaId || null,
+          hasAppSecret: !!config.appSecret,
+          verifyTokenConfigured: !!config.verifyToken,
+          apiVersion: config.apiVersion,
+          connectionStatus: db.whatsapp.status
+        });
+      }
+
+      // 1C2. Safe Comprehensive Diagnostics for Dashboard (GET /api/diagnostics)
+      if (pathname === '/api/diagnostics' && (method === 'GET' || method === 'HEAD')) {
+        const config = getMetaConfig();
+        const db = readDb();
+
+        const recommendations = [];
+        if (!config.accessToken) {
+          recommendations.push('Copy Temporary Access Token from Meta Developer Console (WhatsApp → API Setup) into .env as META_ACCESS_TOKEN');
+        }
+        if (!config.phoneNumberId && !db.whatsapp.phoneNumberId) {
+          recommendations.push('Copy Phone number ID from Meta Developer Console (WhatsApp → API Setup) into .env as META_PHONE_NUMBER_ID');
+        }
+        if (!diagnosticState.lastWebhookReceivedAt) {
+          recommendations.push('No incoming webhooks received from Meta yet. In Meta console (WhatsApp → Configuration), verify Callback URL and click "Subscribe" on the "messages" field.');
+        }
+
+        return sendJson(res, 200, {
+          status: 'ok',
+          timestamp: new Date().toISOString(),
+          backend: {
+            status: 'running',
+            port: PORT,
+            nodeVersion: process.version,
+            uptimeSeconds: Math.floor(process.uptime())
+          },
+          whatsapp: {
+            connectionStatus: db.whatsapp?.status || 'not_connected',
+            phoneNumber: db.whatsapp?.phoneNumber || null,
+            phoneNumberId: config.phoneNumberId || db.whatsapp?.phoneNumberId || null,
+            wabaId: config.wabaId || db.whatsapp?.wabaId || null,
+            apiVersion: config.apiVersion,
+            hasAccessToken: !!config.accessToken,
+            hasAppSecret: !!config.appSecret,
+            verifyTokenConfigured: !!config.verifyToken,
+            webhookVerified: !!db.whatsapp?.webhookVerified
+          },
+          ai: {
+            provider: process.env.OPENROUTER_API_KEY ? 'OpenRouter' : 'Local Grounded Rules Engine',
+            model: process.env.OPENROUTER_MODEL || 'openai/gpt-4o',
+            hasApiKey: !!process.env.OPENROUTER_API_KEY,
+            knowledgeBaseCount: (db.knowledgeBase || []).length,
+            autoReplyEnabled: db.automation?.autoReplyEnabled !== false,
+            confidenceThreshold: db.automation?.confidenceThreshold || 0.70
+          },
+          telemetry: {
+            lastWebhookReceivedAt: diagnosticState.lastWebhookReceivedAt,
+            lastIncomingMessage: diagnosticState.lastIncomingMessage,
+            lastAiResult: diagnosticState.lastAiResult,
+            lastOutboundMessage: diagnosticState.lastOutboundMessage,
+            totalInboundProcessed: diagnosticState.totalInboundProcessed,
+            totalOutboundDispatched: diagnosticState.totalOutboundDispatched,
+            recentLogs: diagnosticState.recentLogs.slice(0, 15)
+          },
+          recommendations
+        });
+      }
+
+      // 1D. WhatsApp Test Send (POST /api/whatsapp/test-send)
+      if (pathname === '/api/whatsapp/test-send' && method === 'POST') {
+        const payload = await parseRequestBody(req);
+        const targetPhone = payload.to || payload.phoneNumber;
+        const messageText = payload.text || 'Hello! This is a test message from FlowPilot AI via official WhatsApp Cloud API.';
+
+        if (!targetPhone) {
+          return sendJson(res, 400, {
+            success: false,
+            message: 'Recipient phone number ("to") is required.'
+          });
+        }
+
+        const result = await sendWhatsAppMessage({
+          to: targetPhone,
+          text: messageText
+        });
+
+        return sendJson(res, result.success ? 200 : 400, result);
+      }
+
       // 1. Health & status check
       if (pathname === '/api/health' || pathname === '/api/status') {
         return sendJson(res, 200, {
@@ -462,7 +645,29 @@ export async function handleApiRequest(req, res) {
       // 5. Conversations & Messages & Handover
       if (pathname === '/api/conversations' && (method === 'GET' || method === 'HEAD')) {
         const db = readDb();
-        return sendJson(res, 200, { conversations: db.conversations || [] });
+        const normalizedConvs = (db.conversations || []).map(c => ({
+          ...c,
+          phoneNumber: formatPhoneNumber(c.phoneNumber || c.rawPhone || c.whatsappId) || 'Phone number unavailable',
+          rawPhone: normalizeRawPhone(c.rawPhone || c.phoneNumber || c.whatsappId) || null,
+          whatsappId: c.whatsappId || normalizeRawPhone(c.rawPhone || c.phoneNumber) || null
+        }));
+        return sendJson(res, 200, { conversations: normalizedConvs });
+      }
+
+      if (pathname.match(/^\/api\/conversations\/[^/]+$/) && (method === 'GET' || method === 'HEAD') && !pathname.endsWith('/reply') && !pathname.endsWith('/handover') && !pathname.endsWith('/status')) {
+        const id = pathname.replace('/api/conversations/', '');
+        const db = readDb();
+        const conv = (db.conversations || []).find(c => c.id === id);
+        if (!conv) {
+          return sendJson(res, 404, { success: false, message: 'Conversation not found.' });
+        }
+        const normalized = {
+          ...conv,
+          phoneNumber: formatPhoneNumber(conv.phoneNumber || conv.rawPhone || conv.whatsappId) || 'Phone number unavailable',
+          rawPhone: normalizeRawPhone(conv.rawPhone || conv.phoneNumber || conv.whatsappId) || null,
+          whatsappId: conv.whatsappId || normalizeRawPhone(conv.rawPhone || conv.phoneNumber) || null
+        };
+        return sendJson(res, 200, { success: true, conversation: normalized });
       }
 
       if (pathname.match(/^\/api\/conversations\/[^/]+\/reply$/) && method === 'POST') {
@@ -478,12 +683,27 @@ export async function handleApiRequest(req, res) {
         }
 
         const sender = payload.sender || 'human';
+        let waResult = null;
+        let deliveryStatus = 'delivered';
+
+        // If human is sending a reply to a WhatsApp customer, dispatch via official Cloud API
+        if (sender === 'human' && conv.phoneNumber) {
+          const config = getMetaConfig();
+          if (config.accessToken && config.phoneNumberId) {
+            waResult = await sendWhatsAppMessage({
+              to: conv.phoneNumber,
+              text: payload.text.trim()
+            });
+            deliveryStatus = waResult.success ? 'sent' : 'failed';
+          }
+        }
+
         const newMsg = {
-          id: 'msg-' + Date.now(),
+          id: waResult?.messageId || ('msg-' + Date.now()),
           sender,
           text: payload.text.trim(),
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          deliveryStatus: 'delivered'
+          deliveryStatus
         };
 
         conv.messages.push(newMsg);
@@ -694,7 +914,7 @@ export const server = http.createServer(async (req, res) => {
   const parsedUrl = new URL(rawUrl, `http://${req.headers.host || 'localhost'}`);
   const pathname = decodeURIComponent(parsedUrl.pathname);
 
-  if (pathname.startsWith('/api/') || pathname === '/api') {
+  if (pathname.startsWith('/api/') || pathname === '/api' || pathname.startsWith('/webhook/') || pathname === '/webhook') {
     return handleApiRequest(req, res);
   }
 

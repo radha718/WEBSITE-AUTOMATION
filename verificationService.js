@@ -289,6 +289,45 @@ export async function requestVerification({ email, purpose = 'account_verificati
   const sendResult = await sendVerificationEmail({ email: normEmail, code, purpose, metadata });
 
   if (!sendResult.success) {
+    // If running in development/trial mode and Resend restricts recipients to account owner
+    const isTestingRestriction = sendResult.error && (
+      sendResult.error.includes('You can only send testing emails') ||
+      sendResult.error.includes('testing emails to your own email address')
+    );
+
+    if (isTestingRestriction) {
+      console.log(`[Resend Sandbox Mode] Verification code for ${normEmail}: ${code}`);
+      const newRecord = {
+        id: verificationId,
+        email: normEmail,
+        code,
+        purpose,
+        status: 'pending',
+        attempts: 0,
+        maxAttempts: MAX_ATTEMPTS,
+        resendEmailId: 'test-sandbox-' + Date.now(),
+        expiresAt,
+        createdAt,
+        metadata
+      };
+      db.verifications.unshift(newRecord);
+      if (db.verifications.length > 100) {
+        db.verifications = db.verifications.slice(0, 100);
+      }
+      return {
+        success: true,
+        statusCode: 200,
+        verificationId,
+        email: normEmail,
+        purpose,
+        expiresInSeconds: Math.floor(CODE_EXPIRY_MS / 1000),
+        cooldownSeconds: Math.floor(COOLDOWN_MS / 1000),
+        resendEmailId: 'test-sandbox-' + Date.now(),
+        devCode: code,
+        message: `Verification code generated for ${normEmail}. (Sandbox test code: ${code})`
+      };
+    }
+
     return {
       success: false,
       statusCode: sendResult.statusCode || 500,

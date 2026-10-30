@@ -12,6 +12,10 @@
     {
       "source": "/api/(.*)",
       "destination": "/api?path=$1"
+    },
+    {
+      "source": "/webhook/(.*)",
+      "destination": "/api?path=webhook/$1"
     }
   ]
 }

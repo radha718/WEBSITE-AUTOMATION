@@ -27,6 +27,8 @@ export interface Conversation {
   id: string;
   contactName: string;
   phoneNumber: string;
+  rawPhone?: string;
+  whatsappId?: string;
   status: LeadStatus;
   needsAttention: boolean;
   isHumanAssigned: boolean;

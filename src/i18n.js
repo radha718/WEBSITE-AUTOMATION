@@ -9,6 +9,7 @@ export const translations = {
     nav_how_it_works: "How It Works",
     nav_features: "Features",
     nav_signin: "Sign In",
+    nav_dashboard: "Dashboard",
     nav_connect_wa: "Connect WhatsApp",
     nav_lang_toggle: "Language",
 
@@ -165,6 +166,7 @@ export const translations = {
     nav_how_it_works: "यह कैसे काम करता है",
     nav_features: "विशेषताएं",
     nav_signin: "साइन इन",
+    nav_dashboard: "डैशबोर्ड",
     nav_connect_wa: "व्हाट्सएप जोड़ें",
     nav_lang_toggle: "भाषा",
 

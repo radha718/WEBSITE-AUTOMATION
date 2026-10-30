@@ -62,8 +62,21 @@
 <body class="bg-white text-slate-800 antialiased font-sans flex flex-col min-h-screen">
 
   <!-- =========================================================================
-       LANDING PAGE VIEW
+       ROOT LAYOUT OUTLET (Mounts EITHER Public Marketing OR Authenticated Dashboard)
        ========================================================================= -->
+  <div id="app-root" class="flex-1 flex flex-col min-h-screen">
+    <div id="auth-loading-state" class="flex-1 flex items-center justify-center p-12 bg-white min-h-screen">
+      <div class="flex flex-col items-center gap-3">
+        <div class="w-8 h-8 rounded-full border-2 border-slate-200 border-t-sky-500 animate-spin"></div>
+        <span class="text-xs text-slate-400 font-medium tracking-wide">Loading FlowPilot AI...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       PUBLIC MARKETING LAYOUT TEMPLATE
+       ========================================================================= -->
+  <template id="public-marketing-layout-template">
   <div id="landing-page-view" class="flex-1 flex flex-col">
 
     <!-- 1. NAVIGATION BAR -->
@@ -118,6 +131,20 @@
             </button>
             <button
               type="button"
+              id="nav-dashboard-btn"
+              class="hidden text-sm font-semibold text-sky-700 bg-sky-50 hover:bg-sky-100 border border-sky-200 px-3.5 py-1.5 rounded-lg transition-colors inline-flex items-center gap-1.5"
+              data-i18n="nav_dashboard"
+            >
+              <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+              <span data-i18n="nav_dashboard">Dashboard</span>
+            </button>
+            <button
+              type="button"
               id="nav-connect-btn"
               class="btn-primary"
               data-i18n="nav_connect_wa"
@@ -157,6 +184,15 @@
           <a href="#features" class="block text-sm font-medium text-slate-700 hover:text-slate-900 py-1" data-i18n="nav_features">Features</a>
           <div class="pt-2 flex flex-col gap-2">
             <button type="button" id="mobile-nav-signin-btn" class="w-full py-2 text-sm font-medium text-slate-700 border border-slate-200 rounded-lg" data-i18n="nav_signin">Sign In</button>
+            <button type="button" id="mobile-nav-dashboard-btn" class="hidden w-full py-2 text-sm font-semibold text-sky-700 bg-sky-50 border border-sky-200 rounded-lg inline-flex items-center justify-center gap-1.5" data-i18n="nav_dashboard">
+              <svg class="w-4 h-4 text-sky-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+                <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+                <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+                <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+              </svg>
+              <span data-i18n="nav_dashboard">Dashboard</span>
+            </button>
             <button type="button" id="mobile-nav-connect-btn" class="w-full btn-primary" data-i18n="nav_connect_wa">Connect WhatsApp</button>
           </div>
         </div>
@@ -415,12 +451,14 @@
     </footer>
 
   </div>
+  </template>
 
 
   <!-- =========================================================================
-       SIMPLE USER DASHBOARD VIEW
+       AUTHENTICATED DASHBOARD LAYOUT TEMPLATE
        ========================================================================= -->
-  <div id="dashboard-view" class="hidden flex-1 flex flex-col bg-slate-50 min-h-screen">
+  <template id="authenticated-dashboard-layout-template">
+  <div id="dashboard-view" class="flex-1 flex flex-col bg-slate-50 min-h-screen">
 
     <!-- Dashboard Top Bar -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
@@ -568,8 +606,21 @@
             </svg>
             <span data-i18n="dash_settings">Settings</span>
           </button>
-        </nav>
-      </aside>
+
+          <!-- Live Diagnostics Tab -->
+          <button
+            type="button"
+            data-dash-tab="diagnostics"
+            class="dash-nav-btn flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
+          >
+            <div class="flex items-center gap-2.5">
+              <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+              </svg>
+              <span>Live Diagnostics</span>
+            </div>
+            <span id="nav-diag-indicator" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          </button>
         </nav>
       </aside>
 
@@ -725,7 +776,22 @@
                       <span id="inbox-active-name" class="font-bold text-slate-900 text-sm truncate">Sarah Jenkins</span>
                       <span id="inbox-active-status-badge" class="badge badge-interested">Interested</span>
                     </div>
-                    <div id="inbox-active-phone" class="text-xs text-slate-500 truncate">+1 (555) 492-1102</div>
+                    <div class="flex items-center gap-1.5 mt-0.5">
+                      <svg class="w-3.5 h-3.5 text-slate-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+                      </svg>
+                      <div id="inbox-active-phone" class="text-xs font-mono text-slate-600 font-medium truncate">+1 (555) 492-1102</div>
+                      <button
+                        type="button"
+                        id="inbox-copy-phone-btn"
+                        class="text-slate-400 hover:text-slate-700 p-0.5 rounded transition-colors inline-flex items-center"
+                        title="Copy phone number"
+                      >
+                        <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -1280,11 +1346,209 @@
 
         </div>
 
+        <!-- ==================== TAB 6: LIVE DIAGNOSTICS ==================== -->
+        <div id="section-diagnostics" class="dash-section hidden space-y-6">
+
+          <!-- Header -->
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
+                  Real-Time Telemetry
+                </span>
+                <h3 class="font-bold text-slate-900 text-base">WhatsApp AI Pipeline Diagnostics</h3>
+              </div>
+              <p class="text-xs text-slate-500">Live inspection of incoming webhooks, grounded AI response generation, and Cloud API delivery.</p>
+            </div>
+            <button
+              type="button"
+              id="refresh-diagnostics-btn"
+              class="btn-secondary text-xs py-2 px-3 flex items-center gap-1.5 self-start sm:self-auto"
+            >
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Refresh Telemetry</span>
+            </button>
+          </div>
+
+          <!-- 4 Core Pipeline KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- 1. Backend Server -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Backend Server</span>
+                <span id="diag-kpi-server-badge" class="badge badge-converted text-[10px]">Running</span>
+              </div>
+              <div id="diag-kpi-server-port" class="text-lg font-bold text-slate-900 font-mono">:3000</div>
+              <p id="diag-kpi-server-uptime" class="text-[11px] text-slate-400 mt-1">Uptime: Active</p>
+            </div>
+
+            <!-- 2. WhatsApp Cloud API -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Meta Cloud API</span>
+                <span id="diag-kpi-wa-badge" class="badge badge-new text-[10px]">Checking</span>
+              </div>
+              <div id="diag-kpi-wa-id" class="text-xs font-bold text-slate-900 font-mono truncate">ID: Not Linked</div>
+              <p id="diag-kpi-wa-token" class="text-[11px] text-slate-400 mt-1">Access Token: Checking</p>
+            </div>
+
+            <!-- 3. Webhook Status -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">Webhook Receiver</span>
+                <span id="diag-kpi-webhook-badge" class="badge badge-converted text-[10px]">Verified</span>
+              </div>
+              <div class="text-xs font-bold text-slate-900 font-mono truncate">/webhook/whatsapp</div>
+              <p id="diag-kpi-webhook-events" class="text-[11px] text-slate-400 mt-1">0 Inbound Events</p>
+            </div>
+
+            <!-- 4. AI Engine -->
+            <div class="bg-white border border-slate-200 rounded-xl p-4 shadow-xs">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold text-slate-500">AI Response Engine</span>
+                <span id="diag-kpi-ai-badge" class="badge badge-converted text-[10px]">Active</span>
+              </div>
+              <div id="diag-kpi-ai-provider" class="text-xs font-bold text-slate-900 truncate">OpenRouter / Grounded</div>
+              <p id="diag-kpi-ai-kb" class="text-[11px] text-slate-400 mt-1">5 KB Articles Grounded</p>
+            </div>
+          </div>
+
+          <!-- Configuration & Requirements Checklist -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <h4 class="font-bold text-slate-900 text-sm mb-3">Server & Credentials Checklist</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 bg-slate-50">
+                <span class="font-medium text-slate-700">META_ACCESS_TOKEN</span>
+                <span id="chk-token" class="font-mono font-semibold text-slate-600">Checking...</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 bg-slate-50">
+                <span class="font-medium text-slate-700">META_PHONE_NUMBER_ID</span>
+                <span id="chk-phone-id" class="font-mono font-semibold text-slate-600">Checking...</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 bg-slate-50">
+                <span class="font-medium text-slate-700">META_VERIFY_TOKEN</span>
+                <span id="chk-verify-token" class="font-mono text-emerald-700 font-semibold">Configured</span>
+              </div>
+              <div class="flex items-center justify-between p-2.5 rounded-lg border border-slate-100 bg-slate-50">
+                <span class="font-medium text-slate-700">OPENROUTER_API_KEY</span>
+                <span id="chk-ai-key" class="font-mono text-emerald-700 font-semibold">Configured</span>
+              </div>
+            </div>
+
+            <!-- Actionable Recommendations Notice -->
+            <div id="diag-recommendations-box" class="hidden mt-4 p-3.5 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
+              <div class="font-semibold mb-1 flex items-center gap-1.5">
+                <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>Recommended Actions to Complete Setup</span>
+              </div>
+              <ul id="diag-recommendations-list" class="list-disc list-inside space-y-1 mt-1 text-[11px] text-amber-900"></ul>
+            </div>
+          </div>
+
+          <!-- Step-by-Step Live Pipeline Tracker -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs space-y-4">
+            <h4 class="font-bold text-slate-900 text-sm">Last Message Lifecycle Telemetry</h4>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <!-- Step A: Inbound -->
+              <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-800">1. Inbound Customer Message</span>
+                  <span id="diag-inbound-badge" class="badge badge-new text-[10px]">None Yet</span>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div>Sender: <strong id="diag-inbound-from" class="text-slate-900 font-mono">-</strong></div>
+                  <div>Time: <span id="diag-inbound-time" class="text-slate-500 font-mono">-</span></div>
+                  <div>Text: <span id="diag-inbound-body" class="italic text-slate-700 block mt-1 p-2 bg-white rounded border border-slate-100 text-[11px]">No message received yet</span></div>
+                </div>
+              </div>
+
+              <!-- Step B: AI Grounded Engine -->
+              <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-800">2. AI Response Generation</span>
+                  <span id="diag-ai-badge" class="badge badge-new text-[10px]">Idle</span>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div>Source: <strong id="diag-ai-source" class="text-slate-900">-</strong></div>
+                  <div>Confidence: <span id="diag-ai-confidence" class="font-semibold text-emerald-700">-</span></div>
+                  <div>Grounded Article: <span id="diag-ai-article" class="text-sky-700 font-medium">-</span></div>
+                  <div>AI Reply: <span id="diag-ai-reply" class="text-slate-700 block mt-1 p-2 bg-white rounded border border-slate-100 text-[11px] leading-relaxed italic">Awaiting customer enquiry</span></div>
+                </div>
+              </div>
+
+              <!-- Step C: WhatsApp Cloud API Outbound -->
+              <div class="border border-slate-200 rounded-xl p-3.5 bg-slate-50/50">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-xs font-bold text-slate-800">3. WhatsApp Outbound Delivery</span>
+                  <span id="diag-outbound-badge" class="badge badge-new text-[10px]">Idle</span>
+                </div>
+                <div class="text-xs text-slate-600 space-y-1">
+                  <div>Recipient: <strong id="diag-outbound-to" class="text-slate-900 font-mono">-</strong></div>
+                  <div>Status: <span id="diag-outbound-status" class="font-semibold">-</span></div>
+                  <div>Message ID: <span id="diag-outbound-wamid" class="text-slate-500 font-mono text-[10px] truncate block">-</span></div>
+                  <div id="diag-outbound-error-box" class="hidden mt-1 p-2 bg-red-50 border border-red-200 rounded text-red-700 text-[11px]"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Outbound Message Tester Tool -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <h4 class="font-bold text-slate-900 text-sm mb-1">Official Cloud API Outbound Test Tool</h4>
+            <p class="text-xs text-slate-500 mb-3">Send a test message directly through your Meta WhatsApp Business number to confirm outbound delivery.</p>
+
+            <form id="diag-test-send-form" class="space-y-3 max-w-lg">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Recipient Phone Number (with Country Code)</label>
+                <input
+                  type="text"
+                  id="diag-test-phone-input"
+                  required
+                  placeholder="e.g. +15551234567 or 919876543210"
+                  class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500 font-mono"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Message Text</label>
+                <input
+                  type="text"
+                  id="diag-test-text-input"
+                  value="Hello from FlowPilot AI! WhatsApp Cloud API integration test verified."
+                  class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
+                />
+              </div>
+
+              <div class="flex items-center gap-3">
+                <button type="submit" id="diag-test-send-btn" class="btn-primary text-xs py-2 px-4">
+                  Send Test WhatsApp Message
+                </button>
+                <span id="diag-test-result-indicator" class="text-xs font-medium"></span>
+              </div>
+            </form>
+          </div>
+
+          <!-- Live Event Audit Logs -->
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <h4 class="font-bold text-slate-900 text-sm mb-2">Recent Diagnostic Telemetry Logs</h4>
+            <div class="border border-slate-200 rounded-lg overflow-hidden bg-slate-900 text-slate-200 font-mono text-[11px] p-3 max-h-64 overflow-y-auto space-y-1.5" id="diag-logs-container">
+              <div class="text-slate-400">Loading diagnostic telemetry stream...</div>
+            </div>
+          </div>
+
+        </div>
+
       </main>
 
     </div>
 
   </div>
+  </template>
 
 
   <!-- =========================================================================
