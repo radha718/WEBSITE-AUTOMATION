@@ -109,11 +109,6 @@ FlowPilot AI follows official Meta requirements:
 - `GET /api/status` — Health & version check
 - `GET /api/data` — Full business data synchronization
 - `POST /api/auth/signin` & `POST /api/auth/signup` — User session management
-- `POST /api/verify/send-code` — Generate & dispatch 6-digit OTP code via Resend
-- `POST /api/verify/check-code` — Validate verification code with brute-force defense
-- `GET /api/verify/status` — Inspect account & business email verification status
-- `GET /api/verify/history` — Audit trail of verification requests & Resend message IDs
-- `POST /api/verify/test` — Test end-to-end delivery using Resend API / sandbox
 - `GET /api/kb`, `POST /api/kb`, `PUT /api/kb/:id`, `DELETE /api/kb/:id` — Knowledge Base CRUD
 - `GET /api/conversations`, `POST /api/conversations/:id/reply` — Inbox & messaging
 - `PATCH /api/conversations/:id/handover` — Human handover toggle
@@ -125,20 +120,7 @@ FlowPilot AI follows official Meta requirements:
 
 ---
 
-## 5. Resend Email Verification System
-
-FlowPilot AI integrates **Resend** as its core transactional authentication & verification engine:
-- **Cryptographic 6-Digit Codes**: Generated with `crypto.randomInt(100000, 999999)` for high entropy.
-- **Enterprise Rate-Limiting**: 60-second cooldown between code dispatches per recipient to eliminate spam and quota abuse.
-- **Brute-Force Protection**: Strict 5-attempt limit per verification code; automatically invalidates code when exceeded.
-- **Strict Expiration**: 10-minute validity window per code; single-use lifecycle prevents replay attacks.
-- **Resend Idempotency & Delivery Tracking**: Each dispatch includes unique `idempotencyKey` and records Resend Email Message IDs (`01a17ddc-...`) in immutable audit logs.
-- **Interactive UI & Tester**: Includes real-time 6-digit OTP auto-focus inputs in Auth Modal, verification status badges in Dashboard Header & Settings, plus a live Resend Tester in Dashboard Settings.
-- **Verification CLI**: Run automated tests anytime via `node scripts/verify-cli.js test`.
-
----
-
-## 6. Bilingual Support & Hindi Language Toggle
+## 5. Bilingual Support & Hindi Language Toggle
 
 FlowPilot AI includes native **English & Hindi (हिन्दी)** bilingual localization:
 - **Instant Language Toggle**: Segmented toggle pill (`EN | हिंदी`) situated in Desktop Navigation, Mobile Drawer, and Dashboard Top Bar.
@@ -146,12 +128,12 @@ FlowPilot AI includes native **English & Hindi (हिन्दी)** bilingual 
   - Landing navigation, Hero headline, value proposition, and interactive WhatsApp chat preview
   - How It Works 3-step walkthrough and Essential Features
   - Dashboard Navigation, Overview KPI metrics, Inbox conversations, Knowledge Base categories, and Automation rules
-  - 2-Step Auth Modal with Resend 6-Digit OTP verification prompts
+  - Seamless Sign In & Sign Up Modal
 - **Persistent Preferences**: Saves selected language in `localStorage` (`flowpilot_lang`), keeping user preference intact across sessions.
 
 ---
 
-## 7. Running the Application
+## 6. Running the Application
 
 ### Development Server:
 ```bash

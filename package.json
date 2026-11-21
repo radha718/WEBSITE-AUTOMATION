@@ -11,6 +11,13 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tunnel": "node scripts/tunnel.js",
+    "test": "node scripts/verify-routing.js && node scripts/test-policy-and-deletion.js && node scripts/test-knowledge-base-reset.js && node scripts/test-marketing-hub.js && node scripts/test-onboarding.js && node scripts/test-persistence.js",
+    "test:persistence": "node scripts/test-persistence.js",
+    "test:onboarding": "node scripts/test-onboarding.js",
+    "test:marketing": "node scripts/test-marketing-hub.js",
+    "test:kb": "node scripts/test-knowledge-base-reset.js",
+    "test:routing": "node scripts/verify-routing.js",
+    "test:policy": "node scripts/test-policy-and-deletion.js",
     "test:whatsapp": "node scripts/whatsapp-test-webhook.js",
     "backup": "node scripts/backup-db.js"
   },
@@ -22,6 +29,10 @@
     "vite": "^5.2.11"
   },
   "dependencies": {
-    "resend": "^6.34.1"
+    "@openrouter/sdk": "^1.5.27",
+    "@whiskeysockets/baileys": "^6.7.24",
+    "firebase-admin": "^14.5.1",
+    "pino": "^10.4.0",
+    "qrcode": "^1.5.4"
   }
 }

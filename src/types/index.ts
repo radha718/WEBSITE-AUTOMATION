@@ -1,6 +1,21 @@
 export type LeadStatus = 'new' | 'interested' | 'follow_up' | 'converted';
 export type BusinessType = 'coaching' | 'salon' | 'retail' | 'general';
-export type KbCategory = 'faq' | 'services' | 'pricing_and_fees';
+export type KbCategory =
+  | 'business_info'
+  | 'name_description'
+  | 'products_services'
+  | 'pricing_packages'
+  | 'address_location'
+  | 'contact_info'
+  | 'working_hours'
+  | 'faqs'
+  | 'customer_support'
+  | 'booking_appointments'
+  | 'policies_terms'
+  | 'additional_info'
+  | 'faq'
+  | 'services'
+  | 'pricing_and_fees';
 
 export interface KnowledgeItem {
   id: string;
@@ -41,14 +56,19 @@ export interface Conversation {
 export interface BusinessProfile {
   id: string;
   name: string;
+  description?: string;
   industry: string;
   supportEmail: string;
   supportEmailVerified?: boolean;
   supportPhone: string;
+  address?: string;
   timezone: string;
   businessHours: string;
   currency: string;
 }
+
+export type OnboardingStatus = 'onboarding_pending' | 'meta_connected' | 'whatsapp_sharing_setup_completed' | 'disconnected';
+export type ConnectionType = 'meta_cloud_api' | 'whatsapp_sharing_link';
 
 export interface UserProfile {
   id: string;
@@ -57,41 +77,35 @@ export interface UserProfile {
   role: 'owner' | 'manager' | 'agent' | 'viewer';
   isEmailVerified?: boolean;
   emailVerifiedAt?: string | null;
-}
-
-export interface VerificationRecord {
-  id: string;
-  email: string;
-  rawEmail?: string;
-  purpose: string;
-  status: 'pending' | 'verified' | 'expired' | 'max_attempts_exceeded' | 'superseded';
-  attempts: number;
-  maxAttempts: number;
-  resendEmailId?: string;
-  createdAt: string;
-  verifiedAt?: string | null;
-  expiresAt: string;
-}
-
-export interface VerificationStatus {
-  email: string;
-  isVerified: boolean;
-  isUserVerified: boolean;
-  isBusinessVerified: boolean;
-  pendingCode: boolean;
-  cooldownRemaining: number;
-  expiresRemaining: number;
-  verifiedAt?: string | null;
+  onboardingCompleted?: boolean;
+  onboarding_completed?: boolean;
+  onboardingStatus?: OnboardingStatus;
+  onboarding_status?: OnboardingStatus;
+  onboardingSkipped?: boolean;
+  onboarding_skipped?: boolean;
 }
 
 export interface WhatsAppConnection {
-  status: 'not_connected' | 'connected' | 'pending_verification';
-  provider: 'meta_cloud_api';
+  status: 'not_connected' | 'connected' | 'pending_verification' | 'whatsapp_sharing_setup_completed' | 'disconnected';
+  provider: 'meta_cloud_api' | 'whatsapp_sharing_link';
+  connectionType?: ConnectionType;
+  connection_type?: ConnectionType;
+  connectionStatus?: string;
+  connection_status?: string;
+  businessName?: string;
+  business_name?: string;
   phoneNumber: string;
   phoneNumberId: string;
   wabaId: string;
+  shareLink?: string;
+  share_link?: string;
+  customGreeting?: string;
+  custom_greeting?: string;
   webhookVerified: boolean;
   isSandbox?: boolean;
+  qualityRating?: string;
+  messagingLimitTier?: string;
+  verifiedName?: string;
   lastConnectedAt: string | null;
   graphApiVersion: string;
 }
@@ -185,6 +199,102 @@ export interface PricingPlan {
   ctaText: string;
   ctaStyle: 'primary' | 'secondary' | 'outline';
 }
+
+export interface DataDeletionRecord {
+  confirmationCode: string;
+  userId?: string;
+  identifier?: string;
+  requestType: string;
+  reason?: string;
+  requestedAt: string;
+  completedAt: string;
+  status: 'pending' | 'completed' | 'rejected';
+  source?: string;
+  details?: string;
+  retentionExceptions?: string;
+}
+
+// ==========================================
+// WHATSAPP MARKETING & GROWTH MODULE TYPES
+// ==========================================
+
+export type CustomerCategory = 'all' | 'leads' | 'vip' | 'retail' | 'wholesale' | 'follow_up' | 'inactive';
+export type ConsentStatus = 'opted_in' | 'opted_out' | 'pending';
+export type CampaignType = 'promotional' | 'festival' | 'offer' | 'product_launch' | 'event' | 'followup';
+export type CampaignStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'completed' | 'failed';
+
+export interface MarketingCustomer {
+  id: string;
+  name: string;
+  phoneNumber: string;
+  rawPhone: string;
+  category: CustomerCategory;
+  categoryLabel?: string;
+  consentStatus: ConsentStatus;
+  consentSource: string;
+  consentTimestamp: string;
+  notes?: string;
+  tags?: string[];
+  totalOrders?: number;
+  lastInteraction?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MarketingCampaign {
+  id: string;
+  name: string;
+  type: CampaignType;
+  typeLabel?: string;
+  templateId?: string | null;
+  messageContent: string;
+  mediaType?: 'none' | 'image' | 'brochure';
+  mediaUrl?: string;
+  targetCategory: CustomerCategory | string;
+  targetCategoryLabel?: string;
+  status: CampaignStatus;
+  recipientCount: number;
+  sentCount: number;
+  deliveredCount: number;
+  readCount: number;
+  failedCount: number;
+  engagementRate?: number;
+  sentAt?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MarketingTemplate {
+  id: string;
+  category: string;
+  categoryLabel: string;
+  title: string;
+  subject?: string;
+  description: string;
+  content: string;
+  hindiContent?: string;
+  tags: string[];
+  suggestedCta: string;
+}
+
+export interface MarketingOverviewStats {
+  totalCustomers: number;
+  optedInCount: number;
+  optedOutCount: number;
+  optInRate: number;
+  categoriesCount: Record<string, number>;
+  totalCampaigns: number;
+  activeCampaignsCount: number;
+  totalMessagesSent: number;
+  totalDelivered: number;
+  totalRead: number;
+  totalFailed: number;
+  deliveryRate: number;
+  readRate: number;
+  estimatedClickRate: number;
+  templatesCount: number;
+}
+
 
 export interface FAQItem {
   id: string;

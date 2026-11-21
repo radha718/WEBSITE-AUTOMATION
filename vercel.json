@@ -3,11 +3,23 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
+  "cleanUrls": true,
   "functions": {
     "api/**": {
       "includeFiles": "database/**"
     }
   },
+  "redirects": [
+    { "source": "/privacy", "destination": "/legal#privacy-policy", "permanent": true },
+    { "source": "/privacy-policy", "destination": "/legal#privacy-policy", "permanent": true },
+    { "source": "/privacy-policy.html", "destination": "/legal#privacy-policy", "permanent": true },
+    { "source": "/terms", "destination": "/legal#terms-of-service", "permanent": true },
+    { "source": "/terms-of-service", "destination": "/legal#terms-of-service", "permanent": true },
+    { "source": "/terms.html", "destination": "/legal#terms-of-service", "permanent": true },
+    { "source": "/deletion", "destination": "/legal#data-deletion", "permanent": true },
+    { "source": "/data-deletion", "destination": "/legal#data-deletion", "permanent": true },
+    { "source": "/data-deletion.html", "destination": "/legal#data-deletion", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/api/(.*)",
@@ -16,6 +28,10 @@
     {
       "source": "/webhook/(.*)",
       "destination": "/api?path=webhook/$1"
+    },
+    {
+      "source": "/((?!api/|webhook/).*)",
+      "destination": "/"
     }
   ]
 }

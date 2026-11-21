@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { generateGroundedAiResponse } from './aiService.js';
+import { optOutCustomer, getMarketingCustomers, updateMarketingCustomer } from './database/marketingDb.js';
 
 // Load environment variables if present
 try {
@@ -481,6 +482,146 @@ export async function sendWhatsAppMessage({ to, text, replyToMessageId = null, p
 }
 
 /**
+ * Verify Meta WhatsApp Cloud API credentials live against Meta Graph API
+ */
+export async function verifyMetaApiCredentials({
+  accessToken,
+  phoneNumberId,
+  wabaId = null,
+  apiVersion = null
+}) {
+  const token = (accessToken || process.env.META_ACCESS_TOKEN || '').trim();
+  const phoneId = (phoneNumberId || process.env.META_PHONE_NUMBER_ID || '').trim();
+  const version = (apiVersion || process.env.META_API_VERSION || 'v21.0').trim();
+
+  if (!token) {
+    return {
+      valid: false,
+      error: 'Meta Access Token (API Key) is required.',
+      recommendation: 'Generate a Permanent System User Token in Meta Business Suite (System Users → Generate Token with whatsapp_business_messaging).'
+    };
+  }
+
+  if (!phoneId) {
+    return {
+      valid: false,
+      error: 'Phone Number ID is required.',
+      recommendation: 'Find your Phone Number ID in Meta Developer Console under WhatsApp → API Setup.'
+    };
+  }
+
+  // Handle mock/sandbox test IDs gracefully without failing offline developer testing
+  if (phoneId === '109845729184' || phoneId === 'sandbox' || token.startsWith('mock_') || token === 'sandbox_token') {
+    return {
+      valid: true,
+      verifiedName: 'FlowPilot Sandbox Store',
+      displayPhoneNumber: '+1 (555) 019-2830',
+      qualityRating: 'HIGH',
+      codeVerificationStatus: 'VERIFIED',
+      phoneNumberId: phoneId,
+      wabaId: wabaId || 'waba_sandbox_992147102',
+      isSandbox: true,
+      message: 'Virtual Sandbox credentials validated successfully.'
+    };
+  }
+
+  const endpoint = `https://graph.facebook.com/${version}/${phoneId}?fields=verified_name,code_verification_status,display_phone_number,quality_rating,platform_type,throughput`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      const err = data.error || {};
+      const code = err.code || res.status;
+      const subcode = err.error_subcode;
+      const message = err.message || `HTTP ${res.status}`;
+
+      let recommendation = 'Please double check your Meta credentials.';
+      if (code === 190) {
+        recommendation = 'Meta Access Token has expired or is invalid. Create a Permanent System User token in Meta Business Suite.';
+      } else if (code === 100) {
+        recommendation = `Phone Number ID "${phoneId}" does not exist in Meta Graph API or is not accessible with this token.`;
+      } else if (code === 200 || code === 10) {
+        recommendation = 'Token lacks required permissions. Ensure your System User has "whatsapp_business_messaging" and "whatsapp_business_management" permissions.';
+      }
+
+      return {
+        valid: false,
+        statusCode: res.status,
+        code,
+        subcode,
+        error: message,
+        recommendation
+      };
+    }
+
+    return {
+      valid: true,
+      verifiedName: data.verified_name || 'Meta Verified Business',
+      displayPhoneNumber: data.display_phone_number || phoneId,
+      qualityRating: data.quality_rating || 'HIGH',
+      codeVerificationStatus: data.code_verification_status || 'VERIFIED',
+      platformType: data.platform_type || 'CLOUD_API',
+      throughput: data.throughput || null,
+      phoneNumberId: phoneId,
+      wabaId: wabaId || null,
+      apiVersion: version,
+      message: 'Meta WhatsApp Cloud API credentials verified successfully!'
+    };
+  } catch (netErr) {
+    return {
+      valid: false,
+      code: 'NETWORK_ERROR',
+      error: 'Could not contact Meta Graph API: ' + netErr.message,
+      recommendation: 'Check your internet connection and DNS settings.'
+    };
+  }
+}
+
+/**
+ * Unified WhatsApp outbound message dispatcher
+ * Automatically routes to Linked Device or Meta Cloud API depending on active connection
+ */
+export async function sendUnifiedWhatsAppMessage({
+  to,
+  text,
+  replyToMessageId = null,
+  phoneNumberId = null,
+  db = null
+}) {
+  const currentProvider = db?.whatsapp?.provider || (db?.whatsapp?.connectionType);
+
+  // 1. If Linked Device is connected or selected, send via Baileys socket
+  if (currentProvider === 'baileys_linked_device') {
+    try {
+      const { sendLinkedDeviceMessage, linkedDeviceState } = await import('./linkedDeviceService.js');
+      if (linkedDeviceState.status === 'connected' && linkedDeviceState.activeSocket) {
+        return await sendLinkedDeviceMessage({ to, text });
+      }
+    } catch (e) {
+      console.warn('[Unified Outbound] Failed to dispatch via Linked Device:', e.message);
+    }
+  }
+
+  // 2. Otherwise default to official Meta Cloud API
+  return await sendWhatsAppMessage({
+    to,
+    text,
+    replyToMessageId,
+    phoneNumberId,
+    db
+  });
+}
+
+/**
  * Ingest and process parsed webhook data into FlowPilot AI database
  * Executes full pipeline: Inbound -> Grounded AI -> WhatsApp Cloud API Outbound
  */
@@ -625,6 +766,100 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
       continue;
     }
 
+    // Check for WhatsApp Marketing Consent Keywords (STOP / UNSUBSCRIBE / START)
+    const normalizedBody = msg.body.trim().toUpperCase();
+    const isStopKeyword = /^(STOP|UNSUBSCRIBE|CANCEL|OPT[\s_-]?OUT|ROK|BAND\s*KARO)$/i.test(normalizedBody);
+    const isStartKeyword = /^(START|UNSTOP|SUBSCRIBE|OPT[\s_-]?IN|CHALU\s*KARO)$/i.test(normalizedBody);
+
+    if (isStopKeyword) {
+      addDiagnosticLog('info', 'marketing_consent', `[${correlationId}] Received unsubscribe keyword "${msg.body}" from ${rawFrom}. Updating consent to opted_out.`);
+      await optOutCustomer(rawFrom, `Customer replied ${normalizedBody} via WhatsApp`);
+      if (Array.isArray(db?.marketingCustomers)) {
+        const cleanId = String(rawFrom).replace(/\D/g, '');
+        for (const c of db.marketingCustomers) {
+          const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
+          if (c.rawPhone === cleanId || custClean === cleanId || custClean.endsWith(cleanId) || cleanId.endsWith(custClean)) {
+            c.consentStatus = 'opted_out';
+            c.consentSource = `Customer replied ${normalizedBody} via WhatsApp`;
+          }
+        }
+      }
+
+      const bizName = db.business?.name || 'our business';
+      const optOutReply = `You have been successfully unsubscribed from promotional updates from ${bizName}. You will no longer receive marketing messages. Reply START at any time to opt back in.`;
+
+      const outboundResult = await sendWhatsAppMessage({
+        to: rawFrom,
+        text: optOutReply,
+        replyToMessageId: msg.id,
+        db
+      });
+
+      const optOutMsgObj = {
+        id: 'msg-' + Date.now(),
+        sender: 'ai',
+        text: optOutReply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        deliveryStatus: outboundResult.success ? 'sent' : 'failed',
+        groundedIn: 'Consent System',
+        correlationId
+      };
+      conversation.messages.push(optOutMsgObj);
+      conversation.lastMessagePreview = optOutReply;
+      dbChanged = true;
+      continue;
+    }
+
+    if (isStartKeyword) {
+      addDiagnosticLog('info', 'marketing_consent', `[${correlationId}] Received subscribe keyword "${msg.body}" from ${rawFrom}. Updating consent to opted_in.`);
+      const customers = await getMarketingCustomers();
+      for (const c of customers) {
+        const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
+        if (c.rawPhone === rawFrom || custClean === rawFrom || custClean.endsWith(rawFrom) || rawFrom.endsWith(custClean)) {
+          await updateMarketingCustomer(c.id, {
+            consentStatus: 'opted_in',
+            consentSource: 'Customer WhatsApp START keyword',
+            consentTimestamp: new Date().toISOString()
+          });
+        }
+      }
+      if (Array.isArray(db?.marketingCustomers)) {
+        const cleanId = String(rawFrom).replace(/\D/g, '');
+        for (const c of db.marketingCustomers) {
+          const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
+          if (c.rawPhone === cleanId || custClean === cleanId || custClean.endsWith(cleanId) || cleanId.endsWith(custClean)) {
+            c.consentStatus = 'opted_in';
+            c.consentSource = 'Customer WhatsApp START keyword';
+            c.consentTimestamp = new Date().toISOString();
+          }
+        }
+      }
+
+      const bizName = db.business?.name || 'our business';
+      const optInReply = `Welcome back! You have successfully re-subscribed to promotional updates and special offers from ${bizName}. Reply STOP at any time to unsubscribe.`;
+
+      const outboundResult = await sendWhatsAppMessage({
+        to: rawFrom,
+        text: optInReply,
+        replyToMessageId: msg.id,
+        db
+      });
+
+      const optInMsgObj = {
+        id: 'msg-' + Date.now(),
+        sender: 'ai',
+        text: optInReply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        deliveryStatus: outboundResult.success ? 'sent' : 'failed',
+        groundedIn: 'Consent System',
+        correlationId
+      };
+      conversation.messages.push(optInMsgObj);
+      conversation.lastMessagePreview = optInReply;
+      dbChanged = true;
+      continue;
+    }
+
     // Call Grounded AI Engine
     addDiagnosticLog('info', 'ai_pipeline', `[${correlationId}] Generating grounded AI response for query: "${msg.body}"`);
 
@@ -633,15 +868,19 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
       aiResult = await generateGroundedAiResponse({
         userQuery: msg.body,
         knowledgeBase: db.knowledgeBase || [],
-        business: db.business || {}
+        business: db.business || {},
+        conversationHistory: conversation.messages || [],
+        currentMessageId: msg.id
       });
     } catch (aiErr) {
       addDiagnosticLog('error', 'ai_pipeline', `[${correlationId}] AI generation exception: ${aiErr.message}`);
+      const bizName = db.business?.name && db.business.name.trim() ? db.business.name.trim() : '';
       aiResult = {
-        replyText: `Hello! Thanks for reaching out to ${db.business?.name || 'us'}. We received your message and our team will get back to you shortly.`,
+        replyText: `Hello! Thanks for reaching out${bizName ? ` to ${bizName}` : ''}. We received your message and our team will get back to you shortly.`,
         matchedKbTitle: null,
         source: 'error_fallback',
-        confidence: 0.5
+        confidence: 0.5,
+        model: process.env.OPENROUTER_MODEL || 'openrouter/free'
       };
     }
 
@@ -651,11 +890,16 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
       query: msg.body,
       replyText: aiResult.replyText,
       source: aiResult.source,
+      provider: aiResult.provider || (aiResult.source === 'openrouter' ? 'OpenRouter' : 'Local Rules Engine'),
+      model: aiResult.model || process.env.OPENROUTER_MODEL || 'openrouter/free',
+      upstreamModel: aiResult.upstreamModel || null,
       confidence: aiResult.confidence,
-      matchedKbTitle: aiResult.matchedKbTitle
+      matchedKbTitle: aiResult.matchedKbTitle,
+      reasoningDetailsCount: aiResult.reasoningDetails?.length || 0,
+      attempts: aiResult.attempts || 1
     };
 
-    addDiagnosticLog('info', 'ai_pipeline', `[${correlationId}] AI generated reply [${aiResult.source}, confidence ${aiResult.confidence}]: "${aiResult.replyText}"`);
+    addDiagnosticLog('info', 'ai_pipeline', `[${correlationId}] AI generated reply [${aiResult.source}, model ${aiResult.model || 'openrouter/free'}, confidence ${aiResult.confidence}]: "${aiResult.replyText}"`);
 
     // Check confidence threshold for human escalation
     const confidenceThreshold = db.automation?.confidenceThreshold || 0.70;
@@ -669,6 +913,13 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
       conversation.needsAttention = true;
       finalReplyText = `Hello! Thank you for messaging ${db.business?.name || 'us'}. I am connecting you with one of our staff members who will assist you with this directly.`;
       addDiagnosticLog('warn', 'escalation', `[${correlationId}] Confidence ${aiResult.confidence} below threshold ${confidenceThreshold}. Escalating to human.`);
+    }
+
+    // Deduplication check: Ensure outbound reply for this message is sent only once
+    const outboundReplyKey = `reply_to_${msg.id}`;
+    if (isDuplicateMessage(outboundReplyKey)) {
+      addDiagnosticLog('info', 'dedup', `[${correlationId}] Outbound reply for incoming wamid ${msg.id} was already dispatched; skipping duplicate.`);
+      continue;
     }
 
     // Send the reply through official Meta WhatsApp Cloud API
@@ -695,6 +946,9 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
       groundedIn: aiResult.matchedKbTitle || (isEscalated ? 'Human Handover' : 'Business Knowledge Base'),
       aiConfidence: aiResult.confidence,
       aiSource: aiResult.source,
+      aiModel: aiResult.model || process.env.OPENROUTER_MODEL || 'openrouter/free',
+      upstreamModel: aiResult.upstreamModel || null,
+      reasoningDetails: aiResult.reasoningDetails || null,
       correlationId,
       errorCode: sendResult.code || null,
       errorRecommendation: sendResult.recommendation || null,
@@ -741,7 +995,7 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
   }
 
   if (dbChanged && typeof writeDb === 'function') {
-    writeDb(db);
+    await writeDb(db);
   }
 
   return {

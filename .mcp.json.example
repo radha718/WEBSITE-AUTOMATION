@@ -1,11 +1,3 @@
 {
-  "mcpServers": {
-    "resend": {
-      "type": "http",
-      "url": "https://mcp.resend.com/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_RESEND_API_KEY"
-      }
-    }
-  }
+  "mcpServers": {}
 }

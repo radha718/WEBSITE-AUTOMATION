@@ -2,6 +2,109 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Public legal reading surface; never applied to app or authentication screens. */
+.legal-page { font-family: 'Inter', 'Noto Sans Devanagari', system-ui, sans-serif; color: #334155; background: #fff; min-height: 100vh; font-size: 1rem; line-height: 1.75; }
+.legal-header { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; padding: 0.75rem max(1rem, calc((100vw - 1088px) / 2)); border-bottom: 1px solid #e2e8f0; background: #fff; }
+.legal-page .legal-brand { color: #0f172a; font-weight: 700; white-space: nowrap; text-decoration: none; }
+.legal-actions { display: flex; align-items: center; gap: 0.5rem; }
+.legal-page .legal-actions button { min-height: 2.75rem; padding: 0.5rem; border-radius: 0.5rem; font: inherit; font-size: 0.875rem; }
+.legal-page .legal-actions button:hover { background: #f0f9ff; }
+.legal-content { max-width: 768px; padding: 3rem 1.5rem 4rem; margin: 0 auto; }
+.legal-page h1 { font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1.2; font-weight: 700; margin: 1.5rem 0 1rem; letter-spacing: -0.025em; text-wrap: balance; }
+.legal-page h2 { font-size: 1.75rem; line-height: 1.3; font-weight: 700; margin: 0 0 1.5rem; text-wrap: balance; }
+.legal-page h3 { font-size: 1.125rem; line-height: 1.5; font-weight: 600; margin: 2rem 0 0.5rem; }
+.legal-page p { margin: 0 0 1rem; text-wrap: pretty; overflow-wrap: anywhere; }
+.legal-page [data-i18n="legal_updated"] { color: #475569; font-size: 0.875rem; }
+.legal-page a { color: #0369a1; text-underline-offset: 0.2em; text-decoration: underline; }
+.legal-page a:hover { color: #075985; }
+.legal-sections { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; padding: 1rem 0; margin: 1.5rem 0 0; border-block: 1px solid #e2e8f0; }
+.legal-sections a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.9375rem; font-weight: 500; }
+.legal-content section { margin-top: 3rem; scroll-margin-top: 6rem; }
+.legal-content section + section { padding-top: 3rem; border-top: 1px solid #e2e8f0; }
+.legal-content section:focus { outline: none; }
+.legal-page :is(a, button, input):focus-visible { outline: 2px solid #0284c7; outline-offset: 4px; }
+.legal-form { display: grid; gap: 0.75rem; padding: 1.5rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; margin-block: 1rem; }
+.legal-form label { font-weight: 500; }
+.legal-form input:not([type="hidden"]) { width: 100%; min-width: 0; min-height: 2.75rem; border: 1px solid #94a3b8; border-radius: 0.375rem; padding: 0.5rem 0.75rem; font: inherit; }
+.legal-form button { justify-self: start; background: #0369a1; color: #fff; border-radius: 0.5rem; padding: 0.75rem 1rem; min-height: 2.75rem; font: inherit; font-weight: 500; }
+.legal-form button:hover { background: #075985; }
+.legal-form button:disabled { opacity: 0.6; cursor: wait; }
+.legal-page [role="status"] { overflow-wrap: anywhere; }
+.legal-footer { padding: 1.5rem; border-top: 1px solid #e2e8f0; text-align: center; }
+.legal-page ::selection { color: #0f172a; background: #bae6fd; }
+html[lang="hi"] .legal-page :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.5; }
+@media (max-width: 400px) {
+  .legal-header { gap: 0.5rem; padding-inline: 1rem; }
+  .legal-actions { gap: 0.25rem; }
+  .legal-content { padding-inline: 1rem; }
+  .legal-form { padding: 1rem; }
+}
+
+/* Marketing type roles are intentionally isolated from auth and dashboard UI.
+   Inter handles Latin; Noto supplies matching Devanagari glyphs, not a second
+   display face. Only the four weights used by these roles are requested. */
+#landing-page-view {
+  --landing-font: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--landing-font);
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #334155;
+}
+
+#landing-page-view :is(button, input, select, textarea) { font-family: inherit; }
+#landing-page-view ::selection { background: #bae6fd; color: #0f172a; }
+#landing-page-view :is(h1, h2, h3) { text-wrap: balance; font-weight: 700; }
+#landing-page-view h2 { font-size: clamp(1.75rem, 2.5vw, 2.25rem); line-height: 1.25; letter-spacing: -0.025em; }
+#landing-page-view h3 { font-size: 1.125rem; line-height: 1.4; letter-spacing: -0.015em; }
+#landing-page-view section:not(.landing-hero) p { font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
+#landing-page-view section[id] { scroll-margin-top: 5.5rem; }
+#landing-page-view [data-i18n="cta_title"] { color: #fff; }
+
+#landing-page-view .landing-header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
+#landing-page-view #nav-logo-link { justify-self: start; white-space: nowrap; min-height: 2.75rem; }
+#landing-page-view .landing-desktop-nav { justify-self: center; white-space: nowrap; }
+#landing-page-view .landing-header-actions { justify-self: end; white-space: nowrap; }
+#landing-page-view header :is(a, button) { font-size: 0.9375rem; font-weight: 500; }
+#landing-page-view header :is(a, button):not(.hidden) { min-height: 2.75rem; }
+#landing-page-view .landing-desktop-nav a { display: inline-flex; align-items: center; padding-inline: 0.25rem; }
+#landing-page-view .lang-toggle-btn { line-height: 1.5; padding: 0.5rem 0.625rem; }
+#landing-page-view #mobile-nav-menu > a { display: flex; align-items: center; padding: 0.5rem; border-radius: 0.5rem; }
+#landing-page-view #mobile-nav-menu > a:hover { background: #f8fafc; }
+#landing-page-view :is(a, button):focus-visible { outline: 2px solid #0284c7; outline-offset: 4px; }
+
+#landing-page-view .landing-hero-copy { max-width: 52rem; margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
+#landing-page-view .landing-title { margin: 0 auto 1.5rem; font-size: clamp(2.125rem, 4.2vw, 3.5rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; color: #0f172a; }
+#landing-page-view .landing-support { max-width: 42rem; margin: 0 auto 2rem; font-size: clamp(1.0625rem, 1.6vw, 1.25rem); line-height: 1.65; text-wrap: pretty; }
+#landing-page-view .landing-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0.75rem 1.5rem; border: 1px solid transparent; border-radius: 0.5rem; font-size: 1rem; line-height: 1.5; font-weight: 500; text-align: center; transition: background-color 150ms, border-color 150ms, transform 150ms; }
+#landing-page-view .landing-button:active { transform: scale(0.98); }
+#landing-page-view .landing-button-primary { background: #0369a1; border-color: #0369a1; color: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 8%); }
+#landing-page-view .landing-button-primary:hover { background: #075985; border-color: #075985; }
+#landing-page-view .landing-button-secondary { background: #fff; border-color: #cbd5e1; color: #334155; }
+#landing-page-view .landing-button-secondary:hover { background: #f0f9ff; border-color: #7dd3fc; }
+
+/* Chat body, labels, and metadata share a deliberate, readable role scale. */
+#landing-page-view .landing-chat { font-size: 0.9375rem; line-height: 1.6; }
+#landing-page-view .landing-chat p { font-size: 0.9375rem; line-height: 1.6; }
+#landing-page-view .landing-chat .text-xs { font-size: 0.75rem; line-height: 1.6; }
+#landing-page-view .landing-chat .text-\[11px\] { font-size: 0.75rem; line-height: 1.6; color: #475569; }
+#landing-page-view .landing-chat > div > :is(:first-child, :last-child) { flex-wrap: wrap; gap: 0.75rem; }
+#landing-page-view .landing-chat > div > :last-child { color: #475569; }
+#landing-page-view footer { color: #475569; }
+#landing-page-view footer > div > div { flex-wrap: wrap; justify-content: center; }
+
+/* Devanagari needs uncompressed tracking to preserve conjuncts and matras. */
+html[lang="hi"] #landing-page-view :is(h1, h2, h3) { letter-spacing: 0; }
+html[lang="hi"] #landing-page-view .landing-title { line-height: 1.15; }
+
+@media (min-width: 1024px) {
+  #landing-page-view .landing-header-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+}
+@media (max-width: 639px) {
+  #landing-page-view .landing-title { font-size: clamp(2rem, 8.8vw, 2.375rem); }
+  #landing-page-view .landing-hero-actions { max-width: 22rem; margin-inline: auto; }
+  #landing-page-view .landing-chat > div > .p-6 { padding: 1rem; }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -104,6 +207,38 @@
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background: #94a3b8;
   }
+}
+
+/* Dashboard overview: quiet hierarchy for daily operational work. */
+#dashboard-view ::selection { background: #bae6fd; color: #0f172a; }
+#dashboard-view .overview-welcome { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+#dashboard-view .overview-stat { display: flex; align-items: flex-start; gap: 0.875rem; min-height: 8.75rem; padding: 1.25rem; border: 1px solid #e2e8f0; border-radius: 0.75rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 3%); }
+#dashboard-view .overview-stat-icon { display: grid; place-items: center; flex: 0 0 auto; width: 2.5rem; height: 2.5rem; border-radius: 0.625rem; }
+#dashboard-view .overview-stat-icon svg { width: 1.2rem; height: 1.2rem; }
+#dashboard-view .overview-stat-label { color: #475569; font-size: 0.75rem; font-weight: 600; line-height: 1.3; }
+#dashboard-view .overview-stat-value { margin-top: 0.25rem; color: #0f172a; font-size: 1.75rem; line-height: 1.15; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+#dashboard-view .overview-stat-help { margin-top: 0.4rem; color: #64748b; font-size: 0.75rem; line-height: 1.4; }
+#dashboard-view .overview-action { display: flex; align-items: center; gap: 0.75rem; padding: 0.875rem; min-width: 0; text-align: left; border: 1px solid #e2e8f0; border-radius: 0.625rem; background: #fff; color: #0f172a; transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease; }
+#dashboard-view .overview-action:hover { border-color: #7dd3fc; background: #f8fdff; box-shadow: 0 4px 14px rgb(14 116 144 / 8%); }
+#dashboard-view .overview-action-icon { display: grid; place-items: center; flex: 0 0 auto; width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; }
+#dashboard-view .overview-action-icon svg { width: 1.1rem; height: 1.1rem; }
+#dashboard-view .overview-action strong { display: block; font-size: 0.8125rem; line-height: 1.35; font-weight: 650; }
+#dashboard-view .overview-action small { display: block; margin-top: 0.18rem; color: #64748b; font-size: 0.6875rem; line-height: 1.35; }
+#dashboard-view .overview-activity { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; min-height: 4.25rem; padding-block: 0.7rem; }
+#dashboard-view .overview-activity-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: #94a3b8; }
+#dashboard-view .overview-activity-campaign { background: #0d9488; }
+#dashboard-view .overview-activity-customer { background: #0284c7; }
+#dashboard-view .overview-activity-message { background: #6366f1; }
+#dashboard-view .overview-activity-failed { background: #dc2626; }
+#dashboard-view .status-summary-row { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-bottom: 0.55rem; border-bottom: 1px solid #e2e8f0; color: #475569; font-size: 0.8125rem; }
+#dashboard-view .status-summary-row dd { color: #0f172a; font-weight: 700; font-variant-numeric: tabular-nums; }
+#dashboard-view .status-summary-failed dd { color: #b91c1c; }
+#dashboard-view :is(button, input, select, textarea):disabled { cursor: not-allowed; opacity: 0.58; }
+#dashboard-view button:focus-visible { outline: 2px solid #0284c7; outline-offset: 3px; }
+
+@media (max-width: 639px) {
+  #dashboard-view .overview-activity { grid-template-columns: auto minmax(0, 1fr); }
+  #dashboard-view .overview-activity time { grid-column: 2; }
 }
 
 /* Toast container animations */

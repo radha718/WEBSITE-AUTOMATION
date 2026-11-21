@@ -4,12 +4,15 @@
  */
 
 export type Language = 'en' | 'hi';
+import { legalTranslations } from './legal.js';
 
 export const translations = {
   en: {
+    ...legalTranslations.en,
     // Navigation
     nav_how_it_works: "How It Works",
     nav_features: "Features",
+    nav_privacy: "Privacy",
     nav_signin: "Sign In",
     nav_dashboard: "Dashboard",
     nav_connect_wa: "Connect WhatsApp",
@@ -59,20 +62,43 @@ export const translations = {
     footer_privacy: "Privacy Policy",
     footer_terms: "Terms",
     footer_contact: "Contact",
+    footer_data_deletion: "Data Deletion",
 
     // Dashboard Header & Nav
     dash_overview: "Overview",
     dash_inbox: "Inbox",
+    dash_marketing: "Marketing & Growth",
     dash_kb: "Knowledge Base",
     dash_automation: "Automation",
     dash_settings: "Settings",
     dash_view_website: "View Website",
     dash_signout: "Sign Out",
+    dash_promote_btn: "Promote Business",
     dash_wa_not_connected: "Not Connected",
     dash_wa_connected: "WhatsApp Live",
     dash_wa_sandbox: "Sandbox Connected",
-    dash_email_verify: "Verify Email",
-    dash_email_verified: "Email Verified",
+
+    // Marketing Module Tabs
+    mkt_tab_overview: "Marketing Overview",
+    mkt_tab_promote: "Promote My Business",
+    mkt_tab_creator: "Message Creator",
+    mkt_tab_ai: "AI Marketing Assistant",
+    mkt_tab_broadcast: "Broadcast Campaigns",
+    mkt_tab_customers: "Customers & Consent",
+    mkt_tab_connection: "Device Connection",
+
+    // First-Time Login Onboarding
+    onboarding_title: "Connect Your WhatsApp",
+    onboarding_subtitle: "Connect your WhatsApp account to manage conversations, promote your business, and unlock powerful AI automation features.",
+    onboarding_opt1_badge: "Recommended for Business Automation",
+    onboarding_opt1_title: "Connect Through Meta",
+    onboarding_opt1_desc: "Connect your WhatsApp Business account through Meta's official integration and unlock advanced business communication features.",
+    onboarding_opt1_btn: "Connect with Meta",
+    onboarding_opt2_badge: "Quick & Easy Setup",
+    onboarding_opt2_title: "Link Existing WhatsApp",
+    onboarding_opt2_desc: "Already using WhatsApp? Link your existing WhatsApp experience to your business dashboard and start sharing your business instantly.",
+    onboarding_opt2_btn: "Link WhatsApp",
+    onboarding_skip: "Skip for now &rarr;",
 
     // Overview Tab
     ov_wa_title: "WhatsApp Business Connection",
@@ -123,22 +149,6 @@ export const translations = {
     settings_title: "Settings & Configuration",
     settings_profile_title: "Business Profile",
     settings_team_title: "Team Members",
-    settings_verif_title: "Email Verification System",
-    settings_verif_sub: "Powered by Resend",
-    settings_verif_desc: "Secure transactional 6-digit OTP verification with brute-force protection and rate-limiting cooldown.",
-    settings_refresh_logs: "Refresh Logs",
-    settings_account_email: "Account Email",
-    settings_biz_email: "Business Support Email",
-    settings_verify_account_btn: "Verify Account Email",
-    settings_verify_biz_btn: "Verify Business Email",
-    settings_reverify_account_btn: "Re-verify Account Email",
-    settings_reverify_biz_btn: "Re-verify Business Email",
-    settings_tester_title: "Interactive Verification Tester",
-    settings_tester_desc: "Test the complete Resend delivery pipeline. Send a live verification code to delivered@resend.dev or any address, then validate the code below.",
-    settings_send_test_btn: "Send Verification Email via Resend",
-    settings_validate_code_label: "Enter 6-Digit Code to Validate",
-    settings_check_code_btn: "Check Code",
-    settings_audit_title: "Recent Verification Audit Log",
     settings_account_title: "Account Settings",
     settings_signout_btn: "Sign Out of FlowPilot AI",
 
@@ -152,21 +162,15 @@ export const translations = {
     auth_signin_btn: "Sign In",
     auth_signup_btn: "Create Account",
     auth_no_account: "Don't have an account?",
-    auth_has_account: "Already have an account?",
-    auth_check_inbox: "Check Your Inbox",
-    auth_code_sent_to: "We sent a 6-digit verification code to",
-    auth_enter_code: "Enter 6-Digit Code",
-    auth_verify_btn: "Verify Code & Continue",
-    auth_resend_btn: "Resend Code",
-    auth_change_email: "Change email",
-    auth_attempts_left: "attempts left",
-    auth_expires_in: "Expires in:"
+    auth_has_account: "Already have an account?"
   },
 
   hi: {
+    ...legalTranslations.hi,
     // Navigation
     nav_how_it_works: "यह कैसे काम करता है",
     nav_features: "विशेषताएं",
+    nav_privacy: "गोपनीयता",
     nav_signin: "साइन इन",
     nav_dashboard: "डैशबोर्ड",
     nav_connect_wa: "व्हाट्सएप जोड़ें",
@@ -216,20 +220,43 @@ export const translations = {
     footer_privacy: "गोपनीयता नीति",
     footer_terms: "नियम व शर्तें",
     footer_contact: "संपर्क करें",
+    footer_data_deletion: "डेटा हटाना",
 
     // Dashboard Header & Nav
     dash_overview: "अवलोकन",
     dash_inbox: "इनबॉक्स",
+    dash_marketing: "मार्केटिंग एवं ग्रोथ",
     dash_kb: "नॉलेज बेस",
     dash_automation: "ऑटोमेशन",
     dash_settings: "सेटिंग्स",
     dash_view_website: "वेबसाइट देखें",
     dash_signout: "साइन आउट",
+    dash_promote_btn: "बिजनेस प्रमोट करें",
     dash_wa_not_connected: "कनेक्ट नहीं है",
     dash_wa_connected: "व्हाट्सएप चालू है",
     dash_wa_sandbox: "सैंडबॉक्स कनेक्टेड",
-    dash_email_verify: "ईमेल सत्यापित करें",
-    dash_email_verified: "ईमेल सत्यापित",
+
+    // Marketing Module Tabs
+    mkt_tab_overview: "मार्केटिंग अवलोकन",
+    mkt_tab_promote: "मेरा बिजनेस प्रमोट करें",
+    mkt_tab_creator: "मैसेज क्रिएटर",
+    mkt_tab_ai: "एआई मार्केटिंग असिस्टेंट",
+    mkt_tab_broadcast: "ब्रॉडकास्ट कैंपेन",
+    mkt_tab_customers: "ग्राहक एवं सहमति",
+    mkt_tab_connection: "डिवाइस कनेक्शन",
+
+    // First-Time Login Onboarding
+    onboarding_title: "अपना व्हाट्सएप कनेक्ट करें",
+    onboarding_subtitle: "बातचीत प्रबंधित करने, अपने व्यवसाय का प्रचार करने और शक्तिशाली एआई ऑटोमेशन अनलॉक करने के लिए अपना व्हाट्सएप कनेक्ट करें।",
+    onboarding_opt1_badge: "बिजनेस ऑटोमेशन के लिए अनुशंसित",
+    onboarding_opt1_title: "मेटा के माध्यम से कनेक्ट करें",
+    onboarding_opt1_desc: "मेटा के आधिकारिक एकीकरण के माध्यम से अपना व्हाट्सएप बिजनेस खाता कनेक्ट करें और उन्नत ऑटोमेशन सुविधाओं को अनलॉक करें।",
+    onboarding_opt1_btn: "मेटा से कनेक्ट करें",
+    onboarding_opt2_badge: "त्वरित एवं आसान सेटअप",
+    onboarding_opt2_title: "मौजूदा व्हाट्सएप लिंक करें",
+    onboarding_opt2_desc: "पहले से व्हाट्सएप का उपयोग कर रहे हैं? अपने मौजूदा व्हाट्सएप अनुभव को अपने डैशबोर्ड से लिंक करें और तुरंत साझा करना शुरू करें।",
+    onboarding_opt2_btn: "व्हाट्सएप लिंक करें",
+    onboarding_skip: "अभी के लिए छोड़ें &rarr;",
 
     // Overview Tab
     ov_wa_title: "व्हाट्सएप बिजनेस कनेक्शन",
@@ -280,22 +307,6 @@ export const translations = {
     settings_title: "सेटिंग्स और कॉन्फ़िगरेशन",
     settings_profile_title: "व्यावसायिक प्रोफ़ाइल",
     settings_team_title: "टीम के सदस्य",
-    settings_verif_title: "ईमेल सत्यापन प्रणाली",
-    settings_verif_sub: "रीसेंड (Resend) द्वारा संचालित",
-    settings_verif_desc: "ब्रूट-फ़ोर्स सुरक्षा और दर-सीमित कूलडाउन के साथ सुरक्षित 6-अंकीय ओटीपी सत्यापन।",
-    settings_refresh_logs: "लॉग ताज़ा करें",
-    settings_account_email: "खाता ईमेल",
-    settings_biz_email: "व्यावसायिक सहायता ईमेल",
-    settings_verify_account_btn: "खाता ईमेल सत्यापित करें",
-    settings_verify_biz_btn: "व्यावसायिक ईमेल सत्यापित करें",
-    settings_reverify_account_btn: "खाता ईमेल पुनः सत्यापित करें",
-    settings_reverify_biz_btn: "व्यावसायिक ईमेल पुनः सत्यापित करें",
-    settings_tester_title: "इंटरएक्टिव सत्यापन परीक्षक",
-    settings_tester_desc: "रीसेंड डिलीवरी पाइपलाइन का परीक्षण करें। delivered@resend.dev या किसी भी पते पर लाइव सत्यापन कोड भेजें, फिर नीचे कोड सत्यापित करें।",
-    settings_send_test_btn: "रीसेंड से सत्यापन ईमेल भेजें",
-    settings_validate_code_label: "सत्यापित करने के लिए 6-अंकीय कोड दर्ज करें",
-    settings_check_code_btn: "कोड जांचें",
-    settings_audit_title: "हालिया सत्यापन ऑडिट लॉग",
     settings_account_title: "खाता सेटिंग्स",
     settings_signout_btn: "फ़्लोपायलट एआई से साइन आउट करें",
 
@@ -309,15 +320,7 @@ export const translations = {
     auth_signin_btn: "साइन इन करें",
     auth_signup_btn: "खाता बनाएं",
     auth_no_account: "खाता नहीं है?",
-    auth_has_account: "पहले से खाता है?",
-    auth_check_inbox: "अपना इनबॉक्स देखें",
-    auth_code_sent_to: "हमने 6-अंकीय सत्यापन कोड भेजा है:",
-    auth_enter_code: "6-अंकीय कोड दर्ज करें",
-    auth_verify_btn: "कोड सत्यापित करें और जारी रखें",
-    auth_resend_btn: "कोड पुनः भेजें",
-    auth_change_email: "ईमेल बदलें",
-    auth_attempts_left: "प्रयास शेष",
-    auth_expires_in: "समाप्ति समय:"
+    auth_has_account: "पहले से खाता है?"
   }
 };
 

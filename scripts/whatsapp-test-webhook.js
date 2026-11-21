@@ -257,6 +257,62 @@ async function runTests() {
     failed++;
   }
 
+  // Test 7: OpenRouter Diagnostics & Configuration Verification
+  try {
+    const res = await request({
+      hostname: '127.0.0.1',
+      port: 3000,
+      path: '/api/diagnostics',
+      method: 'GET'
+    });
+
+    if (res.statusCode === 200) {
+      const parsed = JSON.parse(res.body);
+      const ai = parsed.ai || {};
+      if (ai.provider === 'OpenRouter' && ai.model === 'openrouter/free' && ai.hasApiKey) {
+        console.log(`✅ Test 7 Passed: /api/diagnostics reports OpenRouter integration active (model: ${ai.model}, baseUrl: ${ai.baseUrl || 'https://openrouter.ai/api/v1'})`);
+        passed++;
+      } else {
+        console.error('❌ Test 7 Failed: AI configuration mismatch in diagnostics:', ai);
+        failed++;
+      }
+    } else {
+      console.error(`❌ Test 7 Failed: Expected 200, got ${res.statusCode}`);
+      failed++;
+    }
+  } catch (e) {
+    console.error('❌ Test 7 Exception:', e.message);
+    failed++;
+  }
+
+  // Test 8: Live AI Grounded Preview with openrouter/free
+  try {
+    const res = await request({
+      hostname: '127.0.0.1',
+      port: 3000,
+      path: '/api/automation/preview',
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    }, JSON.stringify({ query: 'What are the batch schedules for weekends?' }));
+
+    if (res.statusCode === 200) {
+      const parsed = JSON.parse(res.body);
+      if (parsed.success && parsed.preview?.replyText) {
+        console.log(`✅ Test 8 Passed: /api/automation/preview generated grounded reply via [${parsed.preview.source}]: "${parsed.preview.replyText}"`);
+        passed++;
+      } else {
+        console.error('❌ Test 8 Failed: Preview returned unexpected payload:', parsed);
+        failed++;
+      }
+    } else {
+      console.error(`❌ Test 8 Failed: Expected 200, got ${res.statusCode}`);
+      failed++;
+    }
+  } catch (e) {
+    console.error('❌ Test 8 Exception:', e.message);
+    failed++;
+  }
+
   console.log(`\n========================================`);
   console.log(`🎯 Test Summary: ${passed} Passed, ${failed} Failed`);
   console.log(`========================================\n`);

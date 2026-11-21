@@ -10,7 +10,7 @@ export const DEMO_SCENARIOS: SampleScenario[] = [
     avatarBg: 'bg-emerald-500',
     enquiryText: 'Hello! My sister is preparing for NEET 2026. What are your weekend batch timings and fee structure for the Two-Year Comprehensive Medical Program?',
     initialLeadStatus: 'interested',
-    aiReplyDraft: 'Hi Aarav! Thanks for reaching out to Apex Academy. Our NEET 2026 2-Year Weekend Batch runs Saturdays (3 PM – 7 PM) and Sundays (9 AM – 2 PM). The program fee is $950 per year (or 3 quarterly installments of $330) with all physical study modules, weekly mock tests, and 1-on-1 doubt clearing included. Would you like me to reserve a free offline diagnostic trial class for her this Saturday?',
+    aiReplyDraft: 'Hi Aarav! Thanks for reaching out. Our NEET 2026 2-Year Weekend Batch runs Saturdays (3 PM – 7 PM) and Sundays (9 AM – 2 PM). The program fee is $950 per year (or 3 quarterly installments of $330) with all physical study modules, weekly mock tests, and 1-on-1 doubt clearing included. Would you like me to reserve a free offline diagnostic trial class for her this Saturday?',
     kbMatchTitle: 'NEET 2025/2026 Weekend Curriculum & Fee Schedule (Verified 2026)',
     kbCategory: 'Courses & Fees',
     confidenceScore: 0.96,

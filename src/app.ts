@@ -15,6 +15,21 @@ import {
   KbCategory
 } from './types';
 import { Language, getSavedLanguage, t } from './i18n';
+import { legalMarkup } from './legal.js';
+import * as kbPage from './knowledgeBase.js';
+import * as mktHub from './marketingHub.js';
+import { syncWithBackend as refreshDashboard } from './dataSync.js';
+
+// Remove browser state left by the permanently retired test account.
+if (typeof window !== 'undefined') {
+  try {
+    if (localStorage.getItem('flowpilot_user_email') === 'test@sandbox.invalid' ||
+        JSON.parse(localStorage.getItem('flowpilot_db') || '{}').user?.id === 'sandbox-test') {
+      for (const key of ['flowpilot_auth', 'flowpilot_session', 'flowpilot_user_email', 'flowpilot_db']) localStorage.removeItem(key);
+      document.cookie = 'flowpilot_sandbox=; Path=/; Max-Age=0; SameSite=Strict';
+    }
+  } catch {}
+}
 
 export interface AppData {
   business: BusinessProfile;
@@ -24,23 +39,42 @@ export interface AppData {
   knowledgeBase: KnowledgeItem[];
   conversations: Conversation[];
   team: TeamMember[];
+  marketingCustomers?: any[];
+  marketingCampaigns?: any[];
+  marketingTemplates?: any[];
+  marketingOverview?: any;
 }
+
+export const KB_SECTIONS_DEF = [
+  { key: 'business_info', label: '1. Business Info', fullLabel: 'Business Information', desc: 'Background & general details' },
+  { key: 'name_description', label: '2. Name & Description', fullLabel: 'Business Name & Description', desc: 'Brand identity & summary' },
+  { key: 'products_services', label: '3. Products & Services', fullLabel: 'Products and Services', desc: 'Offerings & specifications' },
+  { key: 'pricing_packages', label: '4. Pricing & Packages', fullLabel: 'Pricing and Packages', desc: 'Fees, rates & payment terms' },
+  { key: 'address_location', label: '5. Address & Location', fullLabel: 'Business Address & Location', desc: 'Physical address & directions' },
+  { key: 'contact_info', label: '6. Contact Info', fullLabel: 'Contact Information', desc: 'Phone, email & channels' },
+  { key: 'working_hours', label: '7. Working Hours', fullLabel: 'Working Hours', desc: 'Opening times & schedule' },
+  { key: 'faqs', label: '8. FAQs', fullLabel: 'Frequently Asked Questions (FAQs)', desc: 'Common customer questions' },
+  { key: 'customer_support', label: '9. Customer Support', fullLabel: 'Customer Support Information', desc: 'Help & escalation info' },
+  { key: 'booking_appointments', label: '10. Booking & Appointments', fullLabel: 'Booking and Appointment Information', desc: 'How to reserve & schedule' },
+  { key: 'policies_terms', label: '11. Policies & Terms', fullLabel: 'Policies and Terms', desc: 'Refunds, terms & rules' },
+  { key: 'additional_info', label: '12. Additional Info', fullLabel: 'Additional Business Information', desc: 'Custom notes & guidelines' }
+];
 
 const DEFAULT_DATA: AppData = {
   business: {
     id: "b101-0001",
-    name: "Apex Academy & Wellness",
-    industry: "Education & Local Services",
-    supportEmail: "hello@apexacademy.com",
-    supportPhone: "+1 (555) 234-5678",
-    timezone: "America/New_York (EST)",
-    businessHours: "Mon-Fri: 9:00 AM - 6:00 PM, Sat: 10:00 AM - 4:00 PM",
+    name: "",
+    industry: "",
+    supportEmail: "",
+    supportPhone: "",
+    timezone: "UTC",
+    businessHours: "",
     currency: "USD"
   },
   user: {
     id: "u101-0001",
-    email: "owner@apexacademy.com",
-    fullName: "Elena Vance",
+    email: "",
+    fullName: "",
     role: "owner"
   },
   whatsapp: {
@@ -55,201 +89,20 @@ const DEFAULT_DATA: AppData = {
   },
   automation: {
     autoReplyEnabled: true,
-    welcomeMessage: "Hello! Thanks for reaching out to Apex Academy. How can we help you today?",
+    welcomeMessage: "Hello! Thank you for contacting us. How can we help you today?",
     followupDelayHours: 4,
-    followupMessage: "Hi! Just checking in to see if you had any questions or if you would like to book a free diagnostic trial session this Saturday?",
+    followupMessage: "Hi! Just following up to see if you have any questions or if we can help you with anything.",
     confidenceThreshold: 0.75
   },
-  knowledgeBase: [
-    {
-      id: "kb-1",
-      category: "faq",
-      categoryLabel: "FAQ",
-      title: "Weekend Batch Schedules & Timings",
-      content: "Our weekend batches run Saturdays from 10:00 AM to 2:00 PM and Sundays from 1:00 PM to 5:00 PM. All study modules, weekly practice tests, and 1-on-1 doubt clearing sessions are included.",
-      updatedAt: "2026-10-26T10:00:00Z"
-    },
-    {
-      id: "kb-2",
-      category: "faq",
-      categoryLabel: "FAQ",
-      title: "Free Diagnostic Assessment & Trial Class",
-      content: "We offer a complimentary 45-minute diagnostic evaluation and trial class for all prospective students every Saturday. Parents can observe the session and meet instructors.",
-      updatedAt: "2026-10-26T11:30:00Z"
-    },
-    {
-      id: "kb-3",
-      category: "services",
-      categoryLabel: "Product / Service",
-      title: "Comprehensive 1-on-1 Mentorship Program",
-      content: "Personalized tutoring program covering full curriculum, diagnostic progress tracking, recorded lecture access, and dedicated WhatsApp teacher support.",
-      updatedAt: "2026-10-26T14:15:00Z"
-    },
-    {
-      id: "kb-4",
-      category: "pricing_and_fees",
-      categoryLabel: "Pricing & Hours",
-      title: "Tuition Fees & Installment Options",
-      content: "Full annual program tuition is $950, or payable in 3 quarterly installments of $330 each. Individual 1-on-1 consultation and diagnostic reviews are $75 per session.",
-      updatedAt: "2026-10-26T15:00:00Z"
-    },
-    {
-      id: "kb-5",
-      category: "pricing_and_fees",
-      categoryLabel: "Pricing & Hours",
-      title: "Customer Support & Office Hours",
-      content: "Our team is available Monday through Friday from 9:00 AM to 6:00 PM EST, and Saturday from 10:00 AM to 4:00 PM EST. Inbound WhatsApp messages received outside hours are answered automatically by FlowPilot AI.",
-      updatedAt: "2026-10-26T16:00:00Z"
-    }
-  ],
-  conversations: [
-    {
-      id: "conv-1",
-      contactName: "Sarah Jenkins",
-      phoneNumber: "+1 (555) 492-1102",
-      status: "interested",
-      needsAttention: true,
-      isHumanAssigned: false,
-      assignedTo: "AI Assistant",
-      lastMessagePreview: "Would you like me to book a consultation slot for you this Saturday?",
-      lastMessageTime: "10:14 AM",
-      messages: [
-        {
-          id: "msg-101",
-          sender: "customer",
-          text: "Hi! What are your consultation fees and are you open on Saturdays?",
-          timestamp: "10:14 AM",
-          deliveryStatus: "read"
-        },
-        {
-          id: "msg-102",
-          sender: "ai",
-          text: "Hello Sarah! Our initial consultation is $75 (45 minutes). Yes, we're open Saturdays from 10:00 AM to 4:00 PM EST. Would you like me to book a consultation slot for you this Saturday?",
-          timestamp: "10:14 AM",
-          deliveryStatus: "delivered",
-          groundedIn: "Tuition Fees & Installment Options"
-        }
-      ]
-    },
-    {
-      id: "conv-2",
-      contactName: "David Chen",
-      phoneNumber: "+1 (555) 883-2941",
-      status: "new",
-      needsAttention: true,
-      isHumanAssigned: true,
-      assignedTo: "Admissions Desk (Marcus)",
-      lastMessagePreview: "Are you available for a quick 5-minute call?",
-      lastMessageTime: "09:50 AM",
-      messages: [
-        {
-          id: "msg-201",
-          sender: "customer",
-          text: "Hello, I want to discuss a customized payment plan for two students enrolling together.",
-          timestamp: "09:45 AM",
-          deliveryStatus: "read"
-        },
-        {
-          id: "msg-202",
-          sender: "ai",
-          text: "Hi David! I've flagged your request for our admissions director. A team member is stepping in right now to assist with sibling discount options.",
-          timestamp: "09:46 AM",
-          deliveryStatus: "delivered"
-        },
-        {
-          id: "msg-203",
-          sender: "human",
-          text: "Hi David, this is Marcus from Admissions. I can certainly help set up a tailored sibling installment plan. Are you available for a quick 5-minute call?",
-          timestamp: "09:50 AM",
-          deliveryStatus: "delivered"
-        }
-      ]
-    },
-    {
-      id: "conv-3",
-      contactName: "Maria Rodriguez",
-      phoneNumber: "+1 (555) 302-9988",
-      status: "follow_up",
-      needsAttention: false,
-      isHumanAssigned: false,
-      assignedTo: "AI Assistant",
-      lastMessagePreview: "Here is the full syllabus outline for our weekend program...",
-      lastMessageTime: "Yesterday",
-      messages: [
-        {
-          id: "msg-301",
-          sender: "customer",
-          text: "Can you send me the curriculum syllabus for the weekend program?",
-          timestamp: "Yesterday 4:10 PM",
-          deliveryStatus: "read"
-        },
-        {
-          id: "msg-302",
-          sender: "ai",
-          text: "Hi Maria! Here is the full syllabus outline for our weekend program. Our classes run Saturdays from 10:00 AM to 2:00 PM. Diagnostic trial assessments are held every Saturday. Would you like to reserve a spot?",
-          timestamp: "Yesterday 4:11 PM",
-          deliveryStatus: "delivered",
-          groundedIn: "Weekend Batch Schedules & Timings"
-        }
-      ]
-    },
-    {
-      id: "conv-4",
-      contactName: "Alex Miller",
-      phoneNumber: "+1 (555) 120-7744",
-      status: "converted",
-      needsAttention: false,
-      isHumanAssigned: false,
-      assignedTo: "AI Assistant",
-      lastMessagePreview: "Your enrollment is confirmed and receipt sent to your email.",
-      lastMessageTime: "Oct 25",
-      messages: [
-        {
-          id: "msg-401",
-          sender: "customer",
-          text: "I've completed the enrollment deposit. Thank you for the quick answers!",
-          timestamp: "Oct 25 11:30 AM",
-          deliveryStatus: "read"
-        },
-        {
-          id: "msg-402",
-          sender: "ai",
-          text: "Welcome to Apex Academy, Alex! Your enrollment is confirmed and receipt has been sent to your email. We look forward to seeing you Saturday at 10 AM!",
-          timestamp: "Oct 25 11:31 AM",
-          deliveryStatus: "delivered"
-        }
-      ]
-    }
-  ],
-  team: [
-    {
-      id: "tm-1",
-      name: "Elena Vance",
-      email: "owner@apexacademy.com",
-      role: "Owner",
-      status: "Active"
-    },
-    {
-      id: "tm-2",
-      name: "Marcus Reid",
-      email: "marcus@apexacademy.com",
-      role: "Manager (Admissions)",
-      status: "Active"
-    },
-    {
-      id: "tm-3",
-      name: "Chloe Bennett",
-      email: "chloe@apexacademy.com",
-      role: "Agent (Front Desk)",
-      status: "Active"
-    }
-  ]
+  knowledgeBase: [],
+  conversations: [],
+  team: []
 };
 
 export class FlowPilotApp {
   public data: AppData;
   public isAuthenticated: boolean;
-  public currentView: 'landing' | 'dashboard';
+  public currentView: 'landing' | 'dashboard' | 'policy' | 'onboarding';
   public activeDashTab: string;
   public activeConversationId: string;
   public inboxFilter: 'all' | 'needs_attention' | 'human';
@@ -265,7 +118,19 @@ export class FlowPilotApp {
   public currentLanguage: Language = 'en';
   public marketingLayoutEl: HTMLElement | null = null;
   public dashboardLayoutEl: HTMLElement | null = null;
+  public policyLayoutEl: HTMLElement | null = null;
+  public onboardingLayoutEl: HTMLElement | null = null;
+  public activePolicyTab: 'privacy-policy' | 'terms' | 'data-deletion' = 'privacy-policy';
   public returnUrl: string | null = null;
+  public kbLoadState: 'loading' | 'ready' | 'error' = 'loading';
+  public activeMarketingSubTab: string = 'overview';
+  public currentCreatorCat: string = 'all';
+  public currentCreatorTemplateId: string = 'tmpl-promo-brand-intro';
+  public currentCreatorLang: 'en' | 'hi' = 'en';
+  public currentPromoteLang: 'en' | 'hi' = 'en';
+  public currentActiveTemplate: any = null;
+  public _marketingInitialized: boolean = false;
+  private overviewRequestInFlight: boolean = false;
 
   constructor() {
     this.data = this.loadInitialData();
@@ -273,6 +138,7 @@ export class FlowPilotApp {
     this.isAuthenticated = false;
     this.resolveSession();
     this.currentView = 'landing';
+    this.activePolicyTab = 'privacy-policy';
     this.activeDashTab = 'overview';
     this.activeConversationId = 'conv-1';
     this.inboxFilter = 'all';
@@ -289,16 +155,28 @@ export class FlowPilotApp {
     this.init();
   }
 
-  loadInitialData(): AppData {
+    loadInitialData(): AppData {
     try {
       const stored = localStorage.getItem('flowpilot_db');
+      const savedEmail = localStorage.getItem('flowpilot_user_email');
       if (stored) {
-        return JSON.parse(stored);
+        const parsed = JSON.parse(stored);
+        if (savedEmail && parsed.user && !parsed.user.email) {
+          parsed.user.email = savedEmail;
+        }
+        return parsed;
       }
     } catch (e) {
       console.warn('Could not read from localStorage', e);
     }
-    return JSON.parse(JSON.stringify(DEFAULT_DATA));
+    const fresh = JSON.parse(JSON.stringify(DEFAULT_DATA));
+    try {
+      const savedEmail = localStorage.getItem('flowpilot_user_email');
+      if (savedEmail && fresh.user) {
+        fresh.user.email = savedEmail;
+      }
+    } catch (e) {}
+    return fresh;
   }
 
   saveDataLocally(): void {
@@ -310,24 +188,45 @@ export class FlowPilotApp {
   }
 
   async syncWithBackend(): Promise<void> {
+    return refreshDashboard.call(this);
     try {
-      const res = await fetch('/api/data', { cache: 'no-store' });
+      let userEmail = this.data.user?.email || '';
+      try {
+        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
+      } catch (e) {}
+
+      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
+      const res = await fetch(url, { cache: 'no-store' });
       if (res.ok) {
         const backendData = await res.json();
         if (backendData && backendData.business) {
+          if (userEmail && (!backendData.user || !backendData.user.email)) {
+            if (!backendData.user) backendData.user = {};
+            backendData.user.email = userEmail;
+            backendData.user.isEmailVerified = true;
+          }
           this.data = backendData;
           this.saveDataLocally();
-          this.renderAll();
+          if (this.currentView === 'dashboard') {
+            this.renderAll();
+          }
         }
       }
     } catch (err) {
-      // Standalone mode fallback
+      console.warn('Backend sync failed, using local offline cache', err);
     }
   }
 
   async pollIncomingUpdates(): Promise<void> {
+    return refreshDashboard.call(this);
     try {
-      const res = await fetch('/api/data', { cache: 'no-store' });
+      let userEmail = this.data.user?.email || '';
+      try {
+        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
+      } catch (e) {}
+
+      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
+      const res = await fetch(url, { cache: 'no-store' });
       if (!res.ok) return;
       const backendData = await res.json();
       if (!backendData || !backendData.conversations) return;
@@ -343,6 +242,11 @@ export class FlowPilotApp {
         currentMsgCount !== newMsgCount ||
         backendData.whatsapp?.status !== this.data.whatsapp?.status
       ) {
+        if (userEmail && (!backendData.user || !backendData.user.email)) {
+          if (!backendData.user) backendData.user = {};
+          backendData.user.email = userEmail;
+          backendData.user.isEmailVerified = true;
+        }
         this.data = backendData;
         this.saveDataLocally();
         this.updateWhatsAppUI();
@@ -356,14 +260,19 @@ export class FlowPilotApp {
     }
   }
 
-  init(): void {
+  async init(): Promise<void> {
     this.setupLayouts();
     this.setupEventListeners();
     this.setupRouting();
-    this.handleRouting();
-    this.syncWithBackend();
 
-    // Poll for real-time incoming WhatsApp messages every 3.5 seconds when in dashboard
+    // 1. Resolve session from storage first for initial display
+    this.resolveSession();
+    this.handleRouting();
+
+    // 2. Fetch authoritative database records immediately and update UI
+    await this.syncWithBackend();
+
+    // 3. Poll for real-time incoming WhatsApp messages every 3.5 seconds when in dashboard
     setInterval(() => {
       if (this.currentView === 'dashboard') {
         this.pollIncomingUpdates();
@@ -374,6 +283,7 @@ export class FlowPilotApp {
   setupLayouts(): void {
     const mktTemplate = document.getElementById('public-marketing-layout-template') as HTMLTemplateElement | null;
     const dashTemplate = document.getElementById('authenticated-dashboard-layout-template') as HTMLTemplateElement | null;
+    const policyTemplate = document.getElementById('public-policy-layout-template') as HTMLTemplateElement | null;
 
     if (mktTemplate && mktTemplate.content) {
       this.marketingLayoutEl = (mktTemplate.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
@@ -387,6 +297,20 @@ export class FlowPilotApp {
       this.dashboardLayoutEl = document.getElementById('dashboard-view');
     }
 
+    if (policyTemplate && policyTemplate.content) {
+      policyTemplate.innerHTML = legalMarkup();
+      this.policyLayoutEl = (policyTemplate.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    } else {
+      this.policyLayoutEl = document.getElementById('policy-page-view');
+    }
+
+    const onboardingTemplate = document.getElementById('onboarding-layout-template') as HTMLTemplateElement | null;
+    if (onboardingTemplate && onboardingTemplate.content) {
+      this.onboardingLayoutEl = (onboardingTemplate.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+    } else {
+      this.onboardingLayoutEl = document.getElementById('onboarding-view');
+    }
+
     if (this.dashboardLayoutEl) {
       this.dashboardLayoutEl.classList.remove('hidden');
     }
@@ -395,6 +319,10 @@ export class FlowPilotApp {
   findInLayout(id: string): HTMLElement | null {
     const el = document.getElementById(id);
     if (el) return el;
+    if (this.onboardingLayoutEl) {
+      const match = this.onboardingLayoutEl.querySelector('#' + id) as HTMLElement | null;
+      if (match) return match;
+    }
     if (this.marketingLayoutEl) {
       const m = this.marketingLayoutEl.querySelector('#' + id);
       if (m) return m as HTMLElement;
@@ -403,6 +331,10 @@ export class FlowPilotApp {
       const d = this.dashboardLayoutEl.querySelector('#' + id);
       if (d) return d as HTMLElement;
     }
+    if (this.policyLayoutEl) {
+      const p = this.policyLayoutEl.querySelector('#' + id);
+      if (p) return p as HTMLElement;
+    }
     return null;
   }
 
@@ -410,18 +342,28 @@ export class FlowPilotApp {
     const fromDoc = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
     const fromMkt = this.marketingLayoutEl ? Array.from(this.marketingLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
     const fromDash = this.dashboardLayoutEl ? Array.from(this.dashboardLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
-    const set = new Set([...fromDoc, ...fromMkt, ...fromDash]);
+    const fromPolicy = this.policyLayoutEl ? Array.from(this.policyLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
+    const set = new Set([...fromDoc, ...fromMkt, ...fromDash, ...fromPolicy]);
     return Array.from(set);
   }
 
   resolveSession(): void {
     try {
       const auth = localStorage.getItem('flowpilot_auth');
-      if (auth === 'true' && this.data.user && this.data.user.role !== 'viewer') {
-        this.isAuthenticated = true;
-      } else {
-        this.isAuthenticated = false;
+      const savedEmail = localStorage.getItem('flowpilot_user_email');
+      if (auth === 'true') {
+        if (!this.data.user) {
+          this.data.user = { id: 'u-' + Date.now(), email: savedEmail || '', fullName: 'Business Owner', role: 'owner', isEmailVerified: true };
+        } else if (savedEmail && !this.data.user.email) {
+          this.data.user.email = savedEmail;
+          this.data.user.isEmailVerified = true;
+        }
+        if (this.data.user.role !== 'viewer') {
+          this.isAuthenticated = true;
+          return;
+        }
       }
+      this.isAuthenticated = false;
     } catch (e) {
       this.isAuthenticated = false;
     }
@@ -452,7 +394,7 @@ export class FlowPilotApp {
 
   getDashboardTabFromUrl(): string {
     const hash = window.location.hash.toLowerCase().replace('#dash-', '').replace('#', '');
-    const validTabs = ['overview', 'inbox', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
+    const validTabs = ['overview', 'customers', 'inbox', 'campaigns', 'message-creator', 'ai-assistant', 'knowledge-base', 'automation', 'settings'];
     if (validTabs.includes(hash)) return hash;
 
     try {
@@ -471,7 +413,37 @@ export class FlowPilotApp {
   }
 
   handleRouting(): void {
-    const pathname = window.location.pathname;
+    const rawPath = window.location.pathname.toLowerCase();
+    const pathname = rawPath.replace(/\/+$/, '') || '/';
+
+    const legacyLegal = {
+      '/privacy-policy': 'privacy-policy', '/privacy': 'privacy-policy', '/privacy-policy.html': 'privacy-policy',
+      '/terms': 'terms-of-service', '/terms-of-service': 'terms-of-service', '/terms.html': 'terms-of-service',
+      '/data-deletion': 'data-deletion', '/deletion': 'data-deletion', '/data-deletion.html': 'data-deletion',
+    };
+    if (legacyLegal[pathname]) {
+      window.history.replaceState(null, '', `/legal${window.location.search}#${legacyLegal[pathname]}`);
+    }
+    if (pathname === '/legal' || legacyLegal[pathname]) {
+      this.mountPolicyLayout('privacy-policy');
+      const section = window.location.hash.slice(1);
+      const target = ['privacy-policy', 'terms-of-service', 'data-deletion'].includes(section)
+        ? this.policyLayoutEl?.querySelector('#' + section) : null;
+      target?.scrollIntoView({ behavior: 'instant' });
+      return;
+    }
+
+    if (pathname === '/onboarding') {
+      if (!this.isAuthenticated) {
+        this.returnUrl = '/onboarding';
+        window.history.replaceState(null, '', '/');
+        this.mountMarketingLayout();
+        this.openAuthModal('signin');
+        return;
+      }
+      this.mountOnboardingLayout();
+      return;
+    }
 
     if (pathname === '/dashboard' || pathname.startsWith('/dashboard/')) {
       if (!this.isAuthenticated) {
@@ -480,6 +452,11 @@ export class FlowPilotApp {
         window.history.replaceState(null, '', '/');
         this.mountMarketingLayout();
         this.openAuthModal('signin');
+        return;
+      }
+
+      if (this.isOnboardingRequired()) {
+        this.mountOnboardingLayout();
         return;
       }
 
@@ -510,6 +487,202 @@ export class FlowPilotApp {
     }
 
     this.updateMarketingNavAuthUI();
+    this.applyLanguage(this.currentLanguage);
+  }
+
+  mountPolicyLayout(policyType: 'privacy-policy' | 'terms' | 'data-deletion'): void {
+    const appRoot = document.getElementById('app-root');
+    if (!appRoot || !this.policyLayoutEl) return;
+
+    this.currentView = 'policy';
+    this.activePolicyTab = policyType;
+
+    if (appRoot.firstElementChild !== this.policyLayoutEl) {
+      appRoot.replaceChildren(this.policyLayoutEl);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    this.switchPolicyTab(policyType);
+    this.updatePolicyNavAuthUI();
+    this.applyLanguage(this.currentLanguage);
+    document.title = t('legal_title', this.currentLanguage) + ' — FlowPilot AI';
+  }
+
+  switchPolicyTab(policyType: 'privacy-policy' | 'terms' | 'data-deletion'): void {
+    const query = new URLSearchParams(window.location.search);
+    const code = query.get('id') || query.get('code');
+    if (code) {
+      const input = this.findInLayout('spa-deletion-code-input') as HTMLInputElement | null;
+      if (input) input.value = code;
+      this.checkSpaDeletionStatus(code);
+    }
+  }
+
+  updatePolicyNavAuthUI(): void {
+    const signinBtn = this.findInLayout('policy-header-signin-btn');
+    const dashBtn = this.findInLayout('policy-header-dash-btn');
+
+    if (this.isAuthenticated) {
+      signinBtn?.classList.add('hidden');
+      dashBtn?.classList.remove('hidden');
+    } else {
+      signinBtn?.classList.remove('hidden');
+      dashBtn?.classList.add('hidden');
+    }
+  }
+
+  async checkSpaDeletionStatus(codeParam?: string): Promise<void> {
+    const codeInput = this.findInLayout('spa-deletion-code-input') as HTMLInputElement | null;
+    const targetCode = (codeParam || codeInput?.value || '').trim();
+    const resultBox = this.findInLayout('spa-deletion-status-result');
+    if (!targetCode || !resultBox) return;
+
+    resultBox.className = 'rounded-xl border p-4 text-xs bg-slate-50 border-slate-200 text-slate-600 block';
+    resultBox.textContent = t('legal_loading', this.currentLanguage);
+
+    try {
+      const res = await fetch('/api/data-deletion/status?code=' + encodeURIComponent(targetCode));
+      const data = await res.json();
+
+      if (res.ok && data.success && data.record) {
+        const r = data.record;
+        resultBox.className = 'rounded-xl border p-4 text-xs bg-emerald-50 border-emerald-200 text-emerald-900 block space-y-2';
+        const locale = this.currentLanguage === 'hi' ? 'hi-IN' : 'en-US';
+        resultBox.textContent = [
+          t('legal_record', this.currentLanguage), r.confirmationCode,
+          t(r.status === 'completed' ? 'legal_completed' : 'legal_pending', this.currentLanguage),
+          new Date(r.requestedAt).toLocaleString(locale),
+          r.completedAt ? new Date(r.completedAt).toLocaleString(locale) : '—',
+          t('legal_tracking', this.currentLanguage)
+        ].join(' · ');
+      } else {
+        resultBox.className = 'rounded-xl border p-4 text-xs bg-amber-50 border-amber-200 text-amber-900 block';
+        resultBox.textContent = t('legal_error', this.currentLanguage);
+      }
+    } catch (err: any) {
+      resultBox.className = 'rounded-xl border p-4 text-xs bg-red-50 border-red-200 text-red-700 block';
+      resultBox.textContent = t('legal_error', this.currentLanguage);
+    }
+  }
+
+  async handleSpaDeletionRequest(): Promise<void> {
+    const idInput = this.findInLayout('spa-req-identifier-input') as HTMLInputElement | null;
+    const typeSelect = this.findInLayout('spa-req-type-select') as HTMLSelectElement | null;
+    const reasonInput = this.findInLayout('spa-req-reason-input') as HTMLInputElement | null;
+    const alertBox = this.findInLayout('spa-deletion-form-alert');
+    const submitBtn = this.findInLayout('spa-submit-deletion-request-btn') as HTMLButtonElement | null;
+    const codeInput = this.findInLayout('spa-deletion-code-input') as HTMLInputElement | null;
+
+    if (!idInput || !idInput.value.trim() || !alertBox) return;
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = t('legal_processing', this.currentLanguage);
+    }
+
+    try {
+      const res = await fetch('/api/data-deletion/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          identifier: idInput.value.trim(),
+          requestType: typeSelect ? typeSelect.value : 'customer_conversation_purge',
+          reason: reasonInput ? reasonInput.value.trim() : ''
+        })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.success) {
+        alertBox.className = 'p-3 rounded-lg text-xs bg-emerald-50 border border-emerald-200 text-emerald-900 block space-y-1.5';
+        alertBox.textContent = t('legal_done', this.currentLanguage) + ' ' + data.confirmationCode;
+        if (codeInput) {
+          codeInput.value = data.confirmationCode;
+          this.checkSpaDeletionStatus(data.confirmationCode);
+        }
+        idInput.value = '';
+        if (reasonInput) reasonInput.value = '';
+      } else {
+        alertBox.className = 'p-3 rounded-lg text-xs bg-red-50 border border-red-200 text-red-700 block';
+        alertBox.textContent = t('legal_error', this.currentLanguage);
+      }
+    } catch (err: any) {
+      alertBox.className = 'p-3 rounded-lg text-xs bg-red-50 border border-red-200 text-red-700 block';
+      alertBox.textContent = t('legal_error', this.currentLanguage);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = t('legal_submit', this.currentLanguage);
+      }
+    }
+  }
+
+  handleAccountDataWipe(): void {
+    this.showConfirmation(
+      'Delete Account & All Data?',
+      'This will permanently purge all customer conversations, knowledge base articles, and disconnect WhatsApp credentials. This action cannot be undone.',
+      async () => {
+        try {
+          const res = await fetch('/api/account/delete-data', { method: 'POST' });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            this.showToast('All account data and WhatsApp connections have been permanently erased.', 'info');
+            this.isAuthenticated = false;
+            try {
+              localStorage.removeItem('flowpilot_auth');
+              localStorage.removeItem('flowpilot_session');
+            } catch (e) {}
+            this.data.conversations = [];
+            this.data.knowledgeBase = [];
+            this.data.whatsapp.status = 'not_connected';
+            this.saveDataLocally();
+            this.navigateTo(`/legal?id=${data.confirmationCode}#data-deletion`);
+          } else {
+            this.showToast(data.message || 'Failed to wipe account data', 'error');
+          }
+        } catch (err: any) {
+          this.showToast('Network error: ' + err.message, 'error');
+        }
+      }
+    );
+  }
+
+  mountOnboardingLayout(): void {
+    const appRoot = document.getElementById('app-root');
+    if (!appRoot) return;
+
+    if (!this.onboardingLayoutEl) {
+      const tpl = document.getElementById('onboarding-layout-template') as HTMLTemplateElement | null;
+      if (tpl && tpl.content) {
+        this.onboardingLayoutEl = (tpl.content.firstElementChild as HTMLElement).cloneNode(true) as HTMLElement;
+      } else {
+        this.mountDashboardLayout();
+        return;
+      }
+    }
+
+    this.currentView = 'onboarding';
+
+    if (appRoot.firstElementChild !== this.onboardingLayoutEl) {
+      appRoot.replaceChildren(this.onboardingLayoutEl);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    // Direct explicit binding on newly rendered onboarding layout
+    this.onboardingLayoutEl.querySelector('#onboarding-opt-meta-btn')?.addEventListener('click', () => {
+      this.openOnboardingMetaModal();
+    });
+    this.onboardingLayoutEl.querySelector('#onboarding-opt-link-btn')?.addEventListener('click', () => {
+      this.openOnboardingLinkModal();
+    });
+    this.onboardingLayoutEl.querySelector('#onboarding-skip-btn')?.addEventListener('click', () => {
+      this.handleOnboardingSkip();
+    });
+    this.onboardingLayoutEl.querySelector('#onboarding-logo-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.navigateTo('/');
+    });
+
+    this.initMarketing();
     this.applyLanguage(this.currentLanguage);
   }
 
@@ -594,6 +767,7 @@ export class FlowPilotApp {
 
   applyLanguage(lang: Language): void {
     document.documentElement.lang = lang;
+    if (this.currentView === 'policy') document.title = t('legal_title', lang) + ' — FlowPilot AI';
     this.updateLanguageToggleUI();
 
     this.findAllInLayout('[data-i18n]').forEach(el => {
@@ -634,14 +808,19 @@ export class FlowPilotApp {
     this.findAllInLayout('.dash-section').forEach(sec => {
       sec.classList.add('hidden');
     });
-    const targetSection = this.findInLayout(`section-${tabName}`);
+    const marketingTabs = ['customers', 'campaigns', 'message-creator', 'ai-assistant'];
+    const targetSection = this.findInLayout(marketingTabs.includes(tabName) ? 'section-marketing' : `section-${tabName}`);
     if (targetSection) {
       targetSection.classList.remove('hidden');
     }
 
     const titleMap: Record<string, string> = {
       'overview': 'Overview',
+      'customers': 'Customers',
       'inbox': 'Customer Inbox',
+      'campaigns': 'Campaigns',
+      'message-creator': 'Message Creator',
+      'ai-assistant': 'AI Assistant',
       'knowledge-base': 'Knowledge Base',
       'automation': 'Automation Settings',
       'settings': 'Settings',
@@ -663,6 +842,12 @@ export class FlowPilotApp {
       case 'inbox':
         this.renderInbox();
         break;
+      case 'customers':
+      case 'campaigns':
+      case 'message-creator':
+      case 'ai-assistant':
+        this.renderMarketing();
+        break;
       case 'knowledge-base':
         this.renderKnowledgeBase();
         break;
@@ -672,63 +857,50 @@ export class FlowPilotApp {
       case 'settings':
         this.renderSettings();
         break;
-      case 'diagnostics':
-        this.fetchDiagnostics();
-        break;
     }
   }
 
   renderAll(): void {
     if (this.currentView === 'dashboard') {
       this.updateWhatsAppUI();
-      this.updateEmailVerificationUI();
+      this.updateMarketingPills();
       this.renderOverview();
       this.renderInbox();
       this.renderKnowledgeBase();
       this.renderAutomation();
       this.renderSettings();
+       if (['customers', 'campaigns', 'message-creator', 'ai-assistant'].includes(this.activeDashTab)) {
+         this.renderMarketing();
+      }
     } else {
       this.updateMarketingNavAuthUI();
     }
   }
 
-  updateEmailVerificationUI(): void {
-    const isVerified = !!(this.data.user && this.data.user.isEmailVerified);
-    const isHi = this.currentLanguage === 'hi';
-    const pill = document.getElementById('dash-top-email-verified-pill');
-    const iconVerified = document.getElementById('dash-top-email-icon-verified');
-    const iconUnverified = document.getElementById('dash-top-email-icon-unverified');
-    const text = document.getElementById('dash-top-email-verified-text');
-
-    if (pill && text && iconVerified && iconUnverified) {
-      if (isVerified) {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer hover:bg-emerald-100 transition-colors';
-        iconVerified.classList.remove('hidden');
-        iconUnverified.classList.add('hidden');
-        text.textContent = isHi ? 'ईमेल सत्यापित' : 'Email Verified';
-        pill.title = `${isHi ? 'सत्यापित खाता' : 'Verified account'}: ${this.data.user.email}`;
-      } else {
-        pill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 cursor-pointer hover:bg-amber-100 transition-colors';
-        iconVerified.classList.add('hidden');
-        iconUnverified.classList.remove('hidden');
-        text.textContent = isHi ? 'ईमेल सत्यापित करें' : 'Verify Email';
-        pill.title = isHi ? 'रीसेंड के माध्यम से ईमेल सत्यापित करने के लिए क्लिक करें' : 'Click to verify your email via Resend';
-      }
-    }
-  }
-
   updateWhatsAppUI(): void {
-    const isConnected = this.data.whatsapp && this.data.whatsapp.status === 'connected';
-    const isSandbox = this.data.whatsapp && this.data.whatsapp.isSandbox;
-    const phone = this.data.whatsapp?.phoneNumber || '+1 (555) 019-2830';
+    const wa: any = this.data.whatsapp || {};
+    const isLinkedDevice = (wa.connectionType || wa.connection_type || wa.provider) === 'baileys_linked_device';
+    const isMeta = !isLinkedDevice && (wa.connectionType || wa.connection_type || 'meta_cloud_api') === 'meta_cloud_api';
+    const isLink = (wa.connectionType || wa.connection_type) === 'whatsapp_sharing_link';
+    const isConnected = wa.status === 'connected' || wa.connectionStatus === 'connected' || wa.connectionStatus === 'whatsapp_sharing_setup_completed';
+    const isSandbox = Boolean(wa.isSandbox);
+    const phone = wa.phoneNumber || wa.phone_number || '+1 (555) 019-2830';
     const isHi = this.currentLanguage === 'hi';
 
     const topPill = document.getElementById('dash-top-wa-pill');
     if (topPill) {
       if (isConnected) {
-        topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-        const label = isSandbox ? (isHi ? 'सैंडबॉक्स कनेक्टेड' : 'Sandbox Connected') : (isHi ? 'व्हाट्सएप चालू है' : 'WhatsApp Live');
-        topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${label}</span>`;
+        if (isLinkedDevice) {
+          topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+          topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${isHi ? 'डिवाइस लिंक्ड' : 'Device Linked'}</span>`;
+        } else if (isLink) {
+          topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-800 border border-teal-200';
+          topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-teal-500"></span><span>${isHi ? 'व्हाट्सएप लिंक्ड' : 'WhatsApp Linked'}</span>`;
+        } else {
+          topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
+          const label = isSandbox ? (isHi ? 'सैंडबॉक्स कनेक्टेड' : 'Sandbox Connected') : (isHi ? 'व्हाट्सएप चालू है' : 'WhatsApp Live');
+          topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${label}</span>`;
+        }
       } else {
         topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200';
         topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-slate-400"></span><span>${isHi ? 'कनेक्ट नहीं है' : 'Not Connected'}</span>`;
@@ -742,26 +914,30 @@ export class FlowPilotApp {
 
     if (cardTag && cardDesc && cardActionBtn) {
       if (isConnected) {
-        cardTag.className = 'badge badge-converted';
-        cardTag.textContent = isSandbox ? (isHi ? 'वर्चुअल सैंडबॉक्स कनेक्टेड' : 'Virtual Sandbox Connected') : (isHi ? 'कनेक्टेड' : 'Connected');
-        cardDesc.innerHTML = isHi
-          ? `मेटा क्लाउड एपीआई के माध्यम से <strong>${this.escapeHtml(phone)}</strong> पर सक्रिय है। ग्राहकों के संदेश प्राप्त करने के लिए तैयार है।`
-          : `Active on <strong>${this.escapeHtml(phone)}</strong> via Meta Cloud API. Ready to process incoming customer messages.`;
+        cardTag.className = 'hidden';
+        if (isLinkedDevice) {
+          cardTag.textContent = isHi ? 'कनेक्टेड (लिंक्ड डिवाइस)' : 'Connected (Linked Device)';
+          cardDesc.textContent = isHi ? 'कनेक्टेड' : 'Connected';
+        } else if (isLink) {
+          cardTag.textContent = isHi ? 'लिंक्ड (शेयरिंग)' : 'Linked (WhatsApp Sharing)';
+          cardDesc.textContent = isHi ? 'कनेक्टेड' : 'Connected';
+        } else {
+          cardTag.textContent = isSandbox ? (isHi ? 'वर्चुअल सैंडबॉक्स कनेक्टेड' : 'Virtual Sandbox Connected') : (isHi ? 'कनेक्टेड (मेटा)' : 'Connected (Meta)');
+          cardDesc.textContent = isHi ? 'कनेक्टेड' : 'Connected';
+        }
         cardActionBtn.textContent = isHi ? 'कनेक्शन प्रबंधित करें' : 'Manage Connection';
         cardActionBtn.className = 'btn-secondary text-xs sm:text-sm py-2 px-4 whitespace-nowrap';
         if (cardIconBox) {
-          cardIconBox.className = 'w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center flex-shrink-0';
+          cardIconBox.className = 'w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0';
         }
       } else {
-        cardTag.className = 'badge badge-new';
+        cardTag.className = 'hidden';
         cardTag.textContent = isHi ? 'कनेक्ट नहीं है' : 'Not Connected';
-        cardDesc.textContent = isHi
-          ? 'ग्राहकों की पूछताछ प्राप्त करने के लिए मेटा के माध्यम से अपना व्यावसायिक व्हाट्सएप नंबर कनेक्ट करें।'
-          : 'Connect your business WhatsApp number through Meta to start receiving customer enquiries.';
+        cardDesc.textContent = isHi ? 'कनेक्ट नहीं है' : 'Not connected';
         cardActionBtn.textContent = isHi ? 'व्हाट्सएप कनेक्ट करें' : 'Connect WhatsApp';
         cardActionBtn.className = 'btn-primary text-xs sm:text-sm py-2 px-4 whitespace-nowrap';
         if (cardIconBox) {
-          cardIconBox.className = 'w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center flex-shrink-0';
+          cardIconBox.className = 'w-2 h-2 rounded-full bg-slate-400 flex-shrink-0';
         }
       }
     }
@@ -774,7 +950,13 @@ export class FlowPilotApp {
     if (settingsBadge && settingsPhone) {
       if (isConnected) {
         settingsBadge.className = 'badge badge-converted';
-        settingsBadge.textContent = isSandbox ? (isHi ? 'कनेक्टेड (सैंडबॉक्स)' : 'Connected (Sandbox)') : (isHi ? 'कनेक्टेड (मेटा क्लाउड एपीआई)' : 'Connected (Meta Cloud API)');
+        settingsBadge.textContent = isLinkedDevice
+          ? (isHi ? 'कनेक्टेड (लिंक्ड डिवाइस)' : 'Connected (Linked Device)')
+          : isLink
+          ? (isHi ? 'कनेक्टेड (व्हाट्सएप शेयरिंग)' : 'Connected (Linked WhatsApp Sharing)')
+          : isSandbox
+          ? (isHi ? 'कनेक्टेड (सैंडबॉक्स)' : 'Connected (Sandbox)')
+          : (isHi ? 'कनेक्टेड (मेटा क्लाउड एपीआई)' : 'Connected (Meta Cloud API)');
         settingsPhone.textContent = phone;
         if (settingsConnectBtn) settingsConnectBtn.classList.add('hidden');
         if (settingsDisconnectBtn) settingsDisconnectBtn.classList.remove('hidden');
@@ -789,57 +971,74 @@ export class FlowPilotApp {
   }
 
   renderOverview(): void {
-    const isHi = this.currentLanguage === 'hi';
-    const newEnquiriesCount = this.data.conversations.filter(c => c.status === 'new').length;
-    const attentionLeadsCount = this.data.conversations.filter(c => c.needsAttention).length;
+    const setText = (id: string, value: string | number) => {
+      const element = document.getElementById(id);
+      if (element) element.textContent = String(value);
+    };
+    const overview = this.data.marketingOverview?.overview || {};
+    const business = this.data.business || ({} as any);
+    const user = this.data.user || ({} as any);
+    const activities = this.data.marketingOverview?.recentActivities || [];
 
-    const metricNew = document.getElementById('metric-new-enquiries');
-    const metricAttn = document.getElementById('metric-attention-leads');
-    const metricAuto = document.getElementById('metric-automation-status');
+    setText('overview-owner-name', user.fullName ? `, ${user.fullName.split(' ')[0]}` : '!');
+    setText('overview-business-name', business.name || 'Your business');
+    setText('overview-total-customers', overview.totalCustomers ?? '—');
+    setText('overview-messages-sent', overview.analyticsAvailable ? overview.totalMessagesSent : (this.isWhatsAppConnected() ? 0 : 'Not connected'));
+    setText('overview-messages-delivered', overview.deliveryAnalyticsAvailable ? overview.totalDelivered : (this.isWhatsAppConnected() ? 0 : 'Not connected'));
+    setText('overview-active-campaigns', overview.activeCampaignsCount ?? '—');
+    setText('overview-status-sent', overview.analyticsAvailable ? overview.totalMessagesSent : 'No data available');
+    setText('overview-status-delivered', overview.deliveryAnalyticsAvailable ? overview.totalDelivered : 'No data available');
+    setText('overview-status-read', overview.readAnalyticsAvailable ? overview.totalRead : 'No data available');
+    setText('overview-status-failed', overview.analyticsAvailable ? overview.totalFailed : 'No data available');
+    setText('overview-marketing-optins', `${overview.optedInCount ?? 0} customer${overview.optedInCount === 1 ? '' : 's'} with explicit consent`);
+    setText('overview-engagement', overview.engagementRate === null || overview.engagementRate === undefined
+      ? 'Customer engagement: No data available'
+      : `Customer engagement: ${overview.engagementRate}% read after delivery`);
 
-    if (metricNew) metricNew.textContent = String(newEnquiriesCount);
-    if (metricAttn) metricAttn.textContent = String(attentionLeadsCount);
-    if (metricAuto) {
-      metricAuto.textContent = this.data.automation?.autoReplyEnabled ? (isHi ? 'सक्रिय' : 'Active') : (isHi ? 'रुका हुआ' : 'Paused');
+    const activityContainer = document.getElementById('overview-recent-activity');
+    if (activityContainer) {
+      if (!activities.length) {
+        activityContainer.innerHTML = '<p class="py-7 text-center text-sm text-slate-500">No recent activity yet. Add a customer or create a campaign to get started.</p>';
+      } else {
+        activityContainer.innerHTML = activities.map((activity: any) => `
+          <div class="overview-activity">
+            <span class="overview-activity-dot overview-activity-${this.escapeHtml(activity.type || 'message')}"></span>
+            <div class="min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">${this.escapeHtml(activity.title || 'Activity')}</p><p class="text-xs text-slate-500 mt-0.5">${this.escapeHtml(activity.detail || '')}</p></div>
+            <time class="text-xs text-slate-400 whitespace-nowrap">${this.formatActivityTime(activity.timestamp)}</time>
+          </div>`).join('');
+      }
     }
+    void this.refreshOverviewStats();
+  }
 
-    const tbody = document.getElementById('overview-recent-convs-tbody');
-    if (!tbody) return;
-
-    if (!this.data.conversations.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-xs text-slate-400">${isHi ? 'अभी तक कोई बातचीत दर्ज नहीं की गई है।' : 'No conversations recorded yet.'}</td></tr>`;
-      return;
+  async refreshOverviewStats(): Promise<void> {
+    if (this.overviewRequestInFlight) return;
+    this.overviewRequestInFlight = true;
+    try {
+      const email = this.data.user?.email || localStorage.getItem('flowpilot_user_email') || '';
+      const response = await fetch(`/api/marketing/overview${email ? `?email=${encodeURIComponent(email)}` : ''}`, { cache: 'no-store' });
+      const payload = await response.json();
+      if (response.ok && payload.success) {
+        const changed = JSON.stringify(this.data.marketingOverview) !== JSON.stringify({ overview: payload.overview, recentActivities: payload.recentActivities });
+        this.data.marketingOverview = { overview: payload.overview, recentActivities: payload.recentActivities };
+        if (changed && this.currentView === 'dashboard' && this.activeDashTab === 'overview') this.renderOverview();
+      }
+    } catch {
+      // The existing values remain visible. The overview labels unavailable data explicitly.
+    } finally {
+      this.overviewRequestInFlight = false;
     }
+  }
 
-    tbody.innerHTML = this.data.conversations.slice(0, 5).map(conv => {
-      const statusBadge = this.getStatusBadgeHtml(conv.status);
-      const modeHtml = conv.isHumanAssigned
-        ? `<span class="inline-flex items-center gap-1 text-xs text-slate-700 font-medium"><svg class="w-3 h-3 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>${isHi ? 'मानव' : 'Human'} (${this.escapeHtml(conv.assignedTo)})</span>`
-        : `<span class="inline-flex items-center gap-1 text-xs text-sky-700 font-medium"><svg class="w-3 h-3 text-sky-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path></svg>${isHi ? 'एआई स्वचालित' : 'AI Automated'}</span>`;
+  isWhatsAppConnected(): boolean {
+    const wa: any = this.data.whatsapp || {};
+    return wa.status === 'connected' || wa.connectionStatus === 'connected';
+  }
 
-      return `
-        <tr class="hover:bg-slate-50 transition-colors cursor-pointer" data-open-conv-id="${conv.id}">
-          <td class="py-3 px-3 font-semibold text-slate-900">
-            <div>${this.escapeHtml(conv.contactName)}</div>
-            <div class="text-[11px] text-slate-400 font-normal">${this.escapeHtml(conv.phoneNumber)}</div>
-          </td>
-          <td class="py-3 px-3">${statusBadge}</td>
-          <td class="py-3 px-3">${modeHtml}</td>
-          <td class="py-3 px-3 text-xs text-slate-600 max-w-xs truncate">${this.escapeHtml(conv.lastMessagePreview)}</td>
-          <td class="py-3 px-3 text-right text-xs text-slate-400">${this.escapeHtml(conv.lastMessageTime)}</td>
-        </tr>
-      `;
-    }).join('');
-
-    tbody.querySelectorAll('[data-open-conv-id]').forEach(row => {
-      row.addEventListener('click', () => {
-        const id = row.getAttribute('data-open-conv-id');
-        if (id) {
-          this.activeConversationId = id;
-          this.showDashboard('inbox');
-        }
-      });
-    });
+  formatActivityTime(timestamp: string): string {
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
   }
 
   renderInbox(): void {
@@ -877,7 +1076,7 @@ export class FlowPilotApp {
         const isSelected = c.id === this.activeConversationId;
         const statusBadge = this.getStatusBadgeHtml(c.status);
         const activeClasses = isSelected
-          ? 'bg-sky-50/70 border-l-4 border-slate-900'
+          ? 'bg-sky-50/70 ring-1 ring-inset ring-sky-200'
           : 'hover:bg-slate-50';
 
         const initial = c.contactName.split(' ').map(n => n[0]).join('').substring(0, 2);
@@ -925,7 +1124,31 @@ export class FlowPilotApp {
     }
 
     const activeConv = this.data.conversations.find(c => c.id === this.activeConversationId) || this.data.conversations[0];
-    if (!activeConv) return;
+    if (!activeConv) {
+      const header = document.getElementById('inbox-chat-header');
+      if (header) header.classList.add('hidden');
+      const messagesContainer = document.getElementById('inbox-messages-container');
+      if (messagesContainer) {
+        messagesContainer.innerHTML = `
+          <div class="h-full flex flex-col items-center justify-center p-8 text-center text-slate-400">
+            <svg class="w-12 h-12 text-slate-300 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+            </svg>
+            <p class="text-sm font-medium text-slate-600 mb-1">No conversations recorded</p>
+            <p class="text-xs text-slate-400 max-w-xs">New inbound WhatsApp enquiries will appear here automatically.</p>
+          </div>
+        `;
+      }
+      const replyBox = document.getElementById('inbox-reply-form')?.parentElement;
+      if (replyBox) replyBox.classList.add('hidden');
+      return;
+    }
+
+    const header = document.getElementById('inbox-chat-header');
+    if (header) header.classList.remove('hidden');
+    const replyBox = document.getElementById('inbox-reply-form')?.parentElement;
+    if (replyBox) replyBox.classList.remove('hidden');
+
     this.activeConversationId = activeConv.id;
 
     const nameEl = document.getElementById('inbox-active-name');
@@ -1027,7 +1250,7 @@ export class FlowPilotApp {
                   <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
                   <circle cx="9" cy="7" r="4"></circle>
                 </svg>
-                Staff Reply (Marcus)
+                Staff Reply
               </div>
               <p class="leading-relaxed">${this.escapeHtml(m.text)}</p>
             </div>
@@ -1045,84 +1268,22 @@ export class FlowPilotApp {
   }
 
   renderKnowledgeBase(): void {
-    let items = [...(this.data.knowledgeBase || [])];
+    return kbPage.renderKnowledgeBase.call(this);
+  }
 
-    if (this.kbFilter !== 'all') {
-      items = items.filter(it => it.category === this.kbFilter);
-    }
-
-    if (this.kbSearchQuery.trim()) {
-      const q = this.kbSearchQuery.toLowerCase();
-      items = items.filter(it =>
-        it.title.toLowerCase().includes(q) ||
-        it.content.toLowerCase().includes(q)
-      );
-    }
-
-    const container = document.getElementById('kb-items-container');
-    const emptyState = document.getElementById('kb-empty-state');
-    if (!container) return;
-
-    if (!items.length) {
-      container.innerHTML = '';
-      if (emptyState) emptyState.classList.remove('hidden');
-      return;
-    }
-
-    if (emptyState) emptyState.classList.add('hidden');
-
-    container.innerHTML = items.map(item => {
-      let badgeClass = 'bg-slate-100 text-slate-700';
-      if (item.category === 'faq') badgeClass = 'bg-sky-50 text-sky-800 border border-sky-200';
-      if (item.category === 'services') badgeClass = 'bg-emerald-50 text-emerald-800 border border-emerald-200';
-      if (item.category === 'pricing_and_fees') badgeClass = 'bg-amber-50 text-amber-800 border border-amber-200';
-
-      return `
-        <div class="bg-white border border-slate-200 rounded-xl p-5 hover:border-slate-300 transition-colors shadow-xs">
-          <div class="flex items-start justify-between gap-3 mb-2">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <span class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${badgeClass}">
-                  ${this.escapeHtml(item.categoryLabel || item.category)}
-                </span>
-                <h4 class="font-bold text-slate-900 text-sm">${this.escapeHtml(item.title)}</h4>
-              </div>
-            </div>
-            <div class="flex items-center gap-1">
-              <button
-                type="button"
-                data-kb-edit="${item.id}"
-                class="text-xs text-slate-600 hover:text-slate-900 px-2.5 py-1 rounded hover:bg-slate-100 transition-colors font-medium"
-              >
-                Edit
-              </button>
-              <button
-                type="button"
-                data-kb-delete="${item.id}"
-                class="text-xs text-red-600 hover:text-red-700 px-2 py-1 rounded hover:bg-red-50 transition-colors font-medium"
-              >
-                Delete
-              </button>
-            </div>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">${this.escapeHtml(item.content)}</p>
-        </div>
-      `;
-    }).join('');
-
-    container.querySelectorAll('[data-kb-edit]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-kb-edit');
-        if (id) this.openKbModal(id);
-      });
+  setKbFilter(cat: string): void {
+    this.kbFilter = cat as 'all' | KbCategory;
+    this.findAllInLayout('.kb-filter-btn').forEach(b => {
+      const filterKey = b.getAttribute('data-kb-filter');
+      if (filterKey === cat) {
+        b.classList.add('active', 'bg-slate-900', 'text-white');
+        b.classList.remove('text-slate-600', 'hover:bg-slate-100');
+      } else {
+        b.classList.remove('active', 'bg-slate-900', 'text-white');
+        b.classList.add('text-slate-600', 'hover:bg-slate-100');
+      }
     });
-
-    container.querySelectorAll('[data-kb-delete]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-kb-delete');
-        if (id) this.confirmDeleteKbItem(id);
-      });
-    });
+    this.renderKnowledgeBase();
   }
 
   renderAutomation(): void {
@@ -1144,7 +1305,9 @@ export class FlowPilotApp {
     const user = this.data.user || DEFAULT_DATA.user;
 
     const name = document.getElementById('biz-name-input') as HTMLInputElement;
+    const desc = document.getElementById('biz-description-input') as HTMLInputElement;
     const ind = document.getElementById('biz-industry-input') as HTMLInputElement;
+    const addr = document.getElementById('biz-address-input') as HTMLInputElement;
     const email = document.getElementById('biz-email-input') as HTMLInputElement;
     const phone = document.getElementById('biz-phone-input') as HTMLInputElement;
     const hours = document.getElementById('biz-hours-input') as HTMLInputElement;
@@ -1152,78 +1315,30 @@ export class FlowPilotApp {
     const userEmail = document.getElementById('settings-user-email');
 
     if (name) name.value = biz.name || '';
+    if (desc) desc.value = biz.description || '';
     if (ind) ind.value = biz.industry || '';
+    if (addr) addr.value = biz.address || '';
     if (email) email.value = biz.supportEmail || '';
     if (phone) phone.value = biz.supportPhone || '';
     if (hours) hours.value = biz.businessHours || '';
     if (tz) tz.value = biz.timezone || '';
-    if (userEmail) userEmail.textContent = user.email || 'owner@apexacademy.com';
+    if (userEmail) userEmail.textContent = user.email || '(Not configured)';
 
     const tbody = document.getElementById('team-members-tbody');
     if (tbody && this.data.team) {
-      tbody.innerHTML = this.data.team.map(m => `
-        <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-semibold text-slate-800">${this.escapeHtml(m.name)}</td>
-          <td class="py-2 px-3 text-slate-500">${this.escapeHtml(m.email)}</td>
-          <td class="py-2 px-3 text-slate-600 font-medium">${this.escapeHtml(m.role)}</td>
-          <td class="py-2 px-3"><span class="badge badge-converted">${this.escapeHtml(m.status)}</span></td>
-        </tr>
-      `).join('');
-    }
-
-    // Render email verification statuses
-    const userVerifiedBadge = document.getElementById('settings-user-verified-badge');
-    const userEmailDisplay = document.getElementById('settings-user-email-display');
-    const userVerifiedTime = document.getElementById('settings-user-verified-time');
-    const verifyUserBtn = document.getElementById('verify-account-email-btn');
-
-    const bizVerifiedBadge = document.getElementById('settings-biz-verified-badge');
-    const bizEmailDisplay = document.getElementById('settings-biz-email-display');
-    const verifyBizBtn = document.getElementById('verify-biz-email-btn');
-
-    if (userEmailDisplay) userEmailDisplay.textContent = user.email || 'owner@apexacademy.com';
-    if (bizEmailDisplay) bizEmailDisplay.textContent = biz.supportEmail || 'hello@apexacademy.com';
-
-    if (userVerifiedBadge) {
-      if (user.isEmailVerified) {
-        userVerifiedBadge.className = 'badge badge-converted text-[11px]';
-        userVerifiedBadge.textContent = 'Verified';
+      if (!this.data.team.length) {
+        tbody.innerHTML = '<tr><td colspan="4" class="py-4 text-center text-xs text-slate-400">No team members added yet.</td></tr>';
       } else {
-        userVerifiedBadge.className = 'badge badge-needs-attention text-[11px]';
-        userVerifiedBadge.textContent = 'Unverified';
+        tbody.innerHTML = this.data.team.map(m => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-semibold text-slate-800">${this.escapeHtml(m.name)}</td>
+            <td class="py-2 px-3 text-slate-500">${this.escapeHtml(m.email)}</td>
+            <td class="py-2 px-3 text-slate-600 font-medium">${this.escapeHtml(m.role)}</td>
+            <td class="py-2 px-3"><span class="badge badge-converted">${this.escapeHtml(m.status)}</span></td>
+          </tr>
+        `).join('');
       }
     }
-
-    if (userVerifiedTime) {
-      if (user.isEmailVerified) {
-        const dateStr = user.emailVerifiedAt ? new Date(user.emailVerifiedAt).toLocaleString() : 'Recently';
-        userVerifiedTime.textContent = `Verified on ${dateStr}`;
-        userVerifiedTime.className = 'text-[11px] text-emerald-600 font-medium';
-      } else {
-        userVerifiedTime.textContent = 'Not verified yet. Verification recommended.';
-        userVerifiedTime.className = 'text-[11px] text-slate-400';
-      }
-    }
-
-    if (verifyUserBtn) {
-      verifyUserBtn.textContent = user.isEmailVerified ? 'Re-verify Account Email' : 'Verify Account Email';
-    }
-
-    if (bizVerifiedBadge) {
-      if (biz.supportEmailVerified) {
-        bizVerifiedBadge.className = 'badge badge-converted text-[11px]';
-        bizVerifiedBadge.textContent = 'Verified';
-      } else {
-        bizVerifiedBadge.className = 'badge badge-needs-attention text-[11px]';
-        bizVerifiedBadge.textContent = 'Unverified';
-      }
-    }
-
-    if (verifyBizBtn) {
-      verifyBizBtn.textContent = biz.supportEmailVerified ? 'Re-verify Business Email' : 'Verify Business Email';
-    }
-
-    this.fetchVerificationHistory();
   }
 
   setupEventListeners(): void {
@@ -1237,14 +1352,84 @@ export class FlowPilotApp {
       this.navigateTo('/');
     });
 
+    this.findInLayout('dash-quick-promote-btn')?.addEventListener('click', () => {
+      this.switchDashboardTab('message-creator');
+      this.switchMarketingSubTab('promote');
+    });
+
+    this.findInLayout('ov-goto-promote-btn')?.addEventListener('click', () => {
+      this.switchDashboardTab('message-creator');
+      this.switchMarketingSubTab('promote');
+    });
+
+    this.findInLayout('ov-goto-marketing-btn')?.addEventListener('click', () => {
+      this.switchDashboardTab('campaigns');
+      this.switchMarketingSubTab('overview');
+    });
+
+    this.initMarketing();
+
     this.findInLayout('overview-goto-inbox-btn')?.addEventListener('click', () => {
       this.showDashboard('inbox');
     });
 
+    this.findAllInLayout('[data-overview-action]').forEach(button => {
+      button.addEventListener('click', () => {
+        const action = button.getAttribute('data-overview-action');
+        if (action === 'customer') {
+          this.switchDashboardTab('customers');
+          this.switchMarketingSubTab('customers');
+          this.openAddCustomerModal();
+        } else if (action === 'creator') {
+          this.switchDashboardTab('message-creator');
+          this.switchMarketingSubTab('creator');
+        } else if (action === 'campaign') {
+          this.switchDashboardTab('campaigns');
+          this.switchMarketingSubTab('broadcast');
+          this.openCreateCampaignModal();
+        } else if (action === 'ai') {
+          this.switchDashboardTab('ai-assistant');
+          this.switchMarketingSubTab('ai');
+        }
+      });
+    });
+
     const mobileNavBtn = this.findInLayout('mobile-nav-toggle-btn');
     const mobileNavMenu = this.findInLayout('mobile-nav-menu');
+    const closeMobileNav = () => {
+      mobileNavMenu?.classList.add('hidden');
+      mobileNavBtn?.setAttribute('aria-expanded', 'false');
+    };
     mobileNavBtn?.addEventListener('click', () => {
-      mobileNavMenu?.classList.toggle('hidden');
+      const isHidden = mobileNavMenu?.classList.toggle('hidden');
+      mobileNavBtn.setAttribute('aria-expanded', String(!isHidden));
+    });
+    mobileNavMenu?.querySelectorAll('a, #mobile-nav-signin-btn, #mobile-nav-dashboard-btn').forEach(link => {
+      link.addEventListener('click', closeMobileNav);
+    });
+    mobileNavMenu?.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') {
+        closeMobileNav();
+        mobileNavBtn?.focus();
+      }
+    });
+
+    this.findInLayout('nav-logo-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.navigateTo('/');
+    });
+
+    this.findInLayout('nav-privacy-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.navigateTo('/legal#privacy-policy');
+    });
+
+    this.findAllInLayout('.nav-policy-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = (link as HTMLAnchorElement).getAttribute('href') || '/privacy-policy';
+        this.navigateTo(href);
+      });
     });
 
     const handleOpenSignIn = () => {
@@ -1266,14 +1451,55 @@ export class FlowPilotApp {
     const handleOpenConnect = () => {
       this.openWhatsAppConnectModal();
     };
-    this.findInLayout('nav-connect-btn')?.addEventListener('click', handleOpenConnect);
-    this.findInLayout('mobile-nav-connect-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('hero-connect-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('dash-wa-action-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('settings-connect-wa-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('cta-get-started-btn')?.addEventListener('click', handleOpenConnect);
 
+    // Global delegated click listeners for rock-solid onboarding & connect buttons
+    document.addEventListener('click', (e) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+
+      const metaBtn = target.closest('#onboarding-opt-meta-btn, [data-action="open-onboarding-meta"], .btn-open-meta');
+      if (metaBtn) {
+        e.preventDefault();
+        this.openOnboardingMetaModal();
+        return;
+      }
+
+      const linkBtn = target.closest('#onboarding-opt-link-btn, [data-action="open-onboarding-link"], .btn-open-link');
+      if (linkBtn) {
+        e.preventDefault();
+        this.openOnboardingLinkModal();
+        return;
+      }
+
+      const skipBtn = target.closest('#onboarding-skip-btn');
+      if (skipBtn) {
+        e.preventDefault();
+        this.handleOnboardingSkip();
+        return;
+      }
+
+      const logoBtn = target.closest('#onboarding-logo-link');
+      if (logoBtn) {
+        e.preventDefault();
+        this.navigateTo('/');
+        return;
+      }
+
+      const linkedDevBtn = target.closest('#modal-connect-linked-btn, #settings-link-device-btn, #btn-link-wa-qr, [data-action="open-linked-device"]');
+      if (linkedDevBtn) {
+        e.preventDefault();
+        this.closeAllModals();
+        this.openOnboardingLinkModal();
+        return;
+      }
+    });
+
     const handleSignOut = () => {
+      fetch('/api/auth/signout', { method: 'POST' }).catch(() => {});
       this.isAuthenticated = false;
       try {
         localStorage.removeItem('flowpilot_auth');
@@ -1282,7 +1508,6 @@ export class FlowPilotApp {
       this.data.user = { id: 'guest', email: 'guest@example.com', fullName: 'Guest User', role: 'viewer', isEmailVerified: false };
       this.saveDataLocally();
       this.returnUrl = null;
-      fetch('/api/auth/signout', { method: 'POST' }).catch(() => {});
       this.showToast('You have signed out.', 'info');
       this.navigateTo('/');
     };
@@ -1364,12 +1589,8 @@ export class FlowPilotApp {
 
     this.findAllInLayout('.kb-filter-btn').forEach(btn => {
       btn.addEventListener('click', () => {
-        this.findAllInLayout('.kb-filter-btn').forEach(b => {
-          b.className = 'kb-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100';
-        });
-        btn.className = 'kb-filter-btn active px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white';
-        this.kbFilter = btn.getAttribute('data-kb-filter') as 'all' | KbCategory;
-        this.renderKnowledgeBase();
+        const cat = btn.getAttribute('data-kb-filter') || 'all';
+        this.setKbFilter(cat);
       });
     });
 
@@ -1379,10 +1600,20 @@ export class FlowPilotApp {
     });
 
     this.findInLayout('kb-add-entry-btn')?.addEventListener('click', () => {
-      this.openKbModal();
+      this.openKbModal(null, this.kbFilter !== 'all' ? this.kbFilter : null, 'single');
     });
     this.findInLayout('kb-empty-add-btn')?.addEventListener('click', () => {
-      this.openKbModal();
+      this.openKbModal(null, this.kbFilter !== 'all' ? this.kbFilter : null, 'single');
+    });
+    this.findInLayout('kb-import-doc-btn')?.addEventListener('click', () => {
+      this.openKbModal(null, this.kbFilter !== 'all' ? this.kbFilter : 'faqs', 'import');
+    });
+
+    this.findInLayout('kb-mode-single-btn')?.addEventListener('click', () => {
+      this.setKbModalMode('single');
+    });
+    this.findInLayout('kb-mode-import-btn')?.addEventListener('click', () => {
+      this.setKbModalMode('import');
     });
 
     this.findInLayout('kb-item-form')?.addEventListener('submit', (e) => {
@@ -1449,46 +1680,6 @@ export class FlowPilotApp {
       this.toggleAuthMode();
     });
 
-    // Email verification listeners
-    this.findInLayout('dash-top-email-verified-pill')?.addEventListener('click', () => {
-      this.openEmailVerificationModal(this.data.user?.email || 'owner@apexacademy.com', 'account_verification');
-    });
-
-    this.findInLayout('verify-account-email-btn')?.addEventListener('click', () => {
-      this.openEmailVerificationModal(this.data.user?.email || 'owner@apexacademy.com', 'account_verification');
-    });
-
-    this.findInLayout('verify-biz-email-btn')?.addEventListener('click', () => {
-      this.openEmailVerificationModal(this.data.business?.supportEmail || 'hello@apexacademy.com', 'business_email');
-    });
-
-    this.findInLayout('refresh-verifications-btn')?.addEventListener('click', () => {
-      this.fetchVerificationHistory();
-      this.showToast('Verification history refreshed.', 'info');
-    });
-
-    this.findInLayout('test-verify-send-btn')?.addEventListener('click', () => {
-      this.handleTestVerifySend();
-    });
-
-    this.findInLayout('test-verify-check-btn')?.addEventListener('click', () => {
-      this.handleTestVerifyCheck();
-    });
-
-    this.findInLayout('auth-verify-submit-btn')?.addEventListener('click', () => {
-      this.handleVerifySubmit();
-    });
-
-    this.findInLayout('auth-resend-btn')?.addEventListener('click', () => {
-      this.handleResendCode();
-    });
-
-    this.findInLayout('auth-verify-back-btn')?.addEventListener('click', () => {
-      this.backToCredentialsStep();
-    });
-
-    this.setupOtpInputs();
-
     this.findAllInLayout('[data-close-modal]').forEach(btn => {
       btn.addEventListener('click', () => {
         this.closeAllModals();
@@ -1514,17 +1705,72 @@ export class FlowPilotApp {
       this.closeModal('confirm-modal');
     });
 
-    this.findInLayout('footer-privacy-btn')?.addEventListener('click', (e) => {
+    this.findInLayout('footer-legal-btn')?.addEventListener('click', (e) => {
       e.preventDefault();
-      this.showToast('Privacy Policy: Customer data is processed securely via official Meta APIs without unauthorized storage.');
+      this.navigateTo('/legal');
     });
-    this.findInLayout('footer-terms-btn')?.addEventListener('click', (e) => {
-      e.preventDefault();
-      this.showToast('Terms of Service: FlowPilot AI complies with WhatsApp Business Messaging Policies.');
+
+    // Mobile nav policy links
+    this.findAllInLayout('.mobile-nav-policy-link').forEach(link => {
+      link.addEventListener('click', (e) => {
+        e.preventDefault();
+        const href = (link as HTMLAnchorElement).getAttribute('href');
+        if (href) {
+          const mobileNavMenu = this.findInLayout('mobile-nav-menu');
+          mobileNavMenu?.classList.add('hidden');
+          this.navigateTo(href);
+        }
+      });
     });
-    this.findInLayout('footer-contact-btn')?.addEventListener('click', (e) => {
+
+    // Policy layout navigation and tabs
+    const handleHomeNav = (e: Event) => {
       e.preventDefault();
-      this.showToast('Contact: Reach support at hello@apexacademy.com or +1 (555) 234-5678.');
+      this.navigateTo('/');
+    };
+    this.findInLayout('policy-header-logo-link')?.addEventListener('click', handleHomeNav);
+    this.findInLayout('policy-bc-home')?.addEventListener('click', handleHomeNav);
+    this.findInLayout('policy-nav-home-link')?.addEventListener('click', handleHomeNav);
+
+    this.findInLayout('policy-header-signin-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.openAuthModal('signin');
+    });
+    this.findInLayout('policy-header-dash-btn')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.navigateTo('/dashboard');
+    });
+
+    // Auth modal legal links
+    this.findInLayout('auth-terms-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.closeModal('auth-modal');
+      this.navigateTo('/legal#terms-of-service');
+    });
+    this.findInLayout('auth-privacy-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.closeModal('auth-modal');
+      this.navigateTo('/legal#privacy-policy');
+    });
+    this.findInLayout('auth-deletion-link')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      this.closeModal('auth-modal');
+      this.navigateTo('/legal#data-deletion');
+    });
+
+    // Dashboard danger zone: delete account data
+    this.findInLayout('settings-wipe-data-btn')?.addEventListener('click', () => {
+      this.handleAccountDataWipe();
+    });
+
+    // SPA Data deletion tools
+    this.findInLayout('spa-check-deletion-status-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.checkSpaDeletionStatus();
+    });
+    this.findInLayout('spa-public-deletion-request-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      this.handleSpaDeletionRequest();
     });
 
     this.findInLayout('refresh-diagnostics-btn')?.addEventListener('click', () => {
@@ -1794,9 +2040,14 @@ export class FlowPilotApp {
   }
 
   generateGroundedAnswer(userQuery: string): { replyText: string; matchedKbTitle: string | null } {
+    const isHi = /[ऀ-ॿ]/.test(userQuery) || /\b(namaste|pranam|kya|hai|kitna|samay|pata|kaise|batao|dhanyavad)\b/i.test(userQuery);
+    const businessName = (this.data.business?.name && this.data.business.name.trim()) ? this.data.business.name.trim() : '';
+
     if (!userQuery) {
       return {
-        replyText: `Hello! Thanks for messaging ${this.data.business?.name || 'us'}. How can we help you today?`,
+        replyText: isHi
+          ? `नमस्ते! हमसे संपर्क करने के लिए धन्यवाद। हम आपकी क्या सहायता कर सकते हैं?`
+          : `Hello! Thanks for contacting ${businessName || 'us'}. How can we help you today?`,
         matchedKbTitle: null
       };
     }
@@ -1808,7 +2059,7 @@ export class FlowPilotApp {
     let highestScore = 0;
 
     for (const item of kbList) {
-      const textToMatch = `${item.title} ${item.content} ${item.category}`.toLowerCase();
+      const textToMatch = `${item.title} ${item.content} ${item.category} ${item.categoryLabel || ''}`.toLowerCase();
       let score = 0;
       for (const token of queryTokens) {
         if (textToMatch.includes(token)) {
@@ -1821,27 +2072,42 @@ export class FlowPilotApp {
       }
     }
 
-    const businessName = this.data.business?.name || 'Apex Academy';
-
+    // 1. If an approved Knowledge Base entry matched
     if (bestMatch && highestScore >= 1) {
-      let reply = `Hello! Thanks for reaching out to ${businessName}. `;
-      if (bestMatch.category === 'pricing_and_fees' || bestMatch.title.toLowerCase().includes('fee')) {
-        reply += `Regarding our pricing and schedule: ${bestMatch.content} Would you like me to book a slot for you this Saturday?`;
-      } else if (bestMatch.category === 'faq') {
-        reply += `${bestMatch.content} Would you like more details or assistance booking this?`;
-      } else {
-        reply += `${bestMatch.content} Let us know if you have any questions!`;
-      }
+      const greeting = businessName
+        ? (isHi ? `नमस्ते! ${businessName} से संपर्क करने के लिए धन्यवाद। ` : `Hello! Thanks for reaching out to ${businessName}. `)
+        : (isHi ? `नमस्ते! संपर्क करने के लिए धन्यवाद। ` : `Hello! Thanks for reaching out. `);
 
       return {
-        replyText: reply,
+        replyText: `${greeting}${bestMatch.content}`,
         matchedKbTitle: bestMatch.title
       };
     }
 
+    // 2. If knowledge base is completely empty
+    if (!kbList || kbList.length === 0) {
+      const greeting = businessName
+        ? (isHi ? `नमस्ते! ${businessName} से संपर्क करने के लिए धन्यवाद। ` : `Hello! Thank you for reaching out to ${businessName}. `)
+        : (isHi ? `नमस्ते! संपर्क करने के लिए धन्यवाद। ` : `Hello! Thank you for reaching out. `);
+
+      return {
+        replyText: isHi
+          ? `${greeting}हमारी व्यावसायिक जानकारी वर्तमान में अपडेट की जा रही है। कृपया कुछ समय बाद पुनः प्रयास करें या बताएं कि हम आपकी किस प्रकार सहायता कर सकते हैं।`
+          : `${greeting}Our business information is currently being updated. Please check back shortly or let us know how we can assist you.`,
+        matchedKbTitle: null
+      };
+    }
+
+    // 3. Knowledge base exists but no specific match
+    const greeting = businessName
+      ? (isHi ? `नमस्ते! ${businessName} से संपर्क करने के लिए धन्यवाद। ` : `Hello! Thanks for reaching out to ${businessName}. `)
+      : (isHi ? `नमस्ते! संपर्क करने के लिए धन्यवाद। ` : `Hello! Thanks for reaching out. `);
+
     return {
-      replyText: `Hello! Thanks for contacting ${businessName}. We received your enquiry and our staff will be happy to assist. We are open ${this.data.business?.businessHours || 'regular hours'}. Would you like us to schedule a call?`,
-      matchedKbTitle: "General Business Profile"
+      replyText: isHi
+        ? `${greeting}यह विशिष्ट जानकारी अभी हमारे ज्ञान आधार में उपलब्ध नहीं है। हमारी टीम जल्द ही आपसे संपर्क करेगी।`
+        : `${greeting}That specific information has not yet been provided in our knowledge base. Our team will get back to you shortly.`,
+      matchedKbTitle: null
     };
   }
 
@@ -1850,7 +2116,7 @@ export class FlowPilotApp {
     if (!conv) return;
 
     conv.isHumanAssigned = !conv.isHumanAssigned;
-    conv.assignedTo = conv.isHumanAssigned ? 'Admissions Desk (Marcus)' : 'AI Assistant';
+    conv.assignedTo = conv.isHumanAssigned ? 'Support Staff' : 'AI Assistant';
 
     this.saveDataLocally();
     this.renderInbox();
@@ -1901,96 +2167,38 @@ export class FlowPilotApp {
     if (badgeEl) badgeEl.textContent = `Grounded in: ${localAnswer.matchedKbTitle || 'Business Profile'}`;
   }
 
-  openKbModal(id: string | null = null): void {
-    const modal = document.getElementById('kb-item-modal');
-    const titleEl = document.getElementById('kb-modal-title');
-    const idInput = document.getElementById('kb-item-id') as HTMLInputElement;
-    const catSelect = document.getElementById('kb-category-select') as HTMLSelectElement;
-    const titleInput = document.getElementById('kb-title-input') as HTMLInputElement;
-    const contentInput = document.getElementById('kb-content-input') as HTMLTextAreaElement;
-
-    if (!modal) return;
-
-    if (id) {
-      const item = (this.data.knowledgeBase || []).find(it => it.id === id);
-      if (item) {
-        if (titleEl) titleEl.textContent = 'Edit Business Information';
-        if (idInput) idInput.value = item.id;
-        if (catSelect) catSelect.value = item.category;
-        if (titleInput) titleInput.value = item.title;
-        if (contentInput) contentInput.value = item.content;
-      }
-    } else {
-      if (titleEl) titleEl.textContent = 'Add Business Information';
-      if (idInput) idInput.value = '';
-      if (catSelect) catSelect.value = 'faq';
-      if (titleInput) titleInput.value = '';
-      if (contentInput) contentInput.value = '';
-    }
-
-    modal.classList.remove('hidden');
+  openKbModal(id: string | null = null, defaultCategory: string | null = null, mode: 'single' | 'import' = 'single'): void {
+    return kbPage.openKbModal.call(this, id, defaultCategory, mode);
   }
 
-  saveKbItemFromForm(): void {
-    const idInput = document.getElementById('kb-item-id') as HTMLInputElement;
-    const catSelect = document.getElementById('kb-category-select') as HTMLSelectElement;
-    const titleInput = document.getElementById('kb-title-input') as HTMLInputElement;
-    const contentInput = document.getElementById('kb-content-input') as HTMLTextAreaElement;
+  setKbModalMode(mode: 'single' | 'import'): void {
+    const modeInput = (this.findInLayout('kb-item-mode') || document.getElementById('kb-item-mode')) as HTMLInputElement;
+    if (modeInput) modeInput.value = mode;
 
-    const id = idInput ? idInput.value : '';
-    const category = (catSelect ? catSelect.value : 'faq') as KbCategory;
-    const title = titleInput ? titleInput.value.trim() : '';
-    const content = contentInput ? contentInput.value.trim() : '';
+    const singleBtn = this.findInLayout('kb-mode-single-btn') || document.getElementById('kb-mode-single-btn');
+    const importBtn = this.findInLayout('kb-mode-import-btn') || document.getElementById('kb-mode-import-btn');
+    const singleFields = this.findInLayout('kb-single-entry-fields') || document.getElementById('kb-single-entry-fields');
+    const importFields = this.findInLayout('kb-import-doc-fields') || document.getElementById('kb-import-doc-fields');
 
-    if (!title || !content) {
-      this.showToast('Please provide both title and content.', 'error');
-      return;
-    }
-
-    const categoryMap: Record<KbCategory, string> = {
-      faq: 'FAQ',
-      services: 'Product / Service',
-      pricing_and_fees: 'Pricing & Hours'
-    };
-
-    if (id) {
-      const item = this.data.knowledgeBase.find(it => it.id === id);
-      if (item) {
-        item.title = title;
-        item.content = content;
-        item.category = category;
-        item.categoryLabel = categoryMap[category] || 'FAQ';
-        item.updatedAt = new Date().toISOString();
-        this.showToast('Knowledge entry updated.');
-
-        fetch(`/api/kb/${id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title, content, category })
-        }).catch(() => {});
-      }
+    if (mode === 'import') {
+      singleBtn?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs', 'font-semibold');
+      singleBtn?.classList.add('text-slate-600', 'font-medium');
+      importBtn?.classList.add('bg-white', 'text-slate-900', 'shadow-xs', 'font-semibold');
+      importBtn?.classList.remove('text-slate-600', 'font-medium');
+      singleFields?.classList.add('hidden');
+      importFields?.classList.remove('hidden');
     } else {
-      const newItem: KnowledgeItem = {
-        id: 'kb-' + Date.now(),
-        category,
-        categoryLabel: categoryMap[category] || 'FAQ',
-        title,
-        content,
-        updatedAt: new Date().toISOString()
-      };
-      this.data.knowledgeBase.unshift(newItem);
-      this.showToast('New knowledge entry added.');
-
-      fetch('/api/kb', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newItem)
-      }).catch(() => {});
+      importBtn?.classList.remove('bg-white', 'text-slate-900', 'shadow-xs', 'font-semibold');
+      importBtn?.classList.add('text-slate-600', 'font-medium');
+      singleBtn?.classList.add('bg-white', 'text-slate-900', 'shadow-xs', 'font-semibold');
+      singleBtn?.classList.remove('text-slate-600', 'font-medium');
+      importFields?.classList.add('hidden');
+      singleFields?.classList.remove('hidden');
     }
+  }
 
-    this.saveDataLocally();
-    this.closeModal('kb-item-modal');
-    this.renderKnowledgeBase();
+  async saveKbItemFromForm(): Promise<void> {
+    return kbPage.saveKbItemFromForm.call(this);
   }
 
   confirmDeleteKbItem(id: string): void {
@@ -1999,92 +2207,123 @@ export class FlowPilotApp {
 
     this.showConfirmation(
       'Delete Knowledge Entry',
-      `Are you sure you want to delete "${item.title}"? AI will no longer use this entry to answer customer questions.`,
-      () => {
-        this.data.knowledgeBase = this.data.knowledgeBase.filter(it => it.id !== id);
-        this.saveDataLocally();
-        this.renderKnowledgeBase();
-        this.showToast('Entry deleted successfully.');
-
-        fetch(`/api/kb/${id}`, { method: 'DELETE' }).catch(() => {});
+      `Are you sure you want to delete "${item.title}"? This will permanently remove it from the database.`,
+      async () => {
+        try {
+          const res = await fetch(`/api/kb/${id}`, { method: 'DELETE' });
+          const data = await res.json();
+          if (res.ok && data.success) {
+            this.data.knowledgeBase = this.data.knowledgeBase.filter(it => it.id !== id);
+            this.saveDataLocally();
+            this.renderKnowledgeBase();
+            this.showToast('Knowledge entry deleted from database.', 'info');
+          } else {
+            this.showToast(`Delete failed: ${data.message || 'Database error'}`, 'error');
+          }
+        } catch (err: any) {
+          this.showToast(`Network error: ${err.message}`, 'error');
+        }
       }
     );
   }
 
-  saveAutomationSettings(): void {
+  async saveAutomationSettings(): Promise<void> {
     const toggle = document.getElementById('auto-reply-toggle') as HTMLInputElement;
     const welcome = document.getElementById('welcome-message-input') as HTMLTextAreaElement;
     const delay = document.getElementById('followup-delay-select') as HTMLSelectElement;
     const followup = document.getElementById('followup-message-input') as HTMLInputElement;
 
-    if (!this.data.automation) {
-      this.data.automation = {
-        autoReplyEnabled: true,
-        welcomeMessage: '',
-        followupDelayHours: 4,
-        followupMessage: '',
-        confidenceThreshold: 0.75
-      };
+    const payload = {
+      autoReplyEnabled: toggle ? toggle.checked : true,
+      welcomeMessage: welcome ? welcome.value.trim() : '',
+      followupDelayHours: delay ? Number(delay.value) : 4,
+      followupMessage: followup ? followup.value.trim() : '',
+      confidenceThreshold: 0.75
+    };
+
+    try {
+      const res = await fetch('/api/automation', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        this.data.automation = payload;
+        this.saveDataLocally();
+        this.renderOverview();
+        this.showToast('Automation settings permanently saved to database!', 'success');
+      } else {
+        this.showToast(`Failed to save automation: ${data.message || 'Database error'}`, 'error');
+      }
+    } catch (err: any) {
+      this.showToast(`Network error saving automation: ${err.message}`, 'error');
     }
-    this.data.automation.autoReplyEnabled = toggle ? toggle.checked : true;
-    this.data.automation.welcomeMessage = welcome ? welcome.value.trim() : '';
-    this.data.automation.followupDelayHours = delay ? Number(delay.value) : 4;
-    this.data.automation.followupMessage = followup ? followup.value.trim() : '';
-
-    this.saveDataLocally();
-    this.renderOverview();
-    this.showToast('Automation settings saved successfully.');
-
-    fetch('/api/automation', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.data.automation)
-    }).catch(() => {});
   }
 
-  saveBusinessProfile(): void {
-    const name = (document.getElementById('biz-name-input') as HTMLInputElement)?.value.trim();
-    const industry = (document.getElementById('biz-industry-input') as HTMLInputElement)?.value.trim();
-    const email = (document.getElementById('biz-email-input') as HTMLInputElement)?.value.trim();
-    const phone = (document.getElementById('biz-phone-input') as HTMLInputElement)?.value.trim();
-    const hours = (document.getElementById('biz-hours-input') as HTMLInputElement)?.value.trim();
-    const tz = (document.getElementById('biz-timezone-input') as HTMLInputElement)?.value.trim();
+  async saveBusinessProfile(): Promise<void> {
+    const submitBtn = document.getElementById('save-biz-profile-btn') as HTMLButtonElement | null;
+    const origText = submitBtn ? submitBtn.textContent : 'Save Business Profile';
 
-    if (!name || !email) {
-      this.showToast('Business name and support email are required.', 'error');
+    const name = (document.getElementById('biz-name-input') as HTMLInputElement)?.value.trim() || '';
+    const desc = (document.getElementById('biz-description-input') as HTMLInputElement)?.value.trim() || '';
+    const industry = (document.getElementById('biz-industry-input') as HTMLInputElement)?.value.trim() || '';
+    const addr = (document.getElementById('biz-address-input') as HTMLInputElement)?.value.trim() || '';
+    const email = (document.getElementById('biz-email-input') as HTMLInputElement)?.value.trim() || '';
+    const phone = (document.getElementById('biz-phone-input') as HTMLInputElement)?.value.trim() || '';
+    const hours = (document.getElementById('biz-hours-input') as HTMLInputElement)?.value.trim() || '';
+    const tz = (document.getElementById('biz-timezone-input') as HTMLInputElement)?.value.trim() || '';
+
+    if (!name && !email) {
+      this.showToast('Please provide a business name or contact email.', 'error');
       return;
     }
 
-    if (!this.data.business) {
-      this.data.business = {
-        id: 'b-default',
-        name: '',
-        industry: '',
-        supportEmail: '',
-        supportPhone: '',
-        businessHours: '',
-        timezone: '',
-        currency: 'USD'
-      };
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Saving to Database...';
     }
-    this.data.business.name = name;
-    this.data.business.industry = industry;
-    this.data.business.supportEmail = email;
-    this.data.business.supportPhone = phone;
-    this.data.business.businessHours = hours;
-    this.data.business.timezone = tz;
 
-    this.saveDataLocally();
-    this.showToast('Business profile updated successfully.');
+    try {
+      const res = await fetch('/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name, description: desc, industry, address: addr,
+          supportEmail: email, supportPhone: phone,
+          businessHours: hours, timezone: tz
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (!this.data.business) this.data.business = {} as any;
+        this.data.business.name = name;
+        this.data.business.description = desc;
+        this.data.business.industry = industry;
+        this.data.business.address = addr;
+        this.data.business.supportEmail = email;
+        this.data.business.supportPhone = phone;
+        this.data.business.businessHours = hours;
+        this.data.business.timezone = tz;
 
-    fetch('/api/settings', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(this.data.business)
-    }).catch(() => {});
+        this.saveDataLocally();
+        this.renderOverview();
+        this.renderSettings();
+        this.showToast('Business profile permanently saved to database!', 'success');
+      } else {
+        this.showToast(`Failed to save: ${data.message || 'Database error'}`, 'error');
+      }
+    } catch (err: any) {
+      this.showToast(`Network error saving profile: ${err.message}`, 'error');
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
+    }
   }
 
-  handleTeamInvite(): void {
+  async handleTeamInvite(): Promise<void> {
     const nameInput = document.getElementById('invite-name-input') as HTMLInputElement;
     const emailInput = document.getElementById('invite-email-input') as HTMLInputElement;
     const roleSelect = document.getElementById('invite-role-select') as HTMLSelectElement;
@@ -2098,29 +2337,27 @@ export class FlowPilotApp {
       return;
     }
 
-    const newMember: TeamMember = {
-      id: 'tm-' + Date.now(),
-      name,
-      email,
-      role,
-      status: 'Active'
-    };
-
-    if (!this.data.team) this.data.team = [];
-    this.data.team.push(newMember);
-    this.saveDataLocally();
-    this.renderSettings();
-
-    if (nameInput) nameInput.value = '';
-    if (emailInput) emailInput.value = '';
-
-    this.showToast(`Invitation sent to ${email}.`);
-
-    fetch('/api/team', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(newMember)
-    }).catch(() => {});
+    try {
+      const res = await fetch('/api/team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, role })
+      });
+      const data = await res.json();
+      if (res.ok && data.success && data.teamMember) {
+        if (!this.data.team) this.data.team = [];
+        this.data.team.push(data.teamMember);
+        this.saveDataLocally();
+        this.renderSettings();
+        if (nameInput) nameInput.value = '';
+        if (emailInput) emailInput.value = '';
+        this.showToast(`Team invitation for ${name} permanently saved in database!`, 'success');
+      } else {
+        this.showToast(`Failed to add team member: ${data.message || 'Database error'}`, 'error');
+      }
+    } catch (err: any) {
+      this.showToast(`Network error adding team member: ${err.message}`, 'error');
+    }
   }
 
   openWhatsAppConnectModal(): void {
@@ -2128,35 +2365,43 @@ export class FlowPilotApp {
     if (modal) modal.classList.remove('hidden');
   }
 
-  connectMetaWhatsApp(isSandbox = false): void {
-    const phoneNumber = isSandbox ? '+1 (555) 019-2830' : '+1 (555) 234-5678';
-    this.data.whatsapp = {
+  async connectMetaWhatsApp(isSandbox = false): Promise<void> {
+    const phoneNumber = isSandbox ? '+1 (555) 019-2830' : (this.data.whatsapp?.phoneNumber || '+1 555-640-4830');
+    const waData = {
       status: 'connected',
       provider: 'meta_cloud_api',
       phoneNumber,
-      phoneNumberId: isSandbox ? '109845729184' : '109845729184',
-      wabaId: isSandbox ? 'waba_992147102' : 'waba_992147102',
+      phoneNumberId: isSandbox ? '109845729184' : (this.data.whatsapp?.phoneNumberId || '1397511970116821'),
+      wabaId: isSandbox ? 'waba_992147102' : (this.data.whatsapp?.wabaId || '28339641399044322'),
       webhookVerified: true,
       isSandbox,
       lastConnectedAt: new Date().toISOString(),
       graphApiVersion: 'v21.0'
     };
 
-    this.saveDataLocally();
-    this.closeModal('whatsapp-connect-modal');
-    this.updateWhatsAppUI();
-    this.showDashboard('overview');
-
-    const msg = isSandbox
-      ? 'Virtual WhatsApp Sandbox activated (+1 555-019-2830).'
-      : 'Official Meta WhatsApp Business account connected.';
-    this.showToast(msg);
-
-    fetch('/api/whatsapp/connect', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ isSandbox, phoneNumber })
-    }).catch(() => {});
+    try {
+      const res = await fetch('/api/whatsapp/connect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(waData)
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        this.data.whatsapp = data.whatsapp || waData;
+        this.saveDataLocally();
+        this.closeModal('whatsapp-connect-modal');
+        this.updateWhatsAppUI();
+        this.showDashboard('overview');
+        const msg = isSandbox
+          ? 'Virtual WhatsApp Sandbox activated (+1 555-019-2830).'
+          : 'Official Meta WhatsApp Business account connected and saved in database.';
+        this.showToast(msg, 'success');
+      } else {
+        this.showToast(`Failed to connect WhatsApp: ${data.message || 'Database error'}`, 'error');
+      }
+    } catch (err: any) {
+      this.showToast(`Network error connecting WhatsApp: ${err.message}`, 'error');
+    }
   }
 
   confirmDisconnectWhatsApp(): void {
@@ -2193,26 +2438,27 @@ export class FlowPilotApp {
     const toggleBtn = document.getElementById('auth-toggle-btn');
     const errorAlert = document.getElementById('auth-error-alert');
     const credStep = document.getElementById('auth-credentials-step');
-    const verifyStep = document.getElementById('auth-verify-step');
 
     if (!modal) return;
     if (errorAlert) errorAlert.classList.add('hidden');
     if (credStep) credStep.classList.remove('hidden');
-    if (verifyStep) verifyStep.classList.add('hidden');
-    this.clearVerifyTimers();
+
+    const legalNotice = document.getElementById('auth-legal-notice');
 
     if (mode === 'signup') {
       if (title) title.textContent = 'Create FlowPilot AI Account';
       if (nameCont) nameCont.classList.remove('hidden');
-      if (submitBtn) submitBtn.textContent = 'Create Account & Verify';
+      if (submitBtn) submitBtn.textContent = 'Create Account';
       if (toggleLabel) toggleLabel.textContent = 'Already have an account?';
       if (toggleBtn) toggleBtn.textContent = 'Sign In';
+      if (legalNotice) legalNotice.classList.remove('hidden');
     } else {
       if (title) title.textContent = 'Sign In to FlowPilot AI';
       if (nameCont) nameCont.classList.add('hidden');
-      if (submitBtn) submitBtn.textContent = 'Sign In & Verify';
+      if (submitBtn) submitBtn.textContent = 'Sign In';
       if (toggleLabel) toggleLabel.textContent = "Don't have an account?";
       if (toggleBtn) toggleBtn.textContent = 'Sign Up';
+      if (legalNotice) legalNotice.classList.add('hidden');
     }
 
     modal.classList.remove('hidden');
@@ -2224,328 +2470,7 @@ export class FlowPilotApp {
     this.openAuthModal(isSignUp ? 'signin' : 'signup');
   }
 
-  openEmailVerificationModal(email: string, purpose: string = 'account_verification'): void {
-    const modal = document.getElementById('auth-modal');
-    const credStep = document.getElementById('auth-credentials-step');
-    const verifyStep = document.getElementById('auth-verify-step');
-    const targetEmailEl = document.getElementById('auth-verify-target-email');
-    const alertBox = document.getElementById('auth-verify-alert');
-
-    if (!modal || !verifyStep || !credStep) return;
-
-    this.pendingVerificationEmail = email || this.data.user?.email || 'owner@apexacademy.com';
-    this.pendingVerificationPurpose = purpose;
-
-    if (targetEmailEl) {
-      targetEmailEl.textContent = this.pendingVerificationEmail;
-    }
-
-    if (alertBox) {
-      alertBox.className = 'hidden mb-4 p-3 rounded-lg text-xs';
-      alertBox.textContent = '';
-    }
-
-    // Reset OTP boxes
-    document.querySelectorAll('.auth-otp-digit').forEach(input => {
-      (input as HTMLInputElement).value = '';
-    });
-
-    credStep.classList.add('hidden');
-    verifyStep.classList.remove('hidden');
-    modal.classList.remove('hidden');
-
-    // Trigger code dispatch via Resend
-    this.sendVerificationCode(this.pendingVerificationEmail, purpose);
-
-    // Focus first input
-    const firstInput = document.querySelector('.auth-otp-digit[data-index="0"]') as HTMLInputElement;
-    if (firstInput) {
-      setTimeout(() => firstInput.focus(), 150);
-    }
-  }
-
-  backToCredentialsStep(): void {
-    const credStep = document.getElementById('auth-credentials-step');
-    const verifyStep = document.getElementById('auth-verify-step');
-    if (credStep) credStep.classList.remove('hidden');
-    if (verifyStep) verifyStep.classList.add('hidden');
-    this.clearVerifyTimers();
-  }
-
-  async sendVerificationCode(email: string, purpose: string): Promise<void> {
-    const alertBox = document.getElementById('auth-verify-alert');
-    const attemptsEl = document.getElementById('auth-verify-attempts-left');
-
-    if (alertBox) {
-      alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-sky-50 text-sky-800 border border-sky-200';
-      alertBox.textContent = `Dispatching secure verification code to ${email} via Resend...`;
-      alertBox.classList.remove('hidden');
-    }
-
-    if (attemptsEl) {
-      attemptsEl.textContent = '5 attempts left';
-    }
-
-    try {
-      const res = await fetch('/api/verify/send-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, purpose })
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        if (alertBox) {
-          alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
-          const msgIdDisplay = data.resendEmailId ? `<span class="font-mono text-[11px] block text-emerald-700 mt-1">Resend Message ID: ${data.resendEmailId}</span>` : '';
-          const devNotice = data.devCode ? `<span class="block mt-1.5 p-2 bg-emerald-100/70 rounded text-emerald-900 font-medium">Sandbox Test Code: <strong class="font-mono tracking-widest text-emerald-800">${data.devCode}</strong></span>` : '';
-          alertBox.innerHTML = `Verification email sent! Check your inbox for the 6-digit code.${msgIdDisplay}${devNotice}`;
-        }
-        if (data.devCode) {
-          const digits = (data.devCode + '').split('');
-          digits.forEach((d, idx) => {
-            const input = document.querySelector(`.auth-otp-digit[data-index="${idx}"]`) as HTMLInputElement | null;
-            if (input) input.value = d;
-          });
-        }
-        this.startVerifyTimer(data.expiresInSeconds || 600);
-        this.startCooldownTimer(data.cooldownSeconds || 60);
-      } else {
-        if (alertBox) {
-          alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200';
-          alertBox.textContent = data.message || 'Could not send verification code.';
-        }
-        if (data.cooldown && data.remainingSeconds) {
-          this.startCooldownTimer(data.remainingSeconds);
-        }
-      }
-    } catch (e: any) {
-      if (alertBox) {
-        alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-        alertBox.textContent = 'Network error contacting Resend verification service.';
-      }
-    }
-  }
-
-  startVerifyTimer(seconds: number): void {
-    if (this.verifyTimerInterval) clearInterval(this.verifyTimerInterval);
-    let remaining = seconds;
-    const timerEl = document.getElementById('auth-verify-timer');
-
-    const updateDisplay = () => {
-      if (!timerEl) return;
-      const mins = Math.floor(remaining / 60);
-      const secs = remaining % 60;
-      timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    };
-
-    updateDisplay();
-    this.verifyTimerInterval = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        clearInterval(this.verifyTimerInterval);
-        this.verifyTimerInterval = null;
-        if (timerEl) timerEl.textContent = 'Expired';
-        const alertBox = document.getElementById('auth-verify-alert');
-        if (alertBox) {
-          alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200';
-          alertBox.textContent = 'Verification code expired. Please click "Resend Code" to generate a new code.';
-          alertBox.classList.remove('hidden');
-        }
-      } else {
-        updateDisplay();
-      }
-    }, 1000);
-  }
-
-  startCooldownTimer(seconds: number): void {
-    if (this.verifyCooldownInterval) clearInterval(this.verifyCooldownInterval);
-    let remaining = seconds;
-    const resendBtn = document.getElementById('auth-resend-btn') as HTMLButtonElement;
-    if (resendBtn) {
-      resendBtn.disabled = true;
-      resendBtn.textContent = `Resend in ${remaining}s`;
-    }
-
-    this.verifyCooldownInterval = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) {
-        clearInterval(this.verifyCooldownInterval);
-        this.verifyCooldownInterval = null;
-        if (resendBtn) {
-          resendBtn.disabled = false;
-          resendBtn.textContent = 'Resend Code';
-        }
-      } else if (resendBtn) {
-        resendBtn.textContent = `Resend in ${remaining}s`;
-      }
-    }, 1000);
-  }
-
-  clearVerifyTimers(): void {
-    if (this.verifyTimerInterval) clearInterval(this.verifyTimerInterval);
-    if (this.verifyCooldownInterval) clearInterval(this.verifyCooldownInterval);
-    this.verifyTimerInterval = null;
-    this.verifyCooldownInterval = null;
-  }
-
-  handleResendCode(): void {
-    if (!this.pendingVerificationEmail) return;
-    this.sendVerificationCode(this.pendingVerificationEmail, this.pendingVerificationPurpose);
-  }
-
-  setupOtpInputs(): void {
-    const inputs = Array.from(document.querySelectorAll('.auth-otp-digit')) as HTMLInputElement[];
-    inputs.forEach((input, idx) => {
-      input.addEventListener('input', () => {
-        const val = input.value.replace(/[^0-9]/g, '');
-        input.value = val.slice(0, 1);
-        if (val && idx < inputs.length - 1) {
-          inputs[idx + 1].focus();
-        }
-        const allFilled = inputs.every(i => i.value.trim().length === 1);
-        if (allFilled) {
-          this.handleVerifySubmit();
-        }
-      });
-
-      input.addEventListener('keydown', (e: KeyboardEvent) => {
-        if (e.key === 'Backspace' && !input.value && idx > 0) {
-          inputs[idx - 1].focus();
-        } else if (e.key === 'ArrowLeft' && idx > 0) {
-          inputs[idx - 1].focus();
-        } else if (e.key === 'ArrowRight' && idx < inputs.length - 1) {
-          inputs[idx + 1].focus();
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          this.handleVerifySubmit();
-        }
-      });
-
-      input.addEventListener('paste', (e: ClipboardEvent) => {
-        e.preventDefault();
-        const pasted = e.clipboardData?.getData('text') || '';
-        const digits = pasted.replace(/[^0-9]/g, '').slice(0, 6);
-        if (digits.length > 0) {
-          digits.split('').forEach((d, i) => {
-            if (inputs[i]) inputs[i].value = d;
-          });
-          const nextIdx = Math.min(digits.length, inputs.length - 1);
-          inputs[nextIdx].focus();
-          if (digits.length === 6) {
-            this.handleVerifySubmit();
-          }
-        }
-      });
-    });
-  }
-
-  async handleVerifySubmit(): Promise<void> {
-    const alertBox = document.getElementById('auth-verify-alert');
-    const submitBtn = document.getElementById('auth-verify-submit-btn') as HTMLButtonElement;
-    const attemptsEl = document.getElementById('auth-verify-attempts-left');
-
-    const inputs = Array.from(document.querySelectorAll('.auth-otp-digit')) as HTMLInputElement[];
-    const code = inputs.map(i => i.value.trim()).join('');
-
-    if (code.length < 6) {
-      if (alertBox) {
-        alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200';
-        alertBox.textContent = 'Please enter all 6 digits of your verification code.';
-        alertBox.classList.remove('hidden');
-      }
-      return;
-    }
-
-    const originalText = submitBtn ? submitBtn.textContent : 'Verify Code & Continue';
-    if (submitBtn) {
-      submitBtn.disabled = true;
-      submitBtn.textContent = 'Validating code...';
-    }
-
-    try {
-      const res = await fetch('/api/verify/check-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          email: this.pendingVerificationEmail,
-          code,
-          purpose: this.pendingVerificationPurpose
-        })
-      });
-      const data = await res.json();
-
-      if (data.success && data.verified) {
-        if (alertBox) {
-          alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold';
-          alertBox.textContent = '✓ Verification successful! Activating workspace...';
-          alertBox.classList.remove('hidden');
-        }
-
-        // Update local state
-        if (this.pendingVerificationPurpose === 'business_email') {
-          if (this.data.business) {
-            this.data.business.supportEmailVerified = true;
-          }
-        } else {
-          this.data.user = {
-            id: 'u-' + Date.now(),
-            email: this.pendingVerificationEmail,
-            fullName: this.pendingVerificationName || this.data.user?.fullName || 'Elena Vance',
-            role: 'owner',
-            isEmailVerified: true,
-            emailVerifiedAt: data.verifiedAt || new Date().toISOString()
-          };
-          this.isAuthenticated = true;
-          try {
-            localStorage.setItem('flowpilot_auth', 'true');
-          } catch (e) {}
-        }
-
-        this.saveDataLocally();
-        this.clearVerifyTimers();
-
-        setTimeout(() => {
-          this.closeModal('auth-modal');
-          this.updateEmailVerificationUI();
-          this.renderSettings();
-          this.showToast('Email verified successfully! Welcome to FlowPilot AI.', 'success');
-          const targetUrl = this.validateInternalReturnUrl(this.returnUrl) ||
-            this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('returnUrl')) ||
-            this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('redirect')) ||
-            '/dashboard';
-          this.returnUrl = null;
-          this.navigateTo(targetUrl);
-        }, 700);
-      } else {
-        if (alertBox) {
-          alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-          alertBox.textContent = data.message || 'Incorrect verification code.';
-          alertBox.classList.remove('hidden');
-        }
-        if (attemptsEl && data.remainingAttempts !== undefined) {
-          attemptsEl.textContent = `${data.remainingAttempts} attempt${data.remainingAttempts === 1 ? '' : 's'} left`;
-        }
-        inputs.forEach(i => i.classList.add('border-red-400'));
-        setTimeout(() => {
-          inputs.forEach(i => i.classList.remove('border-red-400'));
-        }, 1500);
-      }
-    } catch (e) {
-      if (alertBox) {
-        alertBox.className = 'mb-4 p-3 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-        alertBox.textContent = 'Network failure validating verification code.';
-        alertBox.classList.remove('hidden');
-      }
-    } finally {
-      if (submitBtn) {
-        submitBtn.disabled = false;
-        submitBtn.textContent = originalText;
-      }
-    }
-  }
-
-  handleAuthSubmit(): void {
+  async handleAuthSubmit(): Promise<void> {
     const emailInput = document.getElementById('auth-email-input') as HTMLInputElement;
     const nameInput = document.getElementById('auth-name-input') as HTMLInputElement;
     const nameCont = document.getElementById('auth-name-container');
@@ -2553,7 +2478,7 @@ export class FlowPilotApp {
     const submitBtn = document.getElementById('auth-submit-btn') as HTMLButtonElement;
 
     const email = emailInput ? emailInput.value.trim() : '';
-    const name = nameInput ? nameInput.value.trim() : 'Elena Vance';
+    const name = nameInput ? nameInput.value.trim() : 'Business Owner';
     const isSignUp = nameCont && !nameCont.classList.contains('hidden');
 
     if (!email || !email.includes('@')) {
@@ -2564,194 +2489,84 @@ export class FlowPilotApp {
       return;
     }
 
-    this.pendingVerificationEmail = email;
-    this.pendingVerificationName = isSignUp ? name : (this.data.user?.fullName || 'Elena Vance');
-    this.pendingVerificationPurpose = isSignUp ? 'signup' : 'signin';
+    if (isSignUp && !name) {
+      if (errorAlert) {
+        errorAlert.textContent = 'Please enter your full name.';
+        errorAlert.classList.remove('hidden');
+      }
+      return;
+    }
 
-    const origText = submitBtn ? submitBtn.textContent : 'Submit';
+    const origText = submitBtn ? submitBtn.textContent : (isSignUp ? 'Create Account' : 'Sign In');
     if (submitBtn) {
       submitBtn.disabled = true;
-      submitBtn.textContent = 'Sending Verification Code...';
-    }
-
-    // Seamlessly transition to Resend OTP verification step
-    this.openEmailVerificationModal(email, this.pendingVerificationPurpose);
-
-    if (submitBtn) {
-      submitBtn.disabled = false;
-      submitBtn.textContent = origText;
-    }
-  }
-
-  async handleTestVerifySend(): Promise<void> {
-    const emailInput = document.getElementById('test-verify-email-input') as HTMLInputElement;
-    const purposeSelect = document.getElementById('test-verify-purpose-select') as HTMLSelectElement;
-    const sendBtn = document.getElementById('test-verify-send-btn') as HTMLButtonElement;
-    const alertBox = document.getElementById('test-verify-send-alert');
-
-    const email = emailInput ? emailInput.value.trim() : 'delivered@resend.dev';
-    const purpose = purposeSelect ? purposeSelect.value : 'test_verification';
-
-    if (!email || !email.includes('@')) {
-      if (alertBox) {
-        alertBox.className = 'mb-3 p-2.5 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-        alertBox.textContent = 'Please enter a valid recipient email.';
-        alertBox.classList.remove('hidden');
-      }
-      return;
-    }
-
-    if (sendBtn) {
-      sendBtn.disabled = true;
-      sendBtn.textContent = 'Sending via Resend...';
+      submitBtn.textContent = isSignUp ? 'Creating Account...' : 'Signing In...';
     }
 
     try {
-      const res = await fetch('/api/verify/send-code', {
+      const endpoint = isSignUp ? '/api/auth/signup' : '/api/auth/signin';
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, purpose })
+        body: JSON.stringify({
+          email,
+          fullName: name,
+          name
+        })
       });
+
       const data = await res.json();
-
-      if (data.success) {
-        if (alertBox) {
-          alertBox.className = 'mb-3 p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
-          alertBox.innerHTML = `<strong>✓ Verification code delivered via Resend!</strong><br /><span class="font-mono text-[11px] text-emerald-700">Resend Message ID: ${data.resendEmailId}</span><br /><span class="text-emerald-600">Enter the 6-digit code in the field below to validate.</span>`;
-          alertBox.classList.remove('hidden');
+      if (!res.ok || !data.success) {
+        if (errorAlert) {
+          errorAlert.textContent = data.message || 'Authentication failed. Please try again.';
+          errorAlert.classList.remove('hidden');
         }
-        this.fetchVerificationHistory();
-      } else {
-        if (alertBox) {
-          alertBox.className = 'mb-3 p-2.5 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200';
-          alertBox.textContent = data.message || 'Failed to dispatch test verification.';
-          alertBox.classList.remove('hidden');
-        }
-      }
-    } catch (e) {
-      if (alertBox) {
-        alertBox.className = 'mb-3 p-2.5 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-        alertBox.textContent = 'Error connecting to verification server.';
-        alertBox.classList.remove('hidden');
-      }
-    } finally {
-      if (sendBtn) {
-        sendBtn.disabled = false;
-        sendBtn.textContent = 'Send Verification Email via Resend';
-      }
-    }
-  }
-
-  async handleTestVerifyCheck(): Promise<void> {
-    const emailInput = document.getElementById('test-verify-email-input') as HTMLInputElement;
-    const codeInput = document.getElementById('test-verify-code-input') as HTMLInputElement;
-    const checkBtn = document.getElementById('test-verify-check-btn') as HTMLButtonElement;
-    const alertBox = document.getElementById('test-verify-check-alert');
-
-    const email = emailInput ? emailInput.value.trim() : 'delivered@resend.dev';
-    const code = codeInput ? codeInput.value.trim() : '';
-
-    if (!code) {
-      if (alertBox) {
-        alertBox.className = 'mt-2 p-2.5 rounded-lg text-xs bg-amber-50 text-amber-800 border border-amber-200';
-        alertBox.textContent = 'Please enter the 6-digit code to validate.';
-        alertBox.classList.remove('hidden');
-      }
-      return;
-    }
-
-    if (checkBtn) {
-      checkBtn.disabled = true;
-      checkBtn.textContent = 'Checking...';
-    }
-
-    try {
-      const res = await fetch('/api/verify/check-code', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code })
-      });
-      const data = await res.json();
-
-      if (data.success && data.verified) {
-        if (alertBox) {
-          alertBox.className = 'mt-2 p-2.5 rounded-lg text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
-          alertBox.innerHTML = `<strong>✓ Code Validated Successfully!</strong><br /><span class="text-emerald-700">Recipient ${data.email} verified at ${new Date(data.verifiedAt).toLocaleTimeString()}.</span>`;
-          alertBox.classList.remove('hidden');
-        }
-        if (email === this.data.user?.email) {
-          this.data.user.isEmailVerified = true;
-          this.data.user.emailVerifiedAt = data.verifiedAt;
-          this.saveDataLocally();
-          this.updateEmailVerificationUI();
-          this.renderSettings();
-        }
-        this.fetchVerificationHistory();
-      } else {
-        if (alertBox) {
-          alertBox.className = 'mt-2 p-2.5 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-          alertBox.textContent = data.message || 'Incorrect verification code.';
-          alertBox.classList.remove('hidden');
-        }
-        this.fetchVerificationHistory();
-      }
-    } catch (e) {
-      if (alertBox) {
-        alertBox.className = 'mt-2 p-2.5 rounded-lg text-xs bg-red-50 text-red-700 border border-red-200';
-        alertBox.textContent = 'Error verifying code.';
-        alertBox.classList.remove('hidden');
-      }
-    } finally {
-      if (checkBtn) {
-        checkBtn.disabled = false;
-        checkBtn.textContent = 'Check Code';
-      }
-    }
-  }
-
-  async fetchVerificationHistory(): Promise<void> {
-    const tbody = document.getElementById('verification-history-tbody');
-    if (!tbody) return;
-
-    try {
-      const res = await fetch('/api/verify/history?limit=10');
-      const data = await res.json();
-      const list = data.history || [];
-
-      if (list.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" class="py-3 px-3 text-center text-slate-400">No verification requests logged yet. Use the tester above to send one!</td>
-          </tr>
-        `;
         return;
       }
 
-      tbody.innerHTML = list.map((item: any) => {
-        let statusBadge = '<span class="badge badge-needs-attention">Pending</span>';
-        if (item.status === 'verified') {
-          statusBadge = '<span class="badge badge-converted">Verified</span>';
-        } else if (item.status === 'expired') {
-          statusBadge = '<span class="badge badge-new">Expired</span>';
-        } else if (item.status === 'max_attempts_exceeded') {
-          statusBadge = '<span class="badge badge-needs-attention">Locked</span>';
-        }
+      if (data.user) {
+        this.data.user = data.user;
+      } else {
+        this.data.user = {
+          id: 'u-' + Date.now(),
+          email,
+          fullName: name || 'Business Owner',
+          role: 'owner',
+          isEmailVerified: true,
+          emailVerifiedAt: new Date().toISOString(),
+          onboardingCompleted: !isSignUp,
+          onboardingStatus: isSignUp ? 'onboarding_pending' : 'meta_connected'
+        };
+      }
 
-        const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-';
-        const resendIdShort = item.resendEmailId ? `<span class="font-mono text-[11px] text-slate-600" title="${item.resendEmailId}">${item.resendEmailId.slice(0, 10)}...</span>` : '<span class="text-slate-400">-</span>';
+      this.isAuthenticated = true;
+      try {
+        localStorage.setItem('flowpilot_auth', 'true');
+        localStorage.setItem('flowpilot_user_email', email);
+      } catch (e) {}
 
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-mono font-medium text-slate-800">${this.escapeHtml(item.email)}</td>
-            <td class="py-2 px-3 text-slate-500 capitalize">${this.escapeHtml(item.purpose.replace(/_/g, ' '))}</td>
-            <td class="py-2 px-3">${resendIdShort}</td>
-            <td class="py-2 px-3">${statusBadge}</td>
-            <td class="py-2 px-3 text-slate-400">${dateStr}</td>
-          </tr>
-        `;
-      }).join('');
-    } catch (e) {
-      console.warn('Failed to load verification history', e);
+      this.saveDataLocally();
+      await this.syncWithBackend();
+
+      this.closeModal('auth-modal');
+      this.renderSettings();
+      this.showToast(isSignUp ? 'Account created successfully! Welcome to FlowPilot AI.' : 'Signed in successfully! Welcome back.', 'success');
+      const targetUrl = this.validateInternalReturnUrl(this.returnUrl) ||
+        this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('returnUrl')) ||
+        this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('redirect')) ||
+        (this.isOnboardingRequired() ? '/onboarding' : '/dashboard');
+      this.returnUrl = null;
+      this.navigateTo(targetUrl);
+    } catch (e: any) {
+      if (errorAlert) {
+        errorAlert.textContent = 'Network error during authentication. Please try again.';
+        errorAlert.classList.remove('hidden');
+      }
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origText;
+      }
     }
   }
 
@@ -2761,7 +2576,10 @@ export class FlowPilotApp {
   }
 
   closeAllModals(): void {
-    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal').forEach(m => {
+    if (typeof (this as any).stopLinkedDevicePolling === 'function') {
+      (this as any).stopLinkedDevicePolling();
+    }
+    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal, #modal-onboarding-meta, #modal-onboarding-link, #modal-connect-whatsapp-advanced, #modal-add-customer, #modal-import-customers, #modal-create-campaign, #modal-poster-preview').forEach(m => {
       m.classList.add('hidden');
     });
   }
@@ -2849,6 +2667,230 @@ export class FlowPilotApp {
     if (status === 'follow_up') cls = 'badge-followup';
     if (status === 'converted') cls = 'badge-converted';
     return `<span class="badge ${cls}">${formatted}</span>`;
+  }
+
+  // ==========================================
+  // WHATSAPP MARKETING & GROWTH HUB METHODS
+  // ==========================================
+
+  initMarketing(): void {
+    return mktHub.initMarketing.call(this);
+  }
+
+  switchMarketingSubTab(tab: string): void {
+    return mktHub.switchMarketingSubTab.call(this, tab);
+  }
+
+  renderMarketing(): void {
+    return mktHub.renderMarketing.call(this);
+  }
+
+  updateMarketingPills(): void {
+    return mktHub.updateMarketingPills.call(this);
+  }
+
+  renderMarketingOverview(): void {
+    return mktHub.renderMarketingOverview.call(this);
+  }
+
+  renderPromoteBusiness(): void {
+    return mktHub.renderPromoteBusiness.call(this);
+  }
+
+  updatePromoteTemplateDropdown(): void {
+    return mktHub.updatePromoteTemplateDropdown.call(this);
+  }
+
+  prefillPromoteInputs(): void {
+    return mktHub.prefillPromoteInputs.call(this);
+  }
+
+  applySelectedPromoteTemplate(): void {
+    return mktHub.applySelectedPromoteTemplate.call(this);
+  }
+
+  updatePromoteLanguageUI(): void {
+    return mktHub.updatePromoteLanguageUI.call(this);
+  }
+
+  updatePromoteMockup(): void {
+    return mktHub.updatePromoteMockup.call(this);
+  }
+
+  renderMessageCreator(): void {
+    return mktHub.renderMessageCreator.call(this);
+  }
+
+  renderCreatorTemplatesList(): void {
+    return mktHub.renderCreatorTemplatesList.call(this);
+  }
+
+  updateCreatorMockup(): void {
+    return mktHub.updateCreatorMockup.call(this);
+  }
+
+  insertFormatting(prefix: string, suffix: string): void {
+    return mktHub.insertFormatting.call(this, prefix, suffix);
+  }
+
+  insertTextAtCursor(text: string): void {
+    return mktHub.insertTextAtCursor.call(this, text);
+  }
+
+  renderAiMarketingAssistant(): void {
+    // Handled in marketingHub.js
+  }
+
+  handleGenerateAiMarketingCopy(): void {
+    return mktHub.handleGenerateAiMarketingCopy.call(this);
+  }
+
+  renderMarketingCampaigns(): void {
+    return mktHub.renderMarketingCampaigns.call(this);
+  }
+
+  handleBroadcastCampaign(id: string): void {
+    return mktHub.handleBroadcastCampaign.call(this, id);
+  }
+
+  confirmDeleteCampaign(id: string): void {
+    return mktHub.confirmDeleteCampaign.call(this, id);
+  }
+
+  renderMarketingCustomers(): void {
+    return mktHub.renderMarketingCustomers.call(this);
+  }
+
+  handleToggleCustomerOptOut(id: string, curStatus: string): void {
+    return mktHub.handleToggleCustomerOptOut.call(this, id, curStatus);
+  }
+
+  confirmDeleteCustomer(id: string): void {
+    return mktHub.confirmDeleteCustomer.call(this, id);
+  }
+
+  renderWhatsAppConnectionTab(): void {
+    return mktHub.renderWhatsAppConnectionTab.call(this);
+  }
+
+  openConnectWhatsAppModal(): void {
+    return mktHub.openConnectWhatsAppModal.call(this);
+  }
+
+  handleConnectWhatsAppSubmit(): void {
+    return mktHub.handleConnectWhatsAppSubmit.call(this);
+  }
+
+  openAddCustomerModal(): void {
+    return mktHub.openAddCustomerModal.call(this);
+  }
+
+  handleAddCustomerSubmit(): void {
+    return mktHub.handleAddCustomerSubmit.call(this);
+  }
+
+  openImportCustomersModal(): void {
+    return mktHub.openImportCustomersModal.call(this);
+  }
+
+  handleImportCustomersSubmit(): void {
+    return mktHub.handleImportCustomersSubmit.call(this);
+  }
+
+  openCreateCampaignModal(prefill?: string): void {
+    return mktHub.openCreateCampaignModal.call(this, prefill);
+  }
+
+  handleSaveCampaignFromModal(sendNow?: boolean): void {
+    return mktHub.handleSaveCampaignFromModal.call(this, sendNow);
+  }
+
+  openPosterModal(): void {
+    return mktHub.openPosterModal.call(this);
+  }
+
+  handleShareOnWhatsApp(text: string, phone?: string | null): void {
+    return mktHub.handleShareOnWhatsApp.call(this, text, phone);
+  }
+
+  handleCopyMarketingText(text: string, label?: string): void {
+    return mktHub.handleCopyMarketingText.call(this, text, label);
+  }
+
+  handleDownloadPosterCard(): void {
+    return mktHub.handleDownloadPosterCard.call(this);
+  }
+
+  handleDownloadBrochure(): void {
+    return mktHub.handleDownloadBrochure.call(this);
+  }
+
+  renderWhatsAppFormattedText(text: string): string {
+    return mktHub.renderWhatsAppFormattedText.call(this, text);
+  }
+
+  // ==========================================
+  // ONBOARDING WORKFLOW DELEGATES
+  // ==========================================
+
+  isOnboardingRequired(): boolean {
+    return mktHub.isOnboardingRequired.call(this);
+  }
+
+  openOnboardingMetaModal(): void {
+    return mktHub.openOnboardingMetaModal.call(this);
+  }
+
+  openOnboardingLinkModal(): void {
+    return mktHub.openOnboardingLinkModal.call(this);
+  }
+
+  handleOnboardingMetaSandbox(): Promise<void> {
+    return mktHub.handleOnboardingMetaSandbox.call(this);
+  }
+
+  handleOnboardingMetaSubmit(): Promise<void> {
+    return mktHub.handleOnboardingMetaSubmit.call(this);
+  }
+
+  handleOnboardingLinkSubmit(): Promise<void> {
+    return mktHub.handleOnboardingLinkSubmit.call(this);
+  }
+
+  handleOnboardingSkip(): Promise<void> {
+    return mktHub.handleOnboardingSkip.call(this);
+  }
+
+  switchOnboardingLinkTab(tab: 'qr' | 'manual'): void {
+    return (mktHub as any).switchOnboardingLinkTab.call(this, tab);
+  }
+
+  refreshLinkedDeviceQr(): Promise<void> {
+    return (mktHub as any).refreshLinkedDeviceQr.call(this);
+  }
+
+  handleRequestPairingCode(): Promise<void> {
+    return (mktHub as any).handleRequestPairingCode.call(this);
+  }
+
+  handleVerifyMetaCredentials(prefix?: string): Promise<void> {
+    return (mktHub as any).handleVerifyMetaCredentials.call(this, prefix);
+  }
+
+  startLinkedDevicePolling(): void {
+    return (mktHub as any).startLinkedDevicePolling.call(this);
+  }
+
+  stopLinkedDevicePolling(): void {
+    return (mktHub as any).stopLinkedDevicePolling.call(this);
+  }
+
+  fetchLinkedDeviceStatusOnce(): Promise<void> {
+    return (mktHub as any).fetchLinkedDeviceStatusOnce.call(this);
+  }
+
+  handleLinkedDeviceAutoConnect(deviceData: any): Promise<void> {
+    return (mktHub as any).handleLinkedDeviceAutoConnect.call(this, deviceData);
   }
 }
 

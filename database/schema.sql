@@ -145,6 +145,8 @@ CREATE TABLE users (
     is_superadmin BOOLEAN NOT NULL DEFAULT FALSE,
     is_email_verified BOOLEAN NOT NULL DEFAULT FALSE,
     email_verified_at TIMESTAMPTZ NULL,
+    onboarding_completed BOOLEAN NOT NULL DEFAULT FALSE,
+    onboarding_status VARCHAR(50) NOT NULL DEFAULT 'onboarding_pending', -- onboarding_pending, meta_connected, whatsapp_sharing_setup_completed, disconnected
     last_sign_in_at TIMESTAMPTZ NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -152,30 +154,6 @@ CREATE TABLE users (
 
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_auth_provider ON users(auth_provider, provider_user_id);
-
--- ============================================================================
--- 1B. EMAIL_VERIFICATIONS TABLE (Resend Transactional Verification System)
--- Tracks 6-digit OTP verification tokens, cooldowns, Resend message IDs,
--- and brute-force attempt limits.
--- ============================================================================
-CREATE TABLE email_verifications (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    email VARCHAR(255) NOT NULL,
-    code_hash VARCHAR(255) NOT NULL,
-    purpose VARCHAR(50) NOT NULL DEFAULT 'account_verification', -- account_verification, signin_otp, business_email, team_invite, test
-    resend_email_id VARCHAR(100) NULL,
-    status VARCHAR(30) NOT NULL DEFAULT 'pending', -- pending, verified, expired, max_attempts_exceeded
-    attempts INT NOT NULL DEFAULT 0,
-    max_attempts INT NOT NULL DEFAULT 5,
-    expires_at TIMESTAMPTZ NOT NULL,
-    verified_at TIMESTAMPTZ NULL,
-    ip_address VARCHAR(45) NULL,
-    user_agent TEXT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
-CREATE INDEX idx_email_verifications_email_status ON email_verifications(email, status);
-CREATE INDEX idx_email_verifications_expires_at ON email_verifications(expires_at);
 
 -- ============================================================================
 -- 2. BUSINESSES TABLE (TENANT ROOT)
@@ -263,6 +241,28 @@ CREATE TABLE messaging_integrations (
 CREATE INDEX idx_integrations_business ON messaging_integrations(business_id);
 CREATE INDEX idx_integrations_waba_id ON messaging_integrations(waba_id);
 CREATE INDEX idx_integrations_status ON messaging_integrations(status);
+
+-- ============================================================================
+-- 4B. WHATSAPP_CONNECTIONS TABLE (Dual Connection: Meta Cloud API vs Sharing Link)
+-- Tracks persistent WhatsApp device connections, authentication methods,
+-- and encrypted access tokens with zero frontend credential leakage.
+-- ============================================================================
+CREATE TABLE whatsapp_connections (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    connection_type VARCHAR(50) NOT NULL DEFAULT 'meta_cloud_api', -- 'meta_cloud_api' | 'whatsapp_sharing_link'
+    business_name VARCHAR(255) NULL,
+    phone_number VARCHAR(50) NULL,
+    whatsapp_business_account_id VARCHAR(100) NULL, -- Meta WABA ID
+    meta_business_id VARCHAR(100) NULL,
+    connection_status VARCHAR(50) NOT NULL DEFAULT 'onboarding_pending', -- 'connected' | 'whatsapp_sharing_setup_completed' | 'disconnected' | 'pending_verification'
+    encrypted_access_token BYTEA NULL,
+    connected_at TIMESTAMPTZ NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX idx_wa_conn_user ON whatsapp_connections(user_id);
+CREATE INDEX idx_wa_conn_status ON whatsapp_connections(connection_status);
 
 -- ============================================================================
 -- 5. CONTACTS TABLE

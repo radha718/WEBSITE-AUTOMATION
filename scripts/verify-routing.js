@@ -18,9 +18,14 @@ const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf-8');
 assert(indexHtml.includes('id="app-root"'), 'Root layout must have #app-root outlet');
 assert(indexHtml.includes('id="public-marketing-layout-template"'), 'Must have public marketing layout template');
 assert(indexHtml.includes('id="authenticated-dashboard-layout-template"'), 'Must have authenticated dashboard layout template');
+assert(indexHtml.includes('id="public-policy-layout-template"'), 'Must have public policy layout template');
 assert(indexHtml.includes('id="auth-loading-state"'), 'Must have auth loading state');
 assert(indexHtml.includes('id="nav-dashboard-btn"'), 'Landing page header must contain Dashboard button');
 assert(indexHtml.includes('id="mobile-nav-dashboard-btn"'), 'Mobile landing page header must contain Dashboard button');
+assert(indexHtml.includes('id="nav-privacy-btn"'), 'Landing page header must contain privacy policy link');
+assert(indexHtml.includes('id="footer-legal-btn"'), 'Footer must contain unified legal link');
+assert(!indexHtml.includes('Verified Project Configuration'), 'Configuration section removed');
+assert(indexHtml.includes('id="auth-legal-notice"'), 'Signup screen must contain terms and privacy notice');
 
 // Ensure dashboard-view inside template does NOT have 'hidden' class
 const dashTplMatch = indexHtml.match(/<template id="authenticated-dashboard-layout-template">([\s\S]*?)<\/template>/);
@@ -159,13 +164,15 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   const navSigninBtn = new MockElement('nav-signin-btn', 'button');
   const navDashBtn = new MockElement('nav-dashboard-btn', 'button');
   navDashBtn.classList.add('hidden');
+  const navPrivacyBtn = new MockElement('nav-privacy-btn', 'a');
   const mobileNavSigninBtn = new MockElement('mobile-nav-signin-btn', 'button');
   const mobileNavDashBtn = new MockElement('mobile-nav-dashboard-btn', 'button');
   mobileNavDashBtn.classList.add('hidden');
+  const mobileNavPrivacyBtn = new MockElement('mobile-nav-privacy-btn', 'a');
   const heroConnectBtn = new MockElement('hero-connect-btn', 'button');
   const footer = new MockElement('landing-footer', 'footer');
 
-  landingPage.children.push(navSigninBtn, navDashBtn, mobileNavSigninBtn, mobileNavDashBtn, heroConnectBtn, footer);
+  landingPage.children.push(navSigninBtn, navDashBtn, navPrivacyBtn, mobileNavSigninBtn, mobileNavDashBtn, mobileNavPrivacyBtn, heroConnectBtn, footer);
 
   // Dashboard Layout
   const dashboardView = new MockElement('dashboard-view');
@@ -178,25 +185,79 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   sectionInbox.classList.add('hidden');
   dashboardView.children.push(dashLogoLink, dashViewWebBtn, dashSignoutBtn, settingsSignoutBtn, sectionOverview, sectionInbox);
 
+  // Policy Layout
+  const policyPage = new MockElement('policy-page-view');
+  const policyPrivacyArticle = new MockElement('policy-view-privacy', 'article');
+  const policyTermsArticle = new MockElement('policy-view-terms', 'article');
+  policyTermsArticle.classList.add('hidden');
+  const policyDeletionArticle = new MockElement('policy-view-data-deletion', 'article');
+  policyDeletionArticle.classList.add('hidden');
+  const policyBreadcrumbCurrent = new MockElement('policy-breadcrumb-current', 'span');
+  const policyTabPrivacyBtn = new MockElement('policy-tab-privacy-btn', 'button');
+  const policyTabTermsBtn = new MockElement('policy-tab-terms-btn', 'button');
+  const policyTabDeletionBtn = new MockElement('policy-tab-deletion-btn', 'button');
+  const policyHeaderSigninBtn = new MockElement('policy-header-signin-btn', 'button');
+  const policyHeaderDashBtn = new MockElement('policy-header-dash-btn', 'button');
+  policyHeaderDashBtn.classList.add('hidden');
+
+  policyPage.children.push(
+    policyPrivacyArticle,
+    policyTermsArticle,
+    policyDeletionArticle,
+    policyBreadcrumbCurrent,
+    policyTabPrivacyBtn,
+    policyTabTermsBtn,
+    policyTabDeletionBtn,
+    policyHeaderSigninBtn,
+    policyHeaderDashBtn
+  );
+
   // Templates
   const mktTemplate = new MockElement('public-marketing-layout-template', 'template');
   mktTemplate.content = { firstElementChild: landingPage };
   const dashTemplate = new MockElement('authenticated-dashboard-layout-template', 'template');
   dashTemplate.content = { firstElementChild: dashboardView };
+  const policyTemplate = new MockElement('public-policy-layout-template', 'template');
+  policyTemplate.content = { firstElementChild: policyPage };
 
   // Modals & toast
   const authModal = new MockElement('auth-modal');
   authModal.classList.add('hidden');
   const authForm = new MockElement('auth-form', 'form');
   const authEmailInput = new MockElement('auth-email-input', 'input');
-  authEmailInput.value = 'owner@apexacademy.com';
+  authEmailInput.value = 'user@example.com';
+  const authLegalNotice = new MockElement('auth-legal-notice');
+  authLegalNotice.classList.add('hidden');
+  const authModalTitle = new MockElement('auth-modal-title');
+  const authNameContainer = new MockElement('auth-name-container');
+  authNameContainer.classList.add('hidden');
+  const authSubmitBtn = new MockElement('auth-submit-btn', 'button');
+  const authToggleLabel = new MockElement('auth-toggle-label');
+  const authToggleBtn = new MockElement('auth-toggle-btn', 'button');
   const toast = new MockElement('toast');
 
   const elementsById = {
     'app-root': appRoot,
     'public-marketing-layout-template': mktTemplate,
     'authenticated-dashboard-layout-template': dashTemplate,
+    'public-policy-layout-template': policyTemplate,
+    'policy-page-view': policyPage,
+    'policy-view-privacy': policyPrivacyArticle,
+    'policy-view-terms': policyTermsArticle,
+    'policy-view-data-deletion': policyDeletionArticle,
+    'policy-breadcrumb-current': policyBreadcrumbCurrent,
+    'policy-tab-privacy-btn': policyTabPrivacyBtn,
+    'policy-tab-terms-btn': policyTabTermsBtn,
+    'policy-tab-deletion-btn': policyTabDeletionBtn,
+    'policy-header-signin-btn': policyHeaderSigninBtn,
+    'policy-header-dash-btn': policyHeaderDashBtn,
     'auth-modal': authModal,
+    'auth-modal-title': authModalTitle,
+    'auth-name-container': authNameContainer,
+    'auth-submit-btn': authSubmitBtn,
+    'auth-toggle-label': authToggleLabel,
+    'auth-toggle-btn': authToggleBtn,
+    'auth-legal-notice': authLegalNotice,
     'auth-form': authForm,
     'auth-email-input': authEmailInput,
     'toast': toast,
@@ -206,8 +267,10 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     'settings-signout-btn': settingsSignoutBtn,
     'nav-signin-btn': navSigninBtn,
     'nav-dashboard-btn': navDashBtn,
+    'nav-privacy-btn': navPrivacyBtn,
     'mobile-nav-signin-btn': mobileNavSigninBtn,
     'mobile-nav-dashboard-btn': mobileNavDashBtn,
+    'mobile-nav-privacy-btn': mobileNavPrivacyBtn,
     'section-overview': sectionOverview,
     'section-inbox': sectionInbox
   };
@@ -257,9 +320,12 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     dashboardView,
     navSigninBtn,
     navDashBtn,
+    navPrivacyBtn,
+    mobileNavPrivacyBtn,
     dashViewWebBtn,
     dashSignoutBtn,
     localStorage,
+    elementsById,
     getPath: () => currentPath,
     setPath: (p) => { currentPath = p; },
     back: () => {
@@ -300,7 +366,7 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   const app = new FlowPilotApp();
 
   // Simulate OTP verification success
-  app.pendingVerificationEmail = 'owner@apexacademy.com';
+  app.pendingVerificationEmail = 'user@example.com';
   app.pendingVerificationPurpose = 'signin';
   app.isAuthenticated = true;
   env.localStorage.setItem('flowpilot_auth', 'true');
@@ -415,6 +481,100 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   assert.strictEqual(app.validateInternalReturnUrl('//malicious.com'), null, 'Protocol-relative URL rejected');
   assert.strictEqual(app.validateInternalReturnUrl('/\\malicious.com'), null, 'Backslash path rejected');
   console.log('✓ 8. Return URL validator prevents open redirects.');
+}
+
+// TEST 8: Public Policy Routes (/privacy-policy, /terms, /data-deletion) accessible without auth
+{
+  const testRoutes = [
+    { path: '/privacy-policy', expectedTab: 'privacy-policy', expectedBreadcrumb: 'Privacy Policy' },
+    { path: '/terms', expectedTab: 'terms', expectedBreadcrumb: 'Terms of Service' },
+    { path: '/data-deletion', expectedTab: 'data-deletion', expectedBreadcrumb: 'Data Deletion' }
+  ];
+
+  for (const { path, expectedTab, expectedBreadcrumb } of testRoutes) {
+    const env = setupMockEnvironment(path, false);
+    const app = new FlowPilotApp();
+
+    assert.strictEqual(app.isAuthenticated, false, 'User is signed out');
+    assert.strictEqual(env.getPath(), `/legal#${expectedTab === 'terms' ? 'terms-of-service' : expectedTab}`, `Legacy route redirected: ${path}`);
+    assert.strictEqual(env.appRoot.children.length, 1, 'Only one root layout mounted');
+    assert.strictEqual(env.appRoot.firstElementChild.id, 'policy-page-view', `Policy layout mounted for ${path}`);
+    assert.strictEqual(app.currentView, 'policy', `Active view is policy for ${path}`);
+
+    // Verify dashboard content is NOT in the DOM outlet
+    assert(!env.appRoot.children.some(c => c.id === 'dashboard-view'), `Dashboard view NEVER present beneath ${path}`);
+    assert(!env.appRoot.children.some(c => c.id === 'landing-page-view'), `Marketing view NEVER present beneath ${path}`);
+
+  }
+  console.log('✓ 9. Public policy routes (/privacy-policy, /terms, /data-deletion) load directly without auth, mounting ONLY policy layout.');
+}
+
+// TEST 9: The unified markup contains all sections, without a tab visibility model.
+{
+  const env = setupMockEnvironment('/privacy-policy', false);
+  const app = new FlowPilotApp();
+
+  const { legalMarkup } = await import('../src/legal.js');
+  const markup = legalMarkup();
+  for (const section of ['privacy-policy', 'terms-of-service', 'data-deletion']) {
+    assert(markup.includes(`<section id="${section}"`));
+    assert(markup.includes(`href="#${section}"`));
+  }
+  assert(!markup.includes('Verified Project Configuration'));
+
+  // Ensure root layout is strictly policy-page-view throughout
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'policy-page-view', 'Dashboard view never mounted during policy tab switches');
+  console.log('✓ 10. Unified legal markup contains all three sections and anchor links without mounting other layouts.');
+}
+
+// TEST 10: Signup screen displays terms and privacy policy legal notice
+{
+  const env = setupMockEnvironment('/', false);
+  const app = new FlowPilotApp();
+
+  const legalNotice = env.elementsById['auth-legal-notice'];
+  assert(legalNotice.classList.contains('hidden'), 'Legal notice hidden by default in signin mode');
+
+  // Switch auth modal to signup mode
+  app.openAuthModal('signup');
+  assert(!legalNotice.classList.contains('hidden'), 'Legal notice visible in signup mode');
+
+  // Switch back to signin mode
+  app.openAuthModal('signin');
+  assert(legalNotice.classList.contains('hidden'), 'Legal notice hidden in signin mode');
+
+  console.log('✓ 11. Signup screen displays terms and privacy notice.');
+}
+
+// TEST 11: Navigation between policy pages and home
+{
+  const env = setupMockEnvironment('/', false);
+  const app = new FlowPilotApp();
+
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'landing-page-view', 'Starts on landing page');
+
+  // Navigate to privacy policy via header link
+  env.navPrivacyBtn.click();
+  assert.strictEqual(env.getPath(), '/legal#privacy-policy', 'Header navigates to unified privacy section');
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'policy-page-view', 'Mounts policy page view');
+  assert.strictEqual(app.activePolicyTab, 'privacy-policy', 'Active policy tab is privacy-policy');
+
+  // Navigate to terms
+  app.navigateTo('/terms');
+  assert.strictEqual(env.getPath(), '/legal#terms-of-service');
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'policy-page-view');
+
+  // Navigate to data deletion
+  app.navigateTo('/data-deletion');
+  assert.strictEqual(env.getPath(), '/legal#data-deletion');
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'policy-page-view');
+
+  // Return home
+  app.navigateTo('/');
+  assert.strictEqual(env.getPath(), '/');
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'landing-page-view');
+
+  console.log('✓ 12. Full navigation lifecycle between landing page and policy pages verified.');
 }
 
 console.log('--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');
