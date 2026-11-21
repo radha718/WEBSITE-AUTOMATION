@@ -895,6 +895,9 @@ export async function renderMarketingCampaigns() {
   const tbody = document.getElementById('campaigns-full-table-tbody');
   if (!tbody) return;
 
+  // Show loading state
+  tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Loading campaigns...</td></tr>`;
+
   let campaigns = this.data.marketingCampaigns || [];
   try {
     const res = await fetch('/api/marketing/campaigns');
@@ -902,7 +905,10 @@ export async function renderMarketingCampaigns() {
       const json = await res.json();
       if (json.success && json.campaigns) campaigns = json.campaigns;
     }
-  } catch (e) {}
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-red-600">Error loading campaigns. Please refresh the page.</td></tr>`;
+    return;
+  }
 
   if (campaigns.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">No campaigns yet. Click "+ Create Broadcast Campaign" to begin.</td></tr>`;
@@ -1017,6 +1023,9 @@ export async function renderMarketingCustomers() {
   const cat = document.getElementById('customers-category-filter')?.value || 'all';
   const consent = document.getElementById('customers-consent-filter')?.value || 'all';
 
+  // Show loading state
+  tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">Loading customers...</td></tr>`;
+
   let list = this.data.marketingCustomers || [];
   try {
     const res = await fetch(`/api/customers?query=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&consentStatus=${encodeURIComponent(consent)}`);
@@ -1024,7 +1033,10 @@ export async function renderMarketingCustomers() {
       const json = await res.json();
       if (json.success && json.customers) list = json.customers;
     }
-  } catch (e) {}
+  } catch (e) {
+    tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-red-600">Error loading customers. Please refresh the page.</td></tr>`;
+    return;
+  }
 
   if (list.length === 0) {
     tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">No customers found matching filters.</td></tr>`;
