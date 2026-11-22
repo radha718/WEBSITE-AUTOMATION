@@ -4,6 +4,9 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
+  "env": {
+    "PERSISTENT_BACKEND_URL": "http://130.210.21.47:3000"
+  },
   "functions": {
     "api/**": {
       "includeFiles": "database/**"

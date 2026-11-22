@@ -81,7 +81,7 @@ FlowPilot AI follows official Meta requirements:
 - Integrates with the **Meta WhatsApp Business Cloud API** (Graph API v21.0).
 - Never requests, collects, or stores personal WhatsApp passwords.
 - Never uses unofficial browser scrapers or unauthorized session extraction.
-- Provides an official **Meta Authorization** flow and a clearly distinguished **Virtual Test Sandbox (+1 555-019-2830)** for prototyping.
+- Provides an official **Meta Authorization** flow and multi-device connection options.
 
 ---
 

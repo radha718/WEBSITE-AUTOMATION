@@ -333,7 +333,7 @@ class FlowPilotApp {
 
   getDashboardTabFromUrl() {
     const hash = window.location.hash.toLowerCase().replace('#dash-', '').replace('#', '');
-    const validTabs = ['overview', 'inbox', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
+    const validTabs = ['overview', 'customers', 'inbox', 'campaigns', 'message-creator', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'marketing', 'diagnostics'];
     if (validTabs.includes(hash)) return hash;
 
     try {
@@ -697,6 +697,7 @@ class FlowPilotApp {
   }
 
   applyLanguage(lang) {
+    this.currentLanguage = lang;
     document.documentElement.lang = lang;
     if (this.currentView === 'policy') document.title = t('legal_title', lang) + ' — FlowPilot AI';
     this.updateLanguageToggleUI();
@@ -718,7 +719,23 @@ class FlowPilotApp {
     const activeTab = this.activeDashTab;
     const titleEl = this.findInLayout('dash-current-section-title');
     if (titleEl) {
-      titleEl.textContent = t(`dash_${activeTab === 'knowledge-base' ? 'kb' : activeTab}`, lang);
+      const tabKeyMap = {
+        'overview': 'dash_overview',
+        'customers': 'dash_customers',
+        'inbox': 'dash_inbox',
+        'campaigns': 'dash_campaigns',
+        'message-creator': 'dash_creator',
+        'ai-assistant': 'dash_ai',
+        'knowledge-base': 'dash_kb',
+        'automation': 'dash_automation',
+        'settings': 'dash_settings',
+        'marketing': 'dash_marketing'
+      };
+      const key = tabKeyMap[activeTab] || `dash_${activeTab}`;
+      const translated = t(key, lang);
+      if (translated && translated !== key) {
+        titleEl.textContent = translated;
+      }
     }
   }
 
@@ -741,14 +758,21 @@ class FlowPilotApp {
     this.findAllInLayout('.dash-section').forEach(sec => {
       sec.classList.add('hidden');
     });
-    const targetSection = this.findInLayout(`section-${tabName}`);
+    let targetSection = this.findInLayout(`section-${tabName}`);
+    if (!targetSection) {
+      targetSection = this.findInLayout('section-overview');
+    }
     if (targetSection) {
       targetSection.classList.remove('hidden');
     }
 
     const titleMap = {
       'overview': 'Overview',
+      'customers': 'Customers',
       'inbox': 'Customer Inbox',
+      'campaigns': 'Campaigns',
+      'message-creator': 'Message Creator',
+      'ai-assistant': 'AI Assistant',
       'marketing': 'WhatsApp Marketing & Growth Hub',
       'knowledge-base': 'Knowledge Base',
       'automation': 'Automation Settings',
@@ -757,18 +781,45 @@ class FlowPilotApp {
     };
     const titleEl = this.findInLayout('dash-current-section-title');
     if (titleEl) {
-      titleEl.textContent = titleMap[tabName] || 'Dashboard';
+      const tabKeyMap = {
+        'overview': 'dash_overview',
+        'customers': 'dash_customers',
+        'inbox': 'dash_inbox',
+        'campaigns': 'dash_campaigns',
+        'message-creator': 'dash_creator',
+        'ai-assistant': 'dash_ai',
+        'knowledge-base': 'dash_kb',
+        'automation': 'dash_automation',
+        'settings': 'dash_settings',
+        'marketing': 'dash_marketing'
+      };
+      const key = tabKeyMap[tabName];
+      const translated = key ? t(key, this.currentLanguage) : null;
+      titleEl.textContent = translated || titleMap[tabName] || 'Dashboard';
     }
 
-    switch (tabName) {
+    this.renderCurrentTab();
+  }
+
+  renderCurrentTab() {
+    switch (this.activeDashTab) {
       case 'overview':
         this.renderOverview();
+        break;
+      case 'customers':
+        this.renderMarketingCustomers();
         break;
       case 'inbox':
         this.renderInbox();
         break;
-      case 'marketing':
-        this.renderMarketing();
+      case 'campaigns':
+        this.renderMarketingCampaigns();
+        break;
+      case 'message-creator':
+        this.renderMessageCreator();
+        break;
+      case 'ai-assistant':
+        this.renderAiAssistant();
         break;
       case 'knowledge-base':
         this.renderKnowledgeBase();
@@ -778,6 +829,9 @@ class FlowPilotApp {
         break;
       case 'settings':
         this.renderSettings();
+        break;
+      case 'marketing':
+        this.renderMarketing();
         break;
       case 'diagnostics':
         this.fetchDiagnostics();
@@ -794,9 +848,7 @@ class FlowPilotApp {
       this.renderKnowledgeBase();
       this.renderAutomation();
       this.renderSettings();
-      if (this.activeDashTab === 'marketing') {
-        this.renderMarketing();
-      }
+      this.renderCurrentTab();
     } else {
       this.updateMarketingNavAuthUI();
     }
@@ -809,8 +861,7 @@ class FlowPilotApp {
     const isMeta = !isLinkedDevice && (wa.connectionType || wa.connection_type || 'meta_cloud_api') === 'meta_cloud_api';
     const isLink = (wa.connectionType || wa.connection_type) === 'whatsapp_sharing_link';
     const isConnected = wa.status === 'connected' || wa.connectionStatus === 'connected' || wa.connectionStatus === 'whatsapp_sharing_setup_completed';
-    const isSandbox = Boolean(wa.isSandbox);
-    const phone = wa.phoneNumber || wa.phone_number || '+1 (555) 019-2830';
+    const phone = wa.phoneNumber || wa.phone_number || '';
     const isHi = this.currentLanguage === 'hi';
 
     // Top Bar Pill
@@ -825,8 +876,7 @@ class FlowPilotApp {
           topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-teal-500"></span><span>${isHi ? 'व्हाट्सएप लिंक्ड' : 'WhatsApp Linked'}</span>`;
         } else {
           topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
-          const label = isSandbox ? (isHi ? 'सैंडबॉक्स कनेक्टेड' : 'Sandbox Connected') : (isHi ? 'व्हाट्सएप चालू है' : 'WhatsApp Live');
-          topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${label}</span>`;
+          topPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${isHi ? 'व्हाट्सएप चालू है' : 'WhatsApp Live'}</span>`;
         }
       } else {
         topPill.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200';
@@ -854,7 +904,7 @@ class FlowPilotApp {
             ? `<strong>${this.escapeHtml(phone)}</strong> पर व्हाट्सएप शेयरिंग सक्रिय है। 1-क्लिक शेयरिंग एवं मार्केटिंग संदेश तैयार हैं।`
             : `Active on <strong>${this.escapeHtml(phone)}</strong> via Linked WhatsApp Sharing. Ready for 1-click sharing and promotions.`;
         } else {
-          cardTag.textContent = isSandbox ? (isHi ? 'वर्चुअल सैंडबॉक्स कनेक्टेड' : 'Virtual Sandbox Connected') : (isHi ? 'कनेक्टेड (मेटा)' : 'Connected (Meta)');
+          cardTag.textContent = isHi ? 'कनेक्टेड (मेटा)' : 'Connected (Meta)';
           cardDesc.innerHTML = isHi
             ? `मेटा क्लाउड एपीआई के माध्यम से <strong>${this.escapeHtml(phone)}</strong> पर सक्रिय है। 24/7 एआई ऑटोमेशन चालू है।`
             : `Active on <strong>${this.escapeHtml(phone)}</strong> via Meta Cloud API. 24/7 AI automation enabled.`;
@@ -891,8 +941,6 @@ class FlowPilotApp {
           ? (isHi ? 'कनेक्टेड (लिंक्ड डिवाइस)' : 'Connected (Linked Device)')
           : isLink
           ? (isHi ? 'कनेक्टेड (व्हाट्सएप शेयरिंग)' : 'Connected (Linked WhatsApp Sharing)')
-          : isSandbox
-          ? (isHi ? 'कनेक्टेड (सैंडबॉक्स)' : 'Connected (Sandbox)')
           : (isHi ? 'कनेक्टेड (मेटा क्लाउड एपीआई)' : 'Connected (Meta Cloud API)');
         settingsPhone.textContent = phone;
         if (settingsConnectBtn) settingsConnectBtn.classList.add('hidden');
@@ -1401,6 +1449,24 @@ class FlowPilotApp {
       });
     });
 
+    // Overview Quick Action Buttons
+    this.findAllInLayout('[data-overview-action]').forEach(button => {
+      button.addEventListener('click', () => {
+        const action = button.getAttribute('data-overview-action');
+        if (action === 'customer') {
+          this.switchDashboardTab('customers');
+          this.openAddCustomerModal();
+        } else if (action === 'creator') {
+          this.switchDashboardTab('message-creator');
+        } else if (action === 'campaign') {
+          this.switchDashboardTab('campaigns');
+          this.openCreateCampaignModal();
+        } else if (action === 'ai') {
+          this.switchDashboardTab('ai-assistant');
+        }
+      });
+    });
+
     // Language Toggle Button Listeners (Desktop, Mobile, Dashboard Header)
     this.findAllInLayout('.lang-toggle-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -1555,12 +1621,7 @@ class FlowPilotApp {
 
     // Meta Official WhatsApp Connection button in Modal
     this.findInLayout('modal-connect-official-btn')?.addEventListener('click', () => {
-      this.connectMetaWhatsApp(false);
-    });
-
-    // Sandbox Virtual Number button in Modal
-    this.findInLayout('modal-connect-sandbox-btn')?.addEventListener('click', () => {
-      this.connectMetaWhatsApp(true);
+      this.connectMetaWhatsApp();
     });
 
     // Auth Form Submit
@@ -1674,54 +1735,6 @@ class FlowPilotApp {
     this.findInLayout('refresh-diagnostics-btn')?.addEventListener('click', () => {
       this.fetchDiagnostics();
       this.showToast('Diagnostics telemetry refreshed', 'info');
-    });
-
-    this.findInLayout('diag-test-send-form')?.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const phoneInput = this.findInLayout('diag-test-phone-input');
-      const textInput = this.findInLayout('diag-test-text-input');
-      const indicator = this.findInLayout('diag-test-result-indicator');
-      const submitBtn = this.findInLayout('diag-test-send-btn');
-
-      const to = phoneInput?.value.trim();
-      const text = textInput?.value.trim();
-      if (!to) return;
-
-      if (submitBtn) submitBtn.disabled = true;
-      if (indicator) {
-        indicator.className = 'text-xs font-medium text-slate-500';
-        indicator.textContent = 'Dispatching to Meta Cloud API...';
-      }
-
-      try {
-        const res = await fetch('/api/whatsapp/test-send', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ to, text })
-        });
-        const data = await res.json();
-        if (res.ok && data.success) {
-          if (indicator) {
-            indicator.className = 'text-xs font-semibold text-emerald-600';
-            indicator.textContent = `Dispatched! WAMID: ${data.messageId || 'Success'}`;
-          }
-          this.showToast('Test WhatsApp message dispatched successfully!');
-        } else {
-          if (indicator) {
-            indicator.className = 'text-xs font-semibold text-red-600';
-            indicator.textContent = `Failed: ${data.error || 'Meta rejected message'}`;
-          }
-          this.showToast(data.error || 'Test message failed', 'info');
-        }
-      } catch (err) {
-        if (indicator) {
-          indicator.className = 'text-xs font-semibold text-red-600';
-          indicator.textContent = 'Network error contacting backend';
-        }
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-        setTimeout(() => this.fetchDiagnostics(), 1000);
-      }
     });
   }
 
@@ -2279,16 +2292,14 @@ class FlowPilotApp {
     if (modal) modal.classList.remove('hidden');
   }
 
-  async connectMetaWhatsApp(isSandbox = false) {
-    const phoneNumber = isSandbox ? '+1 (555) 019-2830' : (this.data.whatsapp?.phoneNumber || '+1 555-640-4830');
+  async connectMetaWhatsApp() {
     const waData = {
       status: 'connected',
       provider: 'meta_cloud_api',
-      phoneNumber,
-      phoneNumberId: isSandbox ? '109845729184' : (this.data.whatsapp?.phoneNumberId || '1397511970116821'),
-      wabaId: isSandbox ? 'waba_992147102' : (this.data.whatsapp?.wabaId || '28339641399044322'),
+      phoneNumber: this.data.whatsapp?.phoneNumber || '+1 555-640-4830',
+      phoneNumberId: this.data.whatsapp?.phoneNumberId || '1397511970116821',
+      wabaId: this.data.whatsapp?.wabaId || '28339641399044322',
       webhookVerified: true,
-      isSandbox,
       lastConnectedAt: new Date().toISOString(),
       graphApiVersion: 'v21.0'
     };
@@ -2306,10 +2317,7 @@ class FlowPilotApp {
         this.closeModal('whatsapp-connect-modal');
         this.updateWhatsAppUI();
         this.showDashboard('overview');
-        const msg = isSandbox
-          ? 'Virtual WhatsApp Sandbox activated (+1 555-019-2830).'
-          : 'Official Meta WhatsApp Business account connected and saved in database.';
-        this.showToast(msg, 'success');
+        this.showToast('Official Meta WhatsApp Business account connected and saved in database.', 'success');
       } else {
         this.showToast(`Failed to connect WhatsApp: ${data.message || 'Database error'}`, 'error');
       }
@@ -2330,7 +2338,6 @@ class FlowPilotApp {
           phoneNumberId: '',
           wabaId: '',
           webhookVerified: false,
-          isSandbox: false,
           lastConnectedAt: null,
           graphApiVersion: 'v21.0'
         };
@@ -2653,8 +2660,28 @@ class FlowPilotApp {
     return mktHub.insertTextAtCursor.call(this, text);
   }
 
+  renderAiAssistant() {
+    return mktHub.renderAiAssistant.call(this);
+  }
+
   renderAiMarketingAssistant() {
-    // Handled in marketingHub.js
+    return mktHub.renderAiMarketingAssistant.call(this);
+  }
+
+  handleSendAiChat() {
+    return mktHub.handleSendAiChat.call(this);
+  }
+
+  clearAiChatHistory() {
+    return mktHub.clearAiChatHistory.call(this);
+  }
+
+  openEditCustomerModal(id) {
+    return mktHub.openEditCustomerModal.call(this, id);
+  }
+
+  exportCustomersCsv() {
+    return mktHub.exportCustomersCsv.call(this);
   }
 
   handleGenerateAiMarketingCopy() {
@@ -2759,10 +2786,6 @@ class FlowPilotApp {
 
   openOnboardingLinkModal() {
     return mktHub.openOnboardingLinkModal.call(this);
-  }
-
-  handleOnboardingMetaSandbox() {
-    return mktHub.handleOnboardingMetaSandbox.call(this);
   }
 
   handleOnboardingMetaSubmit() {

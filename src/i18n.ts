@@ -66,7 +66,11 @@ export const translations = {
 
     // Dashboard Header & Nav
     dash_overview: "Overview",
+    dash_customers: "Customers",
     dash_inbox: "Inbox",
+    dash_campaigns: "Campaigns",
+    dash_creator: "Message Creator",
+    dash_ai: "AI Assistant",
     dash_marketing: "Marketing & Growth",
     dash_kb: "Knowledge Base",
     dash_automation: "Automation",
@@ -224,7 +228,11 @@ export const translations = {
 
     // Dashboard Header & Nav
     dash_overview: "अवलोकन",
+    dash_customers: "ग्राहक",
     dash_inbox: "इनबॉक्स",
+    dash_campaigns: "अभियान",
+    dash_creator: "संदेश निर्माता",
+    dash_ai: "एआई सहायक",
     dash_marketing: "मार्केटिंग एवं ग्रोथ",
     dash_kb: "नॉलेज बेस",
     dash_automation: "ऑटोमेशन",

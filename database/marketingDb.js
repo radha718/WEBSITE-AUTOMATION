@@ -1008,7 +1008,6 @@ export async function connectWhatsAppAccount({ phoneNumber, phoneNumberId, wabaI
     phoneNumberId: phoneNumberId.trim(),
     wabaId: wabaId.trim(),
     webhookVerified: true,
-    isSandbox: false,
     qualityRating: 'HIGH',
     messagingLimitTier: 'TIER_1K (1,000 conversations/day)',
     verifiedName: 'FlowPilot Business',
@@ -1150,23 +1149,22 @@ export async function connectMetaOnboarding({
   phoneNumberId = '',
   wabaId = '',
   accessToken = '',
-  appSecret = '',
-  isSandbox = false
+  appSecret = ''
 }) {
   const normPhone = (phoneNumber || '').trim();
   const normPhoneId = (phoneNumberId || '').trim();
   const normWabaId = (wabaId || '').trim();
 
-  if (!normPhone && !isSandbox) {
+  if (!normPhone) {
     throw new Error('WhatsApp Business phone number is required.');
   }
 
   const now = new Date().toISOString();
   const db = getFirestoreDb();
 
-  const finalPhoneId = isSandbox ? '109845729184' : (normPhoneId || process.env.META_PHONE_NUMBER_ID || '1397511970116821');
-  const finalWabaId = isSandbox ? 'waba_992147102' : (normWabaId || process.env.META_WABA_ID || '28339641399044322');
-  const finalPhone = isSandbox ? '+1 (555) 019-2830' : (normPhone || '+1 555-640-4830');
+  const finalPhoneId = normPhoneId || process.env.META_PHONE_NUMBER_ID || '1397511970116821';
+  const finalWabaId = normWabaId || process.env.META_WABA_ID || '28339641399044322';
+  const finalPhone = normPhone || '+1 555-640-4830';
   const finalBizName = (businessName || 'FlowPilot Business').trim();
 
   let encryptedToken = null;
@@ -1207,7 +1205,6 @@ export async function connectMetaOnboarding({
     provider: 'meta_cloud_api',
     encrypted_access_token: encryptedToken,
     webhookVerified: true,
-    isSandbox: Boolean(isSandbox),
     qualityRating: 'HIGH',
     messagingLimitTier: 'TIER_1K (1,000 conversations/24h)',
     verifiedName: finalBizName,
@@ -1274,9 +1271,7 @@ export async function connectMetaOnboarding({
     connection_status: 'connected',
     onboarding_status: 'meta_connected',
     onboarding_completed: true,
-    message: isSandbox
-      ? 'Virtual WhatsApp Sandbox connected.'
-      : 'Official Meta WhatsApp Business Platform account successfully connected.',
+    message: 'Official Meta WhatsApp Business Platform account successfully connected.',
     connection: {
       connectionType: 'meta_cloud_api',
       businessName: connectionRecord.businessName,
@@ -1287,7 +1282,6 @@ export async function connectMetaOnboarding({
       qualityRating: connectionRecord.qualityRating,
       messagingLimitTier: connectionRecord.messagingLimitTier,
       verifiedName: connectionRecord.verifiedName,
-      isSandbox: connectionRecord.isSandbox,
       lastConnectedAt: connectionRecord.lastConnectedAt
     }
   };

@@ -1,36 +1,56 @@
-import fs from 'fs';
-import path from 'path';
-import { fileURLToPath } from 'url';
 import QRCode from 'qrcode';
 import pino from 'pino';
-import makeWASocket, { useMultiFileAuthState, DisconnectReason } from '@whiskeysockets/baileys';
+import makeWASocket, { DisconnectReason } from '@whiskeysockets/baileys';
+import { usePersistentAuthState, clearSessionAuth, hasSavedSession, getSafeAuthDir } from './persistentAuthStore.js';
 import { generateGroundedAiResponse } from './aiService.js';
 import { formatPhoneNumber, normalizeRawPhone, isDuplicateMessage } from './whatsappService.js';
 import { optOutCustomer, getMarketingCustomers, updateMarketingCustomer } from './database/marketingDb.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// Multi-session state store (maps sessionId -> session state)
+const activeSessions = new Map();
 
-const AUTH_DIR = path.join(__dirname, 'database', 'baileys_auth');
+/**
+ * Returns or initializes the state object for a given sessionId
+ */
+export function getSessionState(sessionId = 'default') {
+  const cleanId = String(sessionId || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
+  let session = activeSessions.get(cleanId);
+  if (!session) {
+    session = {
+      sessionId: cleanId,
+      status: 'idle', // 'idle' | 'initializing' | 'qr_ready' | 'pairing_code_ready' | 'connected' | 'disconnected' | 'logged_out'
+      qrRaw: null,
+      qrDataUrl: null,
+      qrGeneratedAt: null,
+      qrExpiresAt: null,
+      pairingCode: null,
+      connectedPhone: null,
+      connectedName: null,
+      connectedJid: null,
+      platform: 'WhatsApp Multi-Device',
+      lastConnectedAt: null,
+      lastError: null,
+      reconnectAttempts: 0,
+      activeSocket: null,
+      isExplicitLogout: false
+    };
+    activeSessions.set(cleanId, session);
+  }
+  return session;
+}
 
-// In-memory linked device state
-export const linkedDeviceState = {
-  status: 'idle', // 'idle' | 'initializing' | 'qr_ready' | 'pairing_code_ready' | 'connected' | 'disconnected' | 'logged_out'
-  qrRaw: null,
-  qrDataUrl: null,
-  qrGeneratedAt: null,
-  qrExpiresAt: null,
-  pairingCode: null,
-  connectedPhone: null,
-  connectedName: null,
-  connectedJid: null,
-  platform: null,
-  lastConnectedAt: null,
-  lastError: null,
-  reconnectAttempts: 0,
-  activeSocket: null,
-  isExplicitLogout: false
-};
+// Global linked device state proxy for backwards compatibility with default session
+export const linkedDeviceState = new Proxy({}, {
+  get(target, prop) {
+    const session = getSessionState('default');
+    return session[prop];
+  },
+  set(target, prop, value) {
+    const session = getSessionState('default');
+    session[prop] = value;
+    return true;
+  }
+});
 
 // Architecture inspired by whatsapp-automation reference:
 // - Sequential chat queuing prevents race conditions
@@ -162,22 +182,23 @@ export async function getLinkedDeviceChatSummaries() {
 /**
  * Returns current Linked Device public status
  */
-export function getLinkedDeviceStatus() {
-  const isConnected = linkedDeviceState.status === 'connected' && !!linkedDeviceState.activeSocket;
-  const isQrActive = linkedDeviceState.status === 'qr_ready' && !!linkedDeviceState.qrDataUrl && (linkedDeviceState.qrExpiresAt > Date.now());
+export function getLinkedDeviceStatus(sessionId = 'default') {
+  const session = getSessionState(sessionId);
+  const isConnected = session.status === 'connected' && !!session.activeSocket;
+  const isQrActive = session.status === 'qr_ready' && !!session.qrDataUrl && (session.qrExpiresAt > Date.now());
 
   return {
-    status: isConnected ? 'connected' : (isQrActive ? 'qr_ready' : linkedDeviceState.status),
+    status: isConnected ? 'connected' : (isQrActive ? 'qr_ready' : session.status),
     isConnected,
     isQrReady: isQrActive,
-    qrDataUrl: isQrActive ? linkedDeviceState.qrDataUrl : null,
-    qrExpiresInSeconds: isQrActive ? Math.max(0, Math.round((linkedDeviceState.qrExpiresAt - Date.now()) / 1000)) : 0,
-    pairingCode: linkedDeviceState.pairingCode,
-    connectedPhone: linkedDeviceState.connectedPhone,
-    connectedName: linkedDeviceState.connectedName,
-    platform: linkedDeviceState.platform || 'WhatsApp Multi-Device',
-    lastConnectedAt: linkedDeviceState.lastConnectedAt,
-    lastError: linkedDeviceState.lastError
+    qrDataUrl: isQrActive ? session.qrDataUrl : null,
+    qrExpiresInSeconds: isQrActive ? Math.max(0, Math.round((session.qrExpiresAt - Date.now()) / 1000)) : 0,
+    pairingCode: session.pairingCode,
+    connectedPhone: session.connectedPhone,
+    connectedName: session.connectedName,
+    platform: session.platform || 'WhatsApp Multi-Device',
+    lastConnectedAt: session.lastConnectedAt,
+    lastError: session.lastError
   };
 }
 
@@ -205,49 +226,45 @@ export function extractMessageBody(message) {
 /**
  * Initializes or gets the active Baileys Linked Device session
  */
-export async function startLinkedDeviceSession({ forceNew = false } = {}) {
+export async function startLinkedDeviceSession({ sessionId = 'default', forceNew = false } = {}) {
+  const session = getSessionState(sessionId);
+
   // If already connected and not forcing new, return current state
-  if (linkedDeviceState.status === 'connected' && linkedDeviceState.activeSocket && !forceNew) {
-    return getLinkedDeviceStatus();
+  if (session.status === 'connected' && session.activeSocket && !forceNew) {
+    return getLinkedDeviceStatus(sessionId);
   }
 
   // If already initializing, return current state
-  if (linkedDeviceState.status === 'initializing') {
-    return getLinkedDeviceStatus();
+  if (session.status === 'initializing' && session.activeSocket && !forceNew) {
+    return getLinkedDeviceStatus(sessionId);
   }
 
   // If force new, cleanly close previous socket and wipe auth
   if (forceNew) {
     try {
-      if (linkedDeviceState.activeSocket) {
-        linkedDeviceState.activeSocket.end?.();
-        linkedDeviceState.activeSocket = null;
+      if (session.activeSocket) {
+        session.activeSocket.end?.();
+        session.activeSocket = null;
       }
     } catch (e) {}
     try {
-      if (fs.existsSync(AUTH_DIR)) {
-        fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-      }
+      await clearSessionAuth(sessionId);
     } catch (e) {}
-    linkedDeviceState.status = 'idle';
-    linkedDeviceState.qrRaw = null;
-    linkedDeviceState.qrDataUrl = null;
-    linkedDeviceState.pairingCode = null;
-    linkedDeviceState.connectedPhone = null;
-    linkedDeviceState.connectedName = null;
-    linkedDeviceState.connectedJid = null;
+    session.status = 'idle';
+    session.qrRaw = null;
+    session.qrDataUrl = null;
+    session.pairingCode = null;
+    session.connectedPhone = null;
+    session.connectedName = null;
+    session.connectedJid = null;
+    session.lastError = null;
   }
 
-  // Ensure auth directory exists
-  if (!fs.existsSync(AUTH_DIR)) {
-    fs.mkdirSync(AUTH_DIR, { recursive: true });
-  }
-
-  linkedDeviceState.status = 'initializing';
-  linkedDeviceState.isExplicitLogout = false;
+  session.status = 'initializing';
+  session.isExplicitLogout = false;
 
   try {
-    const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
+    const { state, saveCreds } = await usePersistentAuthState(sessionId);
 
     const sock = makeWASocket({
       auth: state,
@@ -260,7 +277,7 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
       keepAliveIntervalMs: 30000
     });
 
-    linkedDeviceState.activeSocket = sock;
+    session.activeSocket = sock;
 
     // Save auth credentials whenever updated
     sock.ev.on('creds.update', saveCreds);
@@ -272,18 +289,18 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
       // Handle QR code emission
       if (qr) {
         try {
-          linkedDeviceState.qrRaw = qr;
-          linkedDeviceState.qrDataUrl = await QRCode.toDataURL(qr, {
+          session.qrRaw = qr;
+          session.qrDataUrl = await QRCode.toDataURL(qr, {
             margin: 2,
             scale: 8,
             color: { dark: '#0f172a', light: '#ffffff' }
           });
-          linkedDeviceState.qrGeneratedAt = new Date().toISOString();
-          linkedDeviceState.qrExpiresAt = Date.now() + 35000; // 35 seconds validity
-          linkedDeviceState.status = 'qr_ready';
-          console.log('[Linked Device] Fresh QR Code generated. Ready for mobile WhatsApp scan.');
+          session.qrGeneratedAt = new Date().toISOString();
+          session.qrExpiresAt = Date.now() + 35000; // 35 seconds validity
+          session.status = 'qr_ready';
+          console.log(`[Linked Device - ${sessionId}] Fresh QR Code generated. Ready for mobile WhatsApp scan.`);
         } catch (qrErr) {
-          console.error('[Linked Device] Error rendering QR code:', qrErr);
+          console.error(`[Linked Device - ${sessionId}] Error rendering QR code:`, qrErr);
         }
       }
 
@@ -294,19 +311,19 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
         const formattedPhone = formatPhoneNumber(rawPhone);
         const pushName = sock.user?.name || 'My WhatsApp Business';
 
-        linkedDeviceState.status = 'connected';
-        linkedDeviceState.connectedPhone = formattedPhone || `+${rawPhone}`;
-        linkedDeviceState.connectedName = pushName;
-        linkedDeviceState.connectedJid = userJid;
-        linkedDeviceState.platform = 'WhatsApp Web Multi-Device';
-        linkedDeviceState.lastConnectedAt = new Date().toISOString();
-        linkedDeviceState.qrRaw = null;
-        linkedDeviceState.qrDataUrl = null;
-        linkedDeviceState.pairingCode = null;
-        linkedDeviceState.reconnectAttempts = 0;
-        linkedDeviceState.lastError = null;
+        session.status = 'connected';
+        session.connectedPhone = formattedPhone || `+${rawPhone}`;
+        session.connectedName = pushName;
+        session.connectedJid = userJid;
+        session.platform = 'WhatsApp Web Multi-Device';
+        session.lastConnectedAt = new Date().toISOString();
+        session.qrRaw = null;
+        session.qrDataUrl = null;
+        session.pairingCode = null;
+        session.reconnectAttempts = 0;
+        session.lastError = null;
 
-        console.log(`[Linked Device] Successfully linked! Connected as ${formattedPhone} (${pushName})`);
+        console.log(`[Linked Device - ${sessionId}] Successfully linked! Connected as ${formattedPhone} (${pushName})`);
 
         // Synchronize with database
         await syncConnectedStateToDb({
@@ -322,34 +339,32 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
         const reason = lastDisconnect?.error?.output?.payload?.message || lastDisconnect?.error?.message;
         const isLoggedOut = statusCode === DisconnectReason.loggedOut;
 
-        console.warn(`[Linked Device] Connection closed. Status code: ${statusCode}, Reason: ${reason}`);
+        console.warn(`[Linked Device - ${sessionId}] Connection closed. Status code: ${statusCode}, Reason: ${reason}`);
 
-        if (isLoggedOut || linkedDeviceState.isExplicitLogout) {
-          console.log('[Linked Device] Device explicitly logged out from mobile WhatsApp.');
+        if (isLoggedOut || session.isExplicitLogout) {
+          console.log(`[Linked Device - ${sessionId}] Device explicitly logged out from mobile WhatsApp.`);
           try {
-            if (fs.existsSync(AUTH_DIR)) {
-              fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-            }
+            await clearSessionAuth(sessionId);
           } catch (e) {}
-          linkedDeviceState.status = 'logged_out';
-          linkedDeviceState.activeSocket = null;
-          linkedDeviceState.connectedPhone = null;
-          linkedDeviceState.connectedName = null;
-          linkedDeviceState.connectedJid = null;
-          linkedDeviceState.qrDataUrl = null;
+          session.status = 'logged_out';
+          session.activeSocket = null;
+          session.connectedPhone = null;
+          session.connectedName = null;
+          session.connectedJid = null;
+          session.qrDataUrl = null;
 
           await syncDisconnectedStateToDb();
         } else {
           // Temporary drop, attempt reconnection if was previously connected
-          linkedDeviceState.status = 'disconnected';
-          linkedDeviceState.lastError = reason;
-          if (linkedDeviceState.reconnectAttempts < 5) {
-            linkedDeviceState.reconnectAttempts++;
-            const delay = Math.min(3000 * linkedDeviceState.reconnectAttempts, 15000);
-            console.log(`[Linked Device] Attempting auto-reconnect in ${delay}ms (attempt ${linkedDeviceState.reconnectAttempts}/5)...`);
+          session.status = 'disconnected';
+          session.lastError = reason;
+          if (session.reconnectAttempts < 5) {
+            session.reconnectAttempts++;
+            const delay = Math.min(3000 * session.reconnectAttempts, 15000);
+            console.log(`[Linked Device - ${sessionId}] Attempting auto-reconnect in ${delay}ms (attempt ${session.reconnectAttempts}/5)...`);
             setTimeout(() => {
-              startLinkedDeviceSession({ forceNew: false }).catch(err => {
-                console.warn('[Linked Device] Auto-reconnect failed:', err.message);
+              startLinkedDeviceSession({ sessionId, forceNew: false }).catch(err => {
+                console.warn(`[Linked Device - ${sessionId}] Auto-reconnect failed:`, err.message);
               });
             }, delay);
           }
@@ -362,11 +377,11 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
       await handleIncomingMessagesUpsert(sock, event);
     });
 
-    return getLinkedDeviceStatus();
+    return getLinkedDeviceStatus(sessionId);
   } catch (err) {
-    linkedDeviceState.status = 'disconnected';
-    linkedDeviceState.lastError = err.message;
-    console.error('[Linked Device] Failed to initialize Baileys session:', err);
+    session.status = 'disconnected';
+    session.lastError = err.message;
+    console.error(`[Linked Device - ${sessionId}] Failed to initialize Baileys session:`, err);
     throw err;
   }
 }
@@ -374,30 +389,42 @@ export async function startLinkedDeviceSession({ forceNew = false } = {}) {
 /**
  * Request an 8-character pairing code for phone number pairing
  */
-export async function requestLinkedDevicePairingCode(rawPhoneNumber) {
+export async function requestLinkedDevicePairingCode(rawPhoneNumber, sessionId = 'default') {
   const cleanDigits = normalizeRawPhone(rawPhoneNumber);
   if (!cleanDigits || cleanDigits.length < 7) {
     throw new Error('A valid phone number with country code is required (e.g. +1 555-123-4567 or 919876543210).');
   }
 
-  // Ensure session is initialized
-  if (!linkedDeviceState.activeSocket || linkedDeviceState.status === 'connected') {
-    await startLinkedDeviceSession({ forceNew: true });
+  const session = getSessionState(sessionId);
+
+  // If already connected, notify caller
+  if (session.status === 'connected' && session.activeSocket) {
+    return {
+      success: true,
+      alreadyConnected: true,
+      phoneNumber: session.connectedPhone,
+      message: 'WhatsApp session is already connected.'
+    };
   }
 
-  const sock = linkedDeviceState.activeSocket;
+  // Ensure session socket is initialized
+  if (!session.activeSocket || session.status === 'idle' || session.status === 'disconnected') {
+    await startLinkedDeviceSession({ sessionId, forceNew: true });
+  }
+
+  const sock = session.activeSocket;
   if (!sock) {
-    throw new Error('Failed to create pairing session.');
+    throw new Error('Failed to create WhatsApp pairing session.');
   }
 
   try {
     // Wait brief moment for socket connection initialization
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, 1200));
     const code = await sock.requestPairingCode(cleanDigits);
     // Format pairing code as XXXX-XXXX for crisp readability
     const formattedCode = code ? (code.length === 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code) : null;
-    linkedDeviceState.pairingCode = formattedCode;
-    linkedDeviceState.status = 'pairing_code_ready';
+    session.pairingCode = formattedCode;
+    session.status = 'pairing_code_ready';
     return {
       success: true,
       pairingCode: formattedCode,
@@ -410,7 +437,7 @@ export async function requestLinkedDevicePairingCode(rawPhoneNumber) {
       ]
     };
   } catch (err) {
-    console.error('[Linked Device] Error requesting pairing code:', err);
+    console.error(`[Linked Device - ${sessionId}] Error requesting pairing code:`, err);
     throw new Error('Pairing code request failed: ' + err.message);
   }
 }
@@ -418,32 +445,31 @@ export async function requestLinkedDevicePairingCode(rawPhoneNumber) {
 /**
  * Disconnect and unlink the device
  */
-export async function disconnectLinkedDevice() {
-  linkedDeviceState.isExplicitLogout = true;
+export async function disconnectLinkedDevice(sessionId = 'default') {
+  const session = getSessionState(sessionId);
+  session.isExplicitLogout = true;
   try {
-    if (linkedDeviceState.activeSocket) {
+    if (session.activeSocket) {
       try {
-        await linkedDeviceState.activeSocket.logout();
+        await session.activeSocket.logout();
       } catch (e) {
-        linkedDeviceState.activeSocket.end?.();
+        session.activeSocket.end?.();
       }
-      linkedDeviceState.activeSocket = null;
+      session.activeSocket = null;
     }
   } catch (e) {}
 
   try {
-    if (fs.existsSync(AUTH_DIR)) {
-      fs.rmSync(AUTH_DIR, { recursive: true, force: true });
-    }
+    await clearSessionAuth(sessionId);
   } catch (e) {}
 
-  linkedDeviceState.status = 'disconnected';
-  linkedDeviceState.connectedPhone = null;
-  linkedDeviceState.connectedName = null;
-  linkedDeviceState.connectedJid = null;
-  linkedDeviceState.qrRaw = null;
-  linkedDeviceState.qrDataUrl = null;
-  linkedDeviceState.pairingCode = null;
+  session.status = 'disconnected';
+  session.connectedPhone = null;
+  session.connectedName = null;
+  session.connectedJid = null;
+  session.qrRaw = null;
+  session.qrDataUrl = null;
+  session.pairingCode = null;
 
   await syncDisconnectedStateToDb();
 
@@ -457,8 +483,9 @@ export async function disconnectLinkedDevice() {
 /**
  * Send an outbound text message via the active Linked Device socket
  */
-export async function sendLinkedDeviceMessage({ to, text }) {
-  if (linkedDeviceState.status !== 'connected' || !linkedDeviceState.activeSocket) {
+export async function sendLinkedDeviceMessage({ to, text, sessionId = 'default' }) {
+  const session = getSessionState(sessionId);
+  if (session.status !== 'connected' || !session.activeSocket) {
     return {
       success: false,
       code: 'DEVICE_NOT_CONNECTED',
@@ -477,7 +504,7 @@ export async function sendLinkedDeviceMessage({ to, text }) {
 
   const jid = `${cleanDigits}@s.whatsapp.net`;
   try {
-    const result = await linkedDeviceState.activeSocket.sendMessage(jid, { text });
+    const result = await session.activeSocket.sendMessage(jid, { text });
     return {
       success: true,
       messageId: result?.key?.id || `ld-${Date.now()}`,
@@ -485,7 +512,7 @@ export async function sendLinkedDeviceMessage({ to, text }) {
       timestamp: new Date().toISOString()
     };
   } catch (err) {
-    console.error(`[Linked Device] Outbound message to ${cleanDigits} failed:`, err);
+    console.error(`[Linked Device - ${sessionId}] Outbound message to ${cleanDigits} failed:`, err);
     return {
       success: false,
       code: 'SEND_FAILED',
@@ -860,16 +887,16 @@ async function syncDisconnectedStateToDb() {
 /**
  * Auto-restore previous Linked Device session on server reboot if creds exist
  */
-export async function autoRestoreLinkedDeviceSession() {
-  const credsPath = path.join(AUTH_DIR, 'creds.json');
-  if (fs.existsSync(credsPath)) {
-    console.log('[Linked Device] Found existing auth credentials in database/baileys_auth. Restoring session...');
+export async function autoRestoreLinkedDeviceSession(sessionId = 'default') {
+  const has = await hasSavedSession(sessionId);
+  if (has) {
+    console.log(`[Linked Device] Found existing auth credentials for session "${sessionId}". Restoring session...`);
     try {
-      await startLinkedDeviceSession({ forceNew: false });
+      await startLinkedDeviceSession({ sessionId, forceNew: false });
     } catch (e) {
-      console.warn('[Linked Device] Auto-restore notice:', e.message);
+      console.warn(`[Linked Device] Auto-restore notice for "${sessionId}":`, e.message);
     }
   } else {
-    console.log('[Linked Device] No saved credentials found. Idle until user opens Link Device modal.');
+    console.log(`[Linked Device] No saved credentials found for "${sessionId}". Idle until user opens Link Device modal.`);
   }
 }

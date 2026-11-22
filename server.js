@@ -37,7 +37,7 @@ import {
   getLinkedDeviceChatSummaries,
   linkedDeviceState
 } from './linkedDeviceService.js';
-import { generateGroundedAiResponse, generateMarketingAiContent } from './aiService.js';
+import { generateGroundedAiResponse, generateMarketingAiContent, getOpenRouterConfig, sanitizeModelOutput } from './aiService.js';
 import {
   getDatabase,
   sqlGetFullData,
@@ -132,7 +132,7 @@ async function readDb(userEmailOrId = null) {
   return {
     business: { id: 'b101-0001', name: '', description: '', industry: '', supportEmail: '', supportEmailVerified: false, supportPhone: '', address: '', timezone: 'UTC', businessHours: '', currency: 'USD' },
     user: { id: 'u101-0001', email: '', fullName: '', role: 'owner', isEmailVerified: false, emailVerifiedAt: null },
-    whatsapp: { status: 'connected', provider: 'meta_cloud_api', phoneNumber: '+1 555-640-4830', phoneNumberId: '1397511970116821', wabaId: '28339641399044322', webhookVerified: true, isSandbox: false, lastConnectedAt: new Date().toISOString(), graphApiVersion: 'v21.0' },
+    whatsapp: { status: 'connected', provider: 'meta_cloud_api', phoneNumber: '+1 555-640-4830', phoneNumberId: '1397511970116821', wabaId: '28339641399044322', webhookVerified: true, lastConnectedAt: new Date().toISOString(), graphApiVersion: 'v21.0' },
     automation: { autoReplyEnabled: true, welcomeMessage: 'Hello! Thank you for contacting us. How can we help you today?', followupDelayHours: 4, followupMessage: 'Hi! Just following up to see if you have any questions or if we can help you with anything.', confidenceThreshold: 0.75 },
     knowledgeBase: [],
     conversations: [],
@@ -344,6 +344,77 @@ function sendJson(res, statusCode, data) {
   res.end(JSON.stringify(data));
 }
 
+const isServerlessEnvironment = !!(
+  process.env.VERCEL ||
+  process.env.AWS_LAMBDA_FUNCTION_NAME ||
+  process.env.LAMBDA_TASK_ROOT ||
+  process.env.SERVERLESS
+);
+
+const PERSISTENT_BACKEND_URL = (
+  process.env.PERSISTENT_BACKEND_URL ||
+  'http://130.210.21.47:3000'
+).replace(/\/+$/, '');
+
+async function getRawRequestBody(req) {
+  if (req.rawBody) return req.rawBody;
+  if (req.body) {
+    return typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+  }
+  await parseRequestBody(req);
+  return req.rawBody || '';
+}
+
+async function proxyToPersistentBackend(req, res, targetPath, searchParams = '') {
+  const targetUrl = `${PERSISTENT_BACKEND_URL}${targetPath}${searchParams ? `?${searchParams}` : ''}`;
+  
+  const headers = {};
+  for (const [key, val] of Object.entries(req.headers || {})) {
+    if (key.toLowerCase() !== 'host' && key.toLowerCase() !== 'connection' && key.toLowerCase() !== 'content-length') {
+      headers[key] = val;
+    }
+  }
+  headers['x-forwarded-for'] = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '';
+  headers['x-flowpilot-proxy'] = 'vercel-serverless';
+
+  const fetchOptions = {
+    method: req.method,
+    headers,
+    signal: AbortSignal.timeout(15000)
+  };
+
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    const rawBody = await getRawRequestBody(req);
+    if (rawBody) {
+      fetchOptions.body = rawBody;
+      headers['content-type'] = headers['content-type'] || 'application/json';
+    }
+  }
+
+  try {
+    const backendRes = await fetch(targetUrl, fetchOptions);
+    const contentType = backendRes.headers.get('content-type') || 'application/json';
+    const textData = await backendRes.text();
+    
+    res.writeHead(backendRes.status, {
+      'Content-Type': contentType,
+      'Access-Control-Allow-Origin': '*',
+      'Cache-Control': 'no-store'
+    });
+    res.end(textData);
+  } catch (proxyErr) {
+    console.error(`[Serverless Proxy Error] Failed to reach persistent backend (${targetUrl}):`, proxyErr.message);
+    return sendJson(res, 503, {
+      success: false,
+      error: `WhatsApp connection service is temporarily unreachable: ${proxyErr.message}`,
+      status: 'disconnected',
+      isConnected: false,
+      isQrReady: false,
+      persistentBackendUrl: PERSISTENT_BACKEND_URL
+    });
+  }
+}
+
 // --- API HANDLER ---
 export async function handleApiRequest(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -367,6 +438,13 @@ export async function handleApiRequest(req, res) {
     pathname = cleanSeg.startsWith('webhook/') ? `/${cleanSeg}` : `/api/${cleanSeg}`;
   }
 
+  const shouldProxyToBackend = isServerlessEnvironment && process.env.IS_PERSISTENT_SERVER !== 'true';
+
+  // Proxy Baileys persistent socket API routes from serverless (Vercel) to persistent Node.js backend
+  if (shouldProxyToBackend && (pathname.startsWith('/api/whatsapp/device/') || pathname.startsWith('/api/whatsapp/linked-device/'))) {
+    return proxyToPersistentBackend(req, res, pathname, parsedUrl.searchParams?.toString() || '');
+  }
+
   if (pathname === '/api' || pathname === '/api/') {
     return sendJson(res, 200, {
       status: 'healthy',
@@ -380,9 +458,6 @@ export async function handleApiRequest(req, res) {
 
   try {
       // Retired test-account sessions must never fall through to customer APIs.
-      if (pathname === '/api/auth/test' && method === 'POST') {
-        return sendJson(res, 410, { success: false, message: 'The test account has been permanently removed.' });
-      }
       if ((req.headers.cookie || '').split(';').some(part => part.trim().startsWith('flowpilot_sandbox=')) || req.headers['x-flowpilot-sandbox'] === '1') {
         res.setHeader('Cache-Control', 'no-store');
         res.setHeader('Set-Cookie', 'flowpilot_sandbox=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0');
@@ -532,32 +607,10 @@ export async function handleApiRequest(req, res) {
         });
       }
 
-      // 1D. WhatsApp Unified Test Send (POST /api/whatsapp/test-send)
-      if (pathname === '/api/whatsapp/test-send' && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        const targetPhone = payload.to || payload.phoneNumber;
-        const messageText = payload.text || 'Hello! This is a test message from FlowPilot AI.';
-
-        if (!targetPhone) {
-          return sendJson(res, 400, {
-            success: false,
-            message: 'Recipient phone number ("to") is required.'
-          });
-        }
-
-        const db = await readDb();
-        const result = await sendUnifiedWhatsAppMessage({
-          to: targetPhone,
-          text: messageText,
-          db
-        });
-
-        return sendJson(res, result.success ? 200 : 400, result);
-      }
-
-      // 1E. WhatsApp Linked Device: Get Live QR Code & Status (GET /api/whatsapp/device/qr or /api/whatsapp/device/status)
+      // 1D. WhatsApp Linked Device: Get Live QR Code & Status (GET /api/whatsapp/device/qr or /api/whatsapp/device/status)
       if ((pathname === '/api/whatsapp/device/qr' || pathname === '/api/whatsapp/device/status') && (method === 'GET' || method === 'HEAD')) {
-        const status = getLinkedDeviceStatus();
+        const sessionId = parsedUrl.searchParams.get('userId') || parsedUrl.searchParams.get('sessionId') || 'default';
+        const status = getLinkedDeviceStatus(sessionId);
         return sendJson(res, 200, { success: true, ...status });
       }
 
@@ -565,8 +618,9 @@ export async function handleApiRequest(req, res) {
       if (pathname === '/api/whatsapp/device/start' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const forceNew = !!payload.forceNew;
+        const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
         try {
-          const status = await startLinkedDeviceSession({ forceNew });
+          const status = await startLinkedDeviceSession({ sessionId, forceNew });
           return sendJson(res, 200, { success: true, ...status });
         } catch (err) {
           return sendJson(res, 500, { success: false, error: err.message });
@@ -577,11 +631,12 @@ export async function handleApiRequest(req, res) {
       if (pathname === '/api/whatsapp/device/pairing-code' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const phoneNumber = payload.phoneNumber || payload.phone;
+        const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
         if (!phoneNumber) {
           return sendJson(res, 400, { success: false, message: 'Phone number is required to request pairing code.' });
         }
         try {
-          const result = await requestLinkedDevicePairingCode(phoneNumber);
+          const result = await requestLinkedDevicePairingCode(phoneNumber, sessionId);
           return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 400, { success: false, message: err.message });
@@ -590,7 +645,9 @@ export async function handleApiRequest(req, res) {
 
       // 1H. WhatsApp Linked Device: Disconnect & Unlink Device (POST /api/whatsapp/device/disconnect)
       if (pathname === '/api/whatsapp/device/disconnect' && method === 'POST') {
-        const result = await disconnectLinkedDevice();
+        const payload = await parseRequestBody(req);
+        const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
+        const result = await disconnectLinkedDevice(sessionId);
         await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
@@ -600,10 +657,11 @@ export async function handleApiRequest(req, res) {
         const payload = await parseRequestBody(req);
         const targetPhone = payload.to || payload.phoneNumber;
         const text = payload.text || 'Test message via Linked Device';
+        const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
         if (!targetPhone) {
           return sendJson(res, 400, { success: false, message: 'Recipient phone number is required.' });
         }
-        const result = await sendLinkedDeviceMessage({ to: targetPhone, text });
+        const result = await sendLinkedDeviceMessage({ to: targetPhone, text, sessionId });
         return sendJson(res, result.success ? 200 : 400, result);
       }
 
@@ -1130,13 +1188,10 @@ export async function handleApiRequest(req, res) {
 
       if (pathname === '/api/whatsapp/connect' && method === 'POST') {
         const payload = await parseRequestBody(req);
-        const isSandbox = !!payload.isSandbox;
-        const phoneNumber = isSandbox ? '+1 (555) 019-2830' : (payload.phoneNumber || '+1 555-640-4830');
-
         const result = await sqlConnectWhatsAppAccount({
-          phoneNumber,
-          phoneNumberId: isSandbox ? '109845729184' : (payload.phoneNumberId || '1397511970116821'),
-          wabaId: isSandbox ? 'waba_992147102' : (payload.wabaId || '28339641399044322'),
+          phoneNumber: payload.phoneNumber || '+1 555-640-4830',
+          phoneNumberId: payload.phoneNumberId || '1397511970116821',
+          wabaId: payload.wabaId || '28339641399044322',
           accessToken: payload.accessToken,
           appSecret: payload.appSecret
         });
@@ -1145,9 +1200,22 @@ export async function handleApiRequest(req, res) {
       }
 
       if (pathname === '/api/whatsapp/disconnect' && method === 'POST') {
-        try {
-          await disconnectLinkedDevice();
-        } catch (e) {}
+        const payload = await parseRequestBody(req);
+        const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
+        if (shouldProxyToBackend) {
+          try {
+            await fetch(`${PERSISTENT_BACKEND_URL}/api/whatsapp/device/disconnect`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ sessionId }),
+              signal: AbortSignal.timeout(5000)
+            }).catch(() => {});
+          } catch (e) {}
+        } else {
+          try {
+            await disconnectLinkedDevice(sessionId);
+          } catch (e) {}
+        }
         const result = await sqlDisconnectWhatsAppAccount();
         await sqlSyncExportToJson();
         return sendJson(res, 200, result);
@@ -1195,6 +1263,96 @@ export async function handleApiRequest(req, res) {
           phone: payload.phone || db.whatsapp?.phoneNumber || '+1 555-640-4830'
         });
         return sendJson(res, 200, { success: true, ...generated });
+      }
+
+      // 8B.3B AI Assistant Conversational Chat
+      if ((pathname === '/api/ai/chat' || pathname === '/api/marketing/ai-chat') && method === 'POST') {
+        const payload = await parseRequestBody(req);
+        const userMessage = (payload.message || payload.prompt || '').trim();
+        if (!userMessage) {
+          return sendJson(res, 400, { success: false, message: 'Message cannot be empty.' });
+        }
+
+        const db = await readDb();
+        const tone = payload.tone || 'friendly';
+        const language = payload.language || 'en';
+        const history = Array.isArray(payload.conversationHistory) ? payload.conversationHistory : [];
+
+        try {
+          const config = getOpenRouterConfig();
+          if (config.apiKey) {
+            const systemPrompt = `You are FlowPilot AI Assistant, an expert WhatsApp Business and Marketing AI Assistant for "${db.business?.name || 'our business'}" (${db.business?.industry || 'Business'}).
+Your goal is to help business owners write compelling WhatsApp campaigns, craft customer follow-ups, plan promotional events, and advise on WhatsApp marketing strategy.
+Tone: ${tone}. Language preference: ${language}.
+Approved business details:
+${(db.knowledgeBase || []).slice(0, 10).map(k => `[${k.title}]: ${k.content}`).join('\n') || 'General business assistance.'}
+Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points) when suggesting message templates. Keep responses clear, professional, and actionable.`;
+
+            const messages = [
+              { role: 'system', content: systemPrompt },
+              ...history.slice(-8).map(h => ({
+                role: h.sender === 'user' ? 'user' : 'assistant',
+                content: h.text || h.content || ''
+              })),
+              { role: 'user', content: userMessage }
+            ];
+
+            const response = await fetch(`${config.baseUrl}/chat/completions`, {
+              method: 'POST',
+              headers: {
+                'Authorization': `Bearer ${config.apiKey}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://flowpilot.ai',
+                'X-Title': 'FlowPilot AI Assistant'
+              },
+              body: JSON.stringify({
+                model: config.model || 'openrouter/free',
+                messages,
+                temperature: 0.7,
+                max_tokens: 800
+              }),
+              signal: AbortSignal.timeout(20000)
+            });
+
+            if (response.ok) {
+              const data = await response.json();
+              const reply = sanitizeModelOutput(data.choices?.[0]?.message?.content || '');
+              if (reply) {
+                return sendJson(res, 200, {
+                  success: true,
+                  reply,
+                  source: 'openrouter',
+                  model: data.model || config.model
+                });
+              }
+            }
+          }
+        } catch (openRouterErr) {
+          console.warn('[AI Assistant Chat] OpenRouter call failed, falling back:', openRouterErr.message);
+        }
+
+        // Resilient grounded fallback
+        try {
+          const grounded = await generateGroundedAiResponse({
+            userQuery: userMessage,
+            knowledgeBase: db.knowledgeBase || [],
+            business: db.business || {},
+            conversationHistory: history
+          });
+
+          return sendJson(res, 200, {
+            success: true,
+            reply: grounded.replyText,
+            source: grounded.source || 'grounded_rules',
+            matchedKb: grounded.matchedKbTitle || null
+          });
+        } catch (err) {
+          return sendJson(res, 200, {
+            success: true,
+            reply: `Here are some recommendations for your request:\n\n*1. Clear Value:* Keep WhatsApp promotional messages concise with an engaging headline.\n*2. Exclusive Offer:* Share a specific discount or gift to encourage fast action.\n*3. Call-to-Action:* Provide a direct WhatsApp reply prompt or website link.\n\nLet me know if you would like me to draft a specific template for your business!`,
+            source: 'fallback_template'
+          });
+        }
       }
 
       // 8B.4 Marketing Campaigns List
@@ -1309,7 +1467,7 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.8 Customer Management: List
-      if (pathname === '/api/customers' && (method === 'GET' || method === 'HEAD')) {
+      if ((pathname === '/api/customers' || pathname === '/api/marketing/customers') && (method === 'GET' || method === 'HEAD')) {
         const category = parsedUrl.searchParams.get('category') || 'all';
         const consentStatus = parsedUrl.searchParams.get('consentStatus') || 'all';
         const query = parsedUrl.searchParams.get('query') || '';
@@ -1319,7 +1477,7 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.9 Customer Management: Add
-      if (pathname === '/api/customers' && method === 'POST') {
+      if ((pathname === '/api/customers' || pathname === '/api/marketing/customers') && method === 'POST') {
         const payload = await parseRequestBody(req);
         if (!payload.name || !payload.phoneNumber) {
           return sendJson(res, 400, { success: false, message: 'Customer name and valid phone number are required.' });
@@ -1331,8 +1489,8 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.10 Customer Management: Update
-      if (pathname.startsWith('/api/customers/') && method === 'PUT') {
-        const id = pathname.replace('/api/customers/', '');
+      if ((pathname.startsWith('/api/customers/') || pathname.startsWith('/api/marketing/customers/')) && method === 'PUT') {
+        const id = pathname.replace(/^\/api\/(marketing\/)?customers\//, '');
         const payload = await parseRequestBody(req);
         const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
         const customer = (await sqlGetMarketingCustomers({ businessId: account.business?.id })).find(item => item.id === id);
@@ -1343,8 +1501,8 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.11 Customer Management: Delete
-      if (pathname.startsWith('/api/customers/') && method === 'DELETE') {
-        const id = pathname.replace('/api/customers/', '');
+      if ((pathname.startsWith('/api/customers/') || pathname.startsWith('/api/marketing/customers/')) && method === 'DELETE') {
+        const id = pathname.replace(/^\/api\/(marketing\/)?customers\//, '');
         const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
         const customer = (await sqlGetMarketingCustomers({ businessId: account.business?.id })).find(item => item.id === id);
         if (!customer) return sendJson(res, 404, { success: false, message: 'Customer not found.' });
@@ -1354,7 +1512,7 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.12 Customer Management: Import
-      if (pathname === '/api/customers/import' && method === 'POST') {
+      if ((pathname === '/api/customers/import' || pathname === '/api/marketing/customers/import') && method === 'POST') {
         const payload = await parseRequestBody(req);
         if (!payload.consentConfirmed) {
           return sendJson(res, 400, {
@@ -1368,7 +1526,7 @@ export async function handleApiRequest(req, res) {
       }
 
       // 8B.13 Customer Management: Opt-Out / Unsubscribe
-      if (pathname === '/api/customers/opt-out' && method === 'POST') {
+      if ((pathname === '/api/customers/opt-out' || pathname === '/api/marketing/customers/opt-out') && method === 'POST') {
         const payload = await parseRequestBody(req);
         const result = await sqlOptOutCustomer(payload.phoneNumber || payload.id, payload.reason || 'Manual user unsubscribe');
         await sqlSyncExportToJson();

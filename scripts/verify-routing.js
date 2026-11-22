@@ -55,21 +55,50 @@ class MockLocalStorage {
 
 // Set up minimal DOM simulation
 class MockClassList {
-  constructor() {
+  constructor(owner) {
     this.classes = new Set();
+    this.owner = owner;
   }
   add(...cls) {
-    cls.forEach(c => this.classes.add(c));
+    let changed = false;
+    for (const c of cls) {
+      if (!this.classes.has(c)) {
+        this.classes.add(c);
+        changed = true;
+      }
+    }
+    if (changed) {
+      if (this.owner?._origin) {
+        this.owner._origin.classList.add(...cls);
+      }
+      if (this.owner?._clones) {
+        this.owner._clones.forEach(c => c.classList.add(...cls));
+      }
+    }
   }
   remove(...cls) {
-    cls.forEach(c => this.classes.delete(c));
+    let changed = false;
+    for (const c of cls) {
+      if (this.classes.has(c)) {
+        this.classes.delete(c);
+        changed = true;
+      }
+    }
+    if (changed) {
+      if (this.owner?._origin) {
+        this.owner._origin.classList.remove(...cls);
+      }
+      if (this.owner?._clones) {
+        this.owner._clones.forEach(c => c.classList.remove(...cls));
+      }
+    }
   }
   contains(c) {
     return this.classes.has(c);
   }
   toggle(c) {
-    if (this.classes.has(c)) this.classes.delete(c);
-    else this.classes.add(c);
+    if (this.classes.has(c)) this.remove(c);
+    else this.add(c);
   }
 }
 
@@ -77,49 +106,67 @@ class MockElement {
   constructor(id, tagName = 'div') {
     this.id = id;
     this.tagName = tagName;
-    this.classList = new MockClassList();
+    this.classList = new MockClassList(this);
     this.children = [];
     this.attributes = {};
     this.listeners = {};
-    this.textContent = '';
+    this._textContent = '';
     this.innerHTML = '';
     this.value = '';
     this.disabled = false;
+  }
+  set textContent(val) {
+    if (this._textContent === val) return;
+    this._textContent = val;
+    if (this._origin) this._origin.textContent = val;
+    if (this._clones) this._clones.forEach(c => c.textContent = val);
+  }
+  get textContent() {
+    return this._textContent || '';
   }
   setAttribute(k, v) {
     this.attributes[k] = v;
   }
   getAttribute(k) {
-    return this.attributes[k] || null;
+    return (k in this.attributes) ? this.attributes[k] : null;
   }
   addEventListener(event, fn) {
     if (!this.listeners[event]) this.listeners[event] = [];
     this.listeners[event].push(fn);
+    if (this._origin) {
+      this._origin.addEventListener(event, fn);
+    }
   }
   dispatchEvent(event) {
     if (this.listeners[event.type]) {
       this.listeners[event.type].forEach(fn => fn(event));
+    }
+    if (this._clones) {
+      this._clones.forEach(c => c.dispatchEvent(event));
     }
   }
   click() {
     this.dispatchEvent({ type: 'click', preventDefault: () => {} });
   }
   querySelector(selector) {
-    if (selector.startsWith('#')) {
-      const targetId = selector.slice(1);
-      if (this.id === targetId) return this;
-      for (const child of this.children) {
-        const found = child.querySelector(selector);
-        if (found) return found;
-      }
-    }
-    return null;
+    return this.querySelectorAll(selector)[0] || null;
   }
   querySelectorAll(selector) {
     const res = [];
     if (selector.startsWith('.')) {
       const cls = selector.slice(1);
       if (this.classList.contains(cls)) res.push(this);
+    } else if (selector.startsWith('[') && selector.endsWith(']')) {
+      const inside = selector.slice(1, -1);
+      if (inside.includes('=')) {
+        const [attr, val] = inside.split('=').map(s => s.replace(/['"]/g, '').trim());
+        if (this.getAttribute(attr) === val) res.push(this);
+      } else {
+        if (this.getAttribute(inside) !== null) res.push(this);
+      }
+    } else if (selector.startsWith('#')) {
+      const targetId = selector.slice(1);
+      if (this.id === targetId) res.push(this);
     }
     for (const child of this.children) {
       res.push(...child.querySelectorAll(selector));
@@ -134,10 +181,16 @@ class MockElement {
   }
   cloneNode(deep = true) {
     const clone = new MockElement(this.id, this.tagName);
-    this.classList.classes.forEach(c => clone.classList.add(c));
+    this.classList.classes.forEach(c => clone.classList.classes.add(c));
     Object.assign(clone.attributes, this.attributes);
-    clone.textContent = this.textContent;
+    clone._textContent = this._textContent;
     clone.innerHTML = this.innerHTML;
+    clone._origin = this;
+    if (!this._clones) this._clones = [];
+    this._clones.push(clone);
+    for (const [evt, fns] of Object.entries(this.listeners)) {
+      clone.listeners[evt] = [...fns];
+    }
     if (deep) {
       clone.children = this.children.map(c => c.cloneNode(true));
     }
@@ -180,10 +233,52 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   const dashViewWebBtn = new MockElement('dash-view-website-btn', 'button');
   const dashSignoutBtn = new MockElement('dash-signout-btn', 'button');
   const settingsSignoutBtn = new MockElement('settings-signout-btn', 'button');
-  const sectionOverview = new MockElement('section-overview');
-  const sectionInbox = new MockElement('section-inbox');
-  sectionInbox.classList.add('hidden');
-  dashboardView.children.push(dashLogoLink, dashViewWebBtn, dashSignoutBtn, settingsSignoutBtn, sectionOverview, sectionInbox);
+  const dashTitleEl = new MockElement('dash-current-section-title', 'h1');
+
+  // Sidebar navigation buttons
+  const navTabs = [
+    'overview', 'customers', 'inbox', 'campaigns', 
+    'message-creator', 'ai-assistant', 'knowledge-base', 
+    'automation', 'settings'
+  ];
+  const sidebarButtons = {};
+  for (const tab of navTabs) {
+    const btn = new MockElement(`nav-btn-${tab}`, 'button');
+    btn.classList.add('dash-nav-btn', 'text-slate-600');
+    btn.setAttribute('data-dash-tab', tab);
+    sidebarButtons[tab] = btn;
+    dashboardView.children.push(btn);
+  }
+
+  // Dashboard sections
+  const sectionIds = [
+    'overview', 'customers', 'inbox', 'campaigns', 
+    'message-creator', 'ai-assistant', 'knowledge-base', 
+    'automation', 'settings', 'marketing'
+  ];
+  const sections = {};
+  for (const sec of sectionIds) {
+    const secEl = new MockElement(`section-${sec}`, 'section');
+    secEl.classList.add('dash-section');
+    if (sec !== 'overview') {
+      secEl.classList.add('hidden');
+    }
+    sections[sec] = secEl;
+    dashboardView.children.push(secEl);
+  }
+
+  // Quick action buttons in section-overview
+  const actionCustomerBtn = new MockElement('btn-act-customer', 'button');
+  actionCustomerBtn.setAttribute('data-overview-action', 'customer');
+  const actionCreatorBtn = new MockElement('btn-act-creator', 'button');
+  actionCreatorBtn.setAttribute('data-overview-action', 'creator');
+  const actionCampaignBtn = new MockElement('btn-act-campaign', 'button');
+  actionCampaignBtn.setAttribute('data-overview-action', 'campaign');
+  const actionAiBtn = new MockElement('btn-act-ai', 'button');
+  actionAiBtn.setAttribute('data-overview-action', 'ai');
+  sections['overview'].children.push(actionCustomerBtn, actionCreatorBtn, actionCampaignBtn, actionAiBtn);
+
+  dashboardView.children.push(dashLogoLink, dashViewWebBtn, dashSignoutBtn, settingsSignoutBtn, dashTitleEl);
 
   // Policy Layout
   const policyPage = new MockElement('policy-page-view');
@@ -235,6 +330,10 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   const authToggleLabel = new MockElement('auth-toggle-label');
   const authToggleBtn = new MockElement('auth-toggle-btn', 'button');
   const toast = new MockElement('toast');
+  const modalAddCustomer = new MockElement('modal-add-customer');
+  modalAddCustomer.classList.add('hidden');
+  const modalCreateCampaign = new MockElement('modal-create-campaign');
+  modalCreateCampaign.classList.add('hidden');
 
   const elementsById = {
     'app-root': appRoot,
@@ -265,20 +364,31 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     'dash-view-website-btn': dashViewWebBtn,
     'dash-signout-btn': dashSignoutBtn,
     'settings-signout-btn': settingsSignoutBtn,
+    'dash-current-section-title': dashTitleEl,
     'nav-signin-btn': navSigninBtn,
     'nav-dashboard-btn': navDashBtn,
     'nav-privacy-btn': navPrivacyBtn,
     'mobile-nav-signin-btn': mobileNavSigninBtn,
     'mobile-nav-dashboard-btn': mobileNavDashBtn,
     'mobile-nav-privacy-btn': mobileNavPrivacyBtn,
-    'section-overview': sectionOverview,
-    'section-inbox': sectionInbox
+    'section-overview': sections['overview'],
+    'section-customers': sections['customers'],
+    'section-inbox': sections['inbox'],
+    'section-campaigns': sections['campaigns'],
+    'section-message-creator': sections['message-creator'],
+    'section-ai-assistant': sections['ai-assistant'],
+    'section-knowledge-base': sections['knowledge-base'],
+    'section-automation': sections['automation'],
+    'section-settings': sections['settings'],
+    'section-marketing': sections['marketing'],
+    'modal-add-customer': modalAddCustomer,
+    'modal-create-campaign': modalCreateCampaign
   };
 
   const documentMock = {
-    getElementById: (id) => elementsById[id] || null,
-    querySelectorAll: () => [],
-    querySelector: () => null,
+    getElementById: (id) => elementsById[id] || appRoot.querySelector(`#${id}`) || null,
+    querySelectorAll: (sel) => appRoot.querySelectorAll(sel),
+    querySelector: (sel) => appRoot.querySelector(sel),
     addEventListener: () => {},
     documentElement: { lang: 'en' },
     body: { classList: new MockClassList() }
@@ -326,6 +436,15 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     dashSignoutBtn,
     localStorage,
     elementsById,
+    sidebarButtons,
+    sections,
+    dashTitleEl,
+    actionCustomerBtn,
+    actionCreatorBtn,
+    actionCampaignBtn,
+    actionAiBtn,
+    modalAddCustomer,
+    modalCreateCampaign,
     getPath: () => currentPath,
     setPath: (p) => { currentPath = p; },
     back: () => {
@@ -575,6 +694,233 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   assert.strictEqual(env.appRoot.firstElementChild.id, 'landing-page-view');
 
   console.log('✓ 12. Full navigation lifecycle between landing page and policy pages verified.');
+}
+
+// TEST 13: Direct URL navigation (/dashboard/<tab> and /dashboard#<tab>) for all operational views
+{
+  const dashboardTabs = [
+    'overview',
+    'customers',
+    'inbox',
+    'campaigns',
+    'message-creator',
+    'ai-assistant',
+    'knowledge-base',
+    'automation',
+    'settings'
+  ];
+
+  // 1. Direct pathname navigation (/dashboard/<tab>)
+  for (const tab of dashboardTabs) {
+    const env = setupMockEnvironment(`/dashboard/${tab}`, true);
+    const app = new FlowPilotApp();
+
+    assert.strictEqual(env.appRoot.firstElementChild.id, 'dashboard-view', `Direct load /dashboard/${tab} mounts dashboard-view`);
+    assert.strictEqual(app.activeDashTab, tab, `Active tab is ${tab} on /dashboard/${tab}`);
+
+    // Verify active section is visible and other sections are hidden
+    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible on /dashboard/${tab}`);
+    for (const other of dashboardTabs.filter(t => t !== tab)) {
+      assert(env.sections[other].classList.contains('hidden'), `Section #section-${other} is hidden when active tab is ${tab}`);
+    }
+
+    // Verify sidebar navigation button highlighting
+    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Sidebar button for ${tab} has active highlight`);
+    assert(env.sidebarButtons[tab].classList.contains('font-semibold'), `Sidebar button for ${tab} has font-semibold`);
+    for (const other of dashboardTabs.filter(t => t !== tab)) {
+      assert(!env.sidebarButtons[other].classList.contains('bg-slate-100'), `Sidebar button for ${other} is not highlighted`);
+    }
+
+    // Verify header title is updated
+    assert(env.dashTitleEl.textContent.trim().length > 0, `Header title for ${tab} must not be empty`);
+  }
+
+  // 2. Direct hash navigation (/dashboard#<tab>)
+  for (const tab of dashboardTabs) {
+    const env = setupMockEnvironment(`/dashboard#${tab}`, true);
+    const app = new FlowPilotApp();
+
+    assert.strictEqual(env.appRoot.firstElementChild.id, 'dashboard-view', `Direct load /dashboard#${tab} mounts dashboard-view`);
+    assert.strictEqual(app.activeDashTab, tab, `Active tab is ${tab} on /dashboard#${tab}`);
+    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible on /dashboard#${tab}`);
+    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Sidebar button for ${tab} is highlighted on /dashboard#${tab}`);
+  }
+
+  console.log('✓ 13. Direct URL navigation (/dashboard/<tab> and /dashboard#<tab>) verified across all operational tabs without blank screens.');
+}
+
+// TEST 14: Sidebar button click navigation updates URL, section visibility, and header title
+{
+  const env = setupMockEnvironment('/dashboard', true);
+  const app = new FlowPilotApp();
+
+  const clickTabs = [
+    'customers',
+    'inbox',
+    'campaigns',
+    'message-creator',
+    'ai-assistant',
+    'knowledge-base',
+    'automation',
+    'settings',
+    'overview'
+  ];
+
+  for (const tab of clickTabs) {
+    // Click the sidebar button for this tab
+    env.sidebarButtons[tab].click();
+
+    // Verify URL updated to hash
+    assert.strictEqual(env.getPath(), `/dashboard#${tab}`, `URL updated to /dashboard#${tab} after sidebar click`);
+    assert.strictEqual(app.activeDashTab, tab, `app.activeDashTab set to ${tab}`);
+
+    // Verify active section visible, others hidden
+    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible after click`);
+    for (const other of clickTabs.filter(t => t !== tab)) {
+      assert(env.sections[other].classList.contains('hidden'), `Section #section-${other} is hidden after switching to ${tab}`);
+    }
+
+    // Verify button styling
+    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Clicked button for ${tab} is highlighted`);
+    for (const other of clickTabs.filter(t => t !== tab)) {
+      assert(!env.sidebarButtons[other].classList.contains('bg-slate-100'), `Button for ${other} is not highlighted`);
+    }
+
+    // Header title updated
+    assert(env.dashTitleEl.textContent.trim().length > 0, `Header title for ${tab} is set`);
+  }
+
+  console.log('✓ 14. Sidebar navigation correctly switches sections, highlights buttons, and updates titles.');
+}
+
+// TEST 15: Overview quick action buttons navigate to Customers, Message Creator, Campaigns, and AI Assistant
+{
+  const env = setupMockEnvironment('/dashboard', true);
+  const app = new FlowPilotApp();
+
+  // 1. Customer quick action
+  env.actionCustomerBtn.click();
+  assert.strictEqual(app.activeDashTab, 'customers', 'Customer quick action switches to customers tab');
+  assert(!env.sections['customers'].classList.contains('hidden'), 'Customers section visible');
+  assert(!env.modalAddCustomer.classList.contains('hidden'), 'Add customer modal opened');
+
+  // Return to overview
+  app.switchDashboardTab('overview');
+  assert.strictEqual(app.activeDashTab, 'overview');
+
+  // 2. Creator quick action
+  env.actionCreatorBtn.click();
+  assert.strictEqual(app.activeDashTab, 'message-creator', 'Creator quick action switches to message-creator tab');
+  assert(!env.sections['message-creator'].classList.contains('hidden'), 'Message creator section visible');
+
+  // Return to overview
+  app.switchDashboardTab('overview');
+
+  // 3. Campaign quick action
+  env.actionCampaignBtn.click();
+  assert.strictEqual(app.activeDashTab, 'campaigns', 'Campaign quick action switches to campaigns tab');
+  assert(!env.sections['campaigns'].classList.contains('hidden'), 'Campaigns section visible');
+  assert(!env.modalCreateCampaign.classList.contains('hidden'), 'Create campaign modal opened');
+
+  // Return to overview
+  app.switchDashboardTab('overview');
+
+  // 4. AI quick action
+  env.actionAiBtn.click();
+  assert.strictEqual(app.activeDashTab, 'ai-assistant', 'AI quick action switches to ai-assistant tab');
+  assert(!env.sections['ai-assistant'].classList.contains('hidden'), 'AI assistant section visible');
+
+  console.log('✓ 15. Overview quick actions navigate to operational tabs and trigger workflows.');
+}
+
+// TEST 16: Dynamic dashboard header title updates and supports i18n
+{
+  const env = setupMockEnvironment('/dashboard/customers', true);
+  const app = new FlowPilotApp();
+
+  assert.strictEqual(env.dashTitleEl.textContent, 'Customers', 'English title for Customers');
+
+  // Switch to Hindi
+  app.applyLanguage('hi');
+  assert.strictEqual(env.dashTitleEl.textContent, 'ग्राहक', 'Hindi title for Customers');
+
+  // Switch tab while in Hindi
+  app.switchDashboardTab('campaigns');
+  assert.strictEqual(env.dashTitleEl.textContent, 'अभियान', 'Hindi title for Campaigns');
+
+  app.switchDashboardTab('ai-assistant');
+  assert.strictEqual(env.dashTitleEl.textContent, 'एआई सहायक', 'Hindi title for AI Assistant');
+
+  app.switchDashboardTab('message-creator');
+  assert.strictEqual(env.dashTitleEl.textContent, 'संदेश निर्माता', 'Hindi title for Message Creator');
+
+  // Switch back to English
+  app.applyLanguage('en');
+  assert.strictEqual(env.dashTitleEl.textContent, 'Message Creator', 'English title for Message Creator');
+
+  console.log('✓ 16. Dynamic section titles update correctly in both English and Hindi.');
+}
+
+// TEST 17: Fallback on invalid tab paths/hashes defaults to Overview without blank screen
+{
+  // 1. Invalid pathname
+  const env1 = setupMockEnvironment('/dashboard/nonexistent-tab-xyz', true);
+  const app1 = new FlowPilotApp();
+
+  assert.strictEqual(env1.appRoot.firstElementChild.id, 'dashboard-view', 'Dashboard mounted');
+  assert.strictEqual(app1.activeDashTab, 'overview', 'Defaults to overview tab');
+  assert(!env1.sections['overview'].classList.contains('hidden'), 'Overview section is visible');
+
+  // 2. Invalid hash
+  const env2 = setupMockEnvironment('/dashboard#unknown-hash-abc', true);
+  const app2 = new FlowPilotApp();
+
+  assert.strictEqual(env2.appRoot.firstElementChild.id, 'dashboard-view', 'Dashboard mounted');
+  assert.strictEqual(app2.activeDashTab, 'overview', 'Defaults to overview tab');
+  assert(!env2.sections['overview'].classList.contains('hidden'), 'Overview section is visible');
+
+  console.log('✓ 17. Invalid or unknown tabs safely fall back to Overview without blank screens.');
+}
+
+// TEST 18: Browser history navigation across dashboard tabs
+{
+  const env = setupMockEnvironment('/dashboard', true);
+  const app = new FlowPilotApp();
+
+  assert.strictEqual(app.activeDashTab, 'overview');
+
+  // 1. Navigate to /dashboard/customers
+  app.navigateTo('/dashboard/customers');
+  assert.strictEqual(app.activeDashTab, 'customers');
+  assert(!env.sections['customers'].classList.contains('hidden'));
+
+  // 2. Navigate to /dashboard/ai-assistant
+  app.navigateTo('/dashboard/ai-assistant');
+  assert.strictEqual(app.activeDashTab, 'ai-assistant');
+  assert(!env.sections['ai-assistant'].classList.contains('hidden'));
+
+  // 3. Browser Back -> /dashboard/customers
+  env.back();
+  app.handleRouting();
+  assert.strictEqual(env.getPath(), '/dashboard/customers');
+  assert.strictEqual(app.activeDashTab, 'customers');
+  assert(!env.sections['customers'].classList.contains('hidden'));
+
+  // 4. Browser Back -> /dashboard
+  env.back();
+  app.handleRouting();
+  assert.strictEqual(env.getPath(), '/dashboard');
+  assert.strictEqual(app.activeDashTab, 'overview');
+  assert(!env.sections['overview'].classList.contains('hidden'));
+
+  // 5. Browser Forward -> /dashboard/customers
+  env.forward();
+  app.handleRouting();
+  assert.strictEqual(env.getPath(), '/dashboard/customers');
+  assert.strictEqual(app.activeDashTab, 'customers');
+  assert(!env.sections['customers'].classList.contains('hidden'));
+
+  console.log('✓ 18. Browser history back/forward correctly updates dashboard tabs and active views.');
 }
 
 console.log('--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');

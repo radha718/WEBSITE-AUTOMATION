@@ -510,21 +510,6 @@ export async function verifyMetaApiCredentials({
     };
   }
 
-  // Handle mock/sandbox test IDs gracefully without failing offline developer testing
-  if (phoneId === '109845729184' || phoneId === 'sandbox' || token.startsWith('mock_') || token === 'sandbox_token') {
-    return {
-      valid: true,
-      verifiedName: 'FlowPilot Sandbox Store',
-      displayPhoneNumber: '+1 (555) 019-2830',
-      qualityRating: 'HIGH',
-      codeVerificationStatus: 'VERIFIED',
-      phoneNumberId: phoneId,
-      wabaId: wabaId || 'waba_sandbox_992147102',
-      isSandbox: true,
-      message: 'Virtual Sandbox credentials validated successfully.'
-    };
-  }
-
   const endpoint = `https://graph.facebook.com/${version}/${phoneId}?fields=verified_name,code_verification_status,display_phone_number,quality_rating,platform_type,throughput`;
 
   try {

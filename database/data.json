@@ -39,9 +39,9 @@
     "qualityRating": "HIGH",
     "messagingLimitTier": "TIER_1K (1,000 conversations/day)",
     "verifiedName": "FlowPilot Business",
-    "lastConnectedAt": "2026-11-21T15:42:43.039Z",
+    "lastConnectedAt": "2026-11-22T03:55:03.094Z",
     "graphApiVersion": "v21.0",
-    "lastDisconnectedAt": "2026-11-21T15:44:49.972Z"
+    "lastDisconnectedAt": "2026-11-22T12:09:49.951Z"
   },
   "automation": {
     "autoReplyEnabled": true,
@@ -3354,10 +3354,10 @@
       },
       "totalCampaigns": 16,
       "activeCampaignsCount": 0,
-      "totalMessagesSent": 294,
+      "totalMessagesSent": 10,
       "totalDelivered": 0,
       "totalRead": 0,
-      "totalFailed": 348,
+      "totalFailed": 64,
       "engagementRate": null,
       "analyticsAvailable": true,
       "deliveryAnalyticsAvailable": false,

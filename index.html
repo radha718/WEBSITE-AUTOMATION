@@ -728,7 +728,7 @@
             class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap"
           >
             <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-8 0v2"></path><circle cx="12" cy="7" r="4"></circle><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            <span>Customers</span>
+            <span data-i18n="dash_customers">Customers</span>
           </button>
 
           <!-- Inbox -->
@@ -745,15 +745,15 @@
           </button>
 
           <button type="button" data-dash-tab="campaigns" class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap">
-            <svg class="w-4 h-4 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l16-7-7 16-2-7-7-2z"></path><path d="M11 13l4-4"></path></svg><span>Campaigns</span>
+            <svg class="w-4 h-4 text-teal-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l16-7-7 16-2-7-7-2z"></path><path d="M11 13l4-4"></path></svg><span data-i18n="dash_campaigns">Campaigns</span>
           </button>
 
           <button type="button" data-dash-tab="message-creator" class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap">
-            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg><span>Message Creator</span>
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg><span data-i18n="dash_creator">Message Creator</span>
           </button>
 
           <button type="button" data-dash-tab="ai-assistant" class="dash-nav-btn flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 w-full text-left transition-colors whitespace-nowrap">
-            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-3 3.87V14a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3.13A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4Z"></path><path d="M9 13h.01M15 13h.01"></path><path d="M12 18v4M8 22h8"></path></svg><span>AI Assistant</span>
+            <svg class="w-4 h-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 0-4 4v1a4 4 0 0 0-3 3.87V14a4 4 0 0 0 4 4h6a4 4 0 0 0 4-4v-3.13A4 4 0 0 0 16 7V6a4 4 0 0 0-4-4Z"></path><path d="M9 13h.01M15 13h.01"></path><path d="M12 18v4M8 22h8"></path></svg><span data-i18n="dash_ai">AI Assistant</span>
           </button>
 
           <!-- Knowledge Base Tab -->
@@ -843,6 +843,92 @@
             <div class="bg-white border border-slate-200 rounded-xl p-5 sm:p-6"><div class="flex items-center justify-between gap-4 mb-4"><div><h2 class="text-base font-bold text-slate-950">Recent activity</h2><p class="text-xs text-slate-500 mt-1">Campaigns, customer additions, messages, and delivery outcomes.</p></div><button type="button" id="overview-goto-inbox-btn" class="text-xs font-semibold text-sky-700 hover:text-sky-800">Open Inbox</button></div><div id="overview-recent-activity" class="divide-y divide-slate-100"><p class="py-6 text-center text-sm text-slate-500">Loading activity…</p></div></div>
             <aside class="bg-slate-50 border border-slate-200 rounded-xl p-5 sm:p-6"><h2 class="text-base font-bold text-slate-950">Message status</h2><p class="text-xs text-slate-500 mt-1">WhatsApp lifecycle totals from your records.</p><dl class="mt-5 space-y-3"><div class="status-summary-row"><dt>Sent</dt><dd id="overview-status-sent">—</dd></div><div class="status-summary-row"><dt>Delivered</dt><dd id="overview-status-delivered">—</dd></div><div class="status-summary-row"><dt>Read</dt><dd id="overview-status-read">No data available</dd></div><div class="status-summary-row status-summary-failed"><dt>Failed</dt><dd id="overview-status-failed">—</dd></div></dl><div class="mt-5 pt-4 border-t border-slate-200"><p class="text-xs font-semibold text-slate-700">Marketing opt-ins</p><p id="overview-marketing-optins" class="text-sm text-slate-600 mt-1">—</p><p id="overview-engagement" class="text-xs text-slate-500 mt-2">No data available</p></div></aside>
           </section>
+        </div>
+
+
+        <!-- ==================== TAB: CUSTOMERS & CONSENT ==================== -->
+        <div id="section-customers" class="dash-section hidden space-y-6">
+
+          <!-- Compliance Note & Top Action Bar -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+              </div>
+              <div class="text-xs text-slate-600">
+                <span class="font-bold text-slate-900">WhatsApp Opt-in Consent Records</span>
+                <p class="mt-0.5 leading-relaxed">
+                  Under WhatsApp Business Messaging Policy, customers must explicitly opt-in to receive promotional updates. Customers can reply STOP at any time to automatically unsubscribe.
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button type="button" id="btn-open-add-customer-modal" class="btn-primary text-xs py-1.5 px-3">
+                + Add Customer
+              </button>
+              <button type="button" id="btn-open-import-customers-modal" class="btn-secondary text-xs py-1.5 px-3">
+                Import Contacts
+              </button>
+              <button type="button" id="btn-export-customers-csv" class="btn-secondary text-xs py-1.5 px-3 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Customer Directory Card -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+            <!-- Filters -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
+              <div class="flex-1 max-w-sm">
+                <input
+                  type="text"
+                  id="customers-search-input"
+                  class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
+                  placeholder="Search customers by name or phone..."
+                />
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="customers-category-filter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+                  <option value="all">All Categories</option>
+                  <option value="vip">VIP Clients</option>
+                  <option value="leads">Active Leads</option>
+                  <option value="retail">Retail Shoppers</option>
+                  <option value="wholesale">Wholesale</option>
+                  <option value="follow_up">Needs Follow-Up</option>
+                  <option value="inactive">Inactive / Opted-Out</option>
+                </select>
+
+                <select id="customers-consent-filter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700">
+                  <option value="all">All Consent</option>
+                  <option value="opted_in">Opted-In Only</option>
+                  <option value="opted_out">Opted-Out Only</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-400 font-semibold uppercase tracking-wider">
+                    <th class="py-3 px-3">Customer</th>
+                    <th class="py-3 px-3">Phone Number</th>
+                    <th class="py-3 px-3">Category</th>
+                    <th class="py-3 px-3">Consent Status</th>
+                    <th class="py-3 px-3">Consent Source</th>
+                    <th class="py-3 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-table-tbody" class="divide-y divide-slate-100 text-slate-700">
+                  <!-- Injected dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
         </div>
 
 
@@ -977,6 +1063,350 @@
 
             </div>
           </div>
+        </div>
+
+
+        <!-- ==================== TAB: BROADCAST CAMPAIGNS ==================== -->
+        <div id="section-campaigns" class="dash-section hidden space-y-6">
+
+          <!-- Meta Compliance Banner -->
+          <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
+            <svg class="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <div class="text-xs text-emerald-950 space-y-1">
+              <span class="font-bold">Official WhatsApp Business Platform Broadcasting</span>
+              <p class="text-emerald-800 leading-relaxed">
+                Bulk campaigns are dispatched through official Meta Cloud API endpoints. FlowPilot AI strictly enforces customer opt-in consent and respects unsubscribe requests (STOP keywords). Unofficial browser manipulation or scraping is never used.
+              </p>
+            </div>
+          </div>
+
+          <!-- Campaign Manager Card -->
+          <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">Campaign Manager</h3>
+                <p class="text-xs text-slate-500">Monitor message delivery, open rates, and dispatch broadcasts to customer categories.</p>
+              </div>
+              <button type="button" id="btn-open-create-campaign-modal" class="btn-primary text-xs sm:text-sm py-2 px-4">
+                + Create Broadcast Campaign
+              </button>
+            </div>
+
+            <!-- Live Campaigns Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr class="border-b border-slate-200 text-xs text-slate-400 font-semibold uppercase tracking-wider">
+                    <th class="py-3 px-3">Campaign</th>
+                    <th class="py-3 px-3">Type</th>
+                    <th class="py-3 px-3">Target Category</th>
+                    <th class="py-3 px-3">Sent / Delivered</th>
+                    <th class="py-3 px-3">Status</th>
+                    <th class="py-3 px-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="campaigns-full-table-tbody" class="divide-y divide-slate-100 text-slate-700">
+                  <!-- Populated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- ==================== TAB: MESSAGE CREATOR ==================== -->
+        <div id="section-message-creator" class="dash-section hidden space-y-6">
+
+          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Promotional Message Builder</h3>
+                <p class="text-xs text-slate-500">Select a pre-built template or craft custom promotional copy.</p>
+              </div>
+
+              <!-- Category Chips -->
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" class="creator-cat-pill active px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white" data-cat="all">All</button>
+                <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="business_promotion">Business Promo</button>
+                <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="festival_seasonal">Festivals</button>
+                <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="special_offers">Offers &amp; Sales</button>
+                <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="product_launch">Launches</button>
+                <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="customer_followup">Follow-Up</button>
+              </div>
+            </div>
+
+            <!-- Template Carousel Cards -->
+            <div id="creator-templates-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+              <!-- Injected dynamically -->
+            </div>
+          </div>
+
+          <!-- Editor & Mockup Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Message Content &amp; Formatting</span>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" id="creator-ai-rewrite-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200">
+                    <span>✨ AI Enhance Message</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Text Formatting Bar -->
+              <div class="flex flex-wrap items-center gap-1 bg-slate-50 border border-slate-200 p-1.5 rounded-lg text-xs">
+                <button type="button" id="fmt-bold-btn" class="px-2 py-1 font-bold text-slate-700 hover:bg-white rounded" title="Bold (*text*)">*B*</button>
+                <button type="button" id="fmt-italic-btn" class="px-2 py-1 italic text-slate-700 hover:bg-white rounded" title="Italic (_text_)">_I_</button>
+                <button type="button" id="fmt-strike-btn" class="px-2 py-1 line-through text-slate-700 hover:bg-white rounded" title="Strikethrough (~text~)">~S~</button>
+                <button type="button" id="fmt-bullet-btn" class="px-2 py-1 text-slate-700 hover:bg-white rounded" title="Bullet Point">• Bullet</button>
+                <span class="h-4 w-px bg-slate-300 mx-1"></span>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="✨">✨</button>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🚀">🚀</button>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🪔">🪔</button>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🎁">🎁</button>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="⚡">⚡</button>
+                <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="👉">👉</button>
+                <span class="h-4 w-px bg-slate-300 mx-1"></span>
+                <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{name}">+ {Name}</button>
+                <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{business_name}">+ {Business}</button>
+                <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{website_link}">+ {Link}</button>
+              </div>
+
+              <!-- Textarea -->
+              <div>
+                <textarea
+                  id="creator-message-input"
+                  rows="9"
+                  class="w-full text-xs sm:text-sm font-sans border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-emerald-500 leading-relaxed custom-scrollbar"
+                  placeholder="Type or customize your WhatsApp promotional message..."
+                ></textarea>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                  <span>WhatsApp formatting: *bold*, _italic_, ~strike~</span>
+                  <span id="creator-char-count">0 characters</span>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  id="creator-share-wa-btn"
+                  class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all"
+                >
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.777.818 2.789.818 3.183 0 5.769-2.587 5.77-5.767.001-3.182-2.585-5.77-5.769-5.803zm3.364 8.204c-.147.414-.851.782-1.189.833-.339.05-.776.082-2.222-.505-1.745-.71-2.88-2.484-2.967-2.6-.088-.117-.708-.941-.708-1.796 0-.855.449-1.277.608-1.452.16-.175.349-.219.466-.219.117 0 .233.001.335.006.107.005.25-.041.391.299.147.355.503 1.229.546 1.318.044.088.073.191.015.307-.058.116-.088.188-.175.291-.088.102-.185.228-.264.307-.088.087-.18.182-.078.358.102.175.454.749.975 1.213.67.596 1.235.78 1.41.868.175.088.277.073.379-.044.102-.117.437-.51.554-.686.117-.175.234-.146.393-.088.16.059 1.011.477 1.186.564.175.088.291.131.335.204.043.073.043.424-.104.838z"/></svg>
+                  <span>Share on WhatsApp</span>
+                </button>
+                <button type="button" id="creator-copy-btn" class="btn-secondary text-xs sm:text-sm py-2.5 px-3">
+                  Copy Text
+                </button>
+                <button type="button" id="creator-save-campaign-btn" class="btn-secondary text-xs sm:text-sm py-2.5 px-3">
+                  Save as Campaign
+                </button>
+              </div>
+            </div>
+
+            <!-- Right: Live Mockup -->
+            <div class="lg:col-span-5 flex flex-col items-center">
+              <div class="w-full max-w-sm rounded-3xl border-4 border-slate-800 bg-[#E5DDD5] shadow-xl overflow-hidden flex flex-col h-[520px]">
+                <div class="bg-[#075E54] text-white px-3.5 py-3 flex items-center justify-between flex-shrink-0">
+                  <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-emerald-700 border border-white/30 flex items-center justify-center text-xs font-bold text-white uppercase">
+                      FP
+                    </div>
+                    <div>
+                      <span id="creator-mockup-header-title" class="font-bold text-xs truncate max-w-[140px] block">FlowPilot AI</span>
+                      <div class="text-[10px] text-emerald-200">Live WhatsApp Preview</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar flex flex-col justify-end">
+                  <div class="self-end max-w-[90%] bg-[#DCF8C6] text-slate-800 rounded-xl rounded-tr-none p-3 shadow-xs text-xs space-y-1 relative border border-emerald-200/50">
+                    <div id="creator-mockup-bubble-text" class="whitespace-pre-wrap leading-relaxed text-slate-900 font-sans">
+                      <!-- Populated dynamically -->
+                    </div>
+                    <div class="flex items-center justify-end gap-1 text-[10px] text-slate-500 pt-1">
+                      <span>12:35 PM</span>
+                      <svg class="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="currentColor"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+
+        <!-- ==================== TAB: AI ASSISTANT ==================== -->
+        <div id="section-ai-assistant" class="dash-section hidden space-y-6">
+
+          <!-- Header Card -->
+          <div class="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white shadow-md">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-500/30 text-purple-200 border border-purple-500/40 mb-2">
+                  <span>✨ Powered by OpenRouter AI &amp; Knowledge Base</span>
+                </span>
+                <h3 class="text-xl sm:text-2xl font-black text-white tracking-tight">FlowPilot AI Marketing Assistant</h3>
+                <p class="text-xs sm:text-sm text-purple-100/90 mt-1 leading-relaxed max-w-2xl">
+                  Conversational assistant trained on your business details and WhatsApp conversion best practices. Draft messages, plan marketing schedules, or request high-converting copy in English, हिन्दी, or Hinglish.
+                </p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="ai-chat-clear-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/20 text-white border border-white/20 transition-colors">
+                  Clear History
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls Bar: Tone, Language, and Quick Prompts -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tone of Voice</label>
+                <select id="ai-tone-select" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800">
+                  <option value="friendly">Friendly &amp; Warm</option>
+                  <option value="urgent">Urgent &amp; High FOMO</option>
+                  <option value="festive">Festive &amp; Celebratory</option>
+                  <option value="professional">Professional &amp; Structured</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Language</label>
+                <select id="ai-lang-select" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800">
+                  <option value="en">English</option>
+                  <option value="hi">हिन्दी (Hindi - Devanagari)</option>
+                  <option value="hinglish">Hinglish (Chat style)</option>
+                  <option value="both">Bilingual (English + Hindi)</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Preset Prompt Chips -->
+            <div>
+              <span class="block text-xs font-bold text-slate-700 mb-2">Preset Marketing Prompts</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Create a Diwali festive special message with 25% off and free gift box">
+                  🪔 Diwali Festive Bonanza
+                </button>
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write an urgent 48-hour weekend flash sale alert with flat 20% discount">
+                  ⚡ 48-Hour Flash Sale
+                </button>
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Create a Buy 1 Get 1 Free (BOGO) special offer on our best-selling products">
+                  🎁 BOGO Offer
+                </button>
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Suggest 5 proven WhatsApp marketing strategies and schedules for my business">
+                  💡 5 Marketing Strategies
+                </button>
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write a warm, polite customer follow-up message asking if they have any questions">
+                  💬 Customer Follow-Up
+                </button>
+                <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write a catchy business description, tagline, and WhatsApp bio for my business">
+                  ✨ Tagline &amp; Bio
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Conversational Chat Interface -->
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-col overflow-hidden h-[540px]">
+            <!-- Messages Scroll Area -->
+            <div id="ai-chat-messages-container" class="flex-1 p-5 overflow-y-auto space-y-4 custom-scrollbar bg-slate-50/50">
+              <!-- Dynamically populated -->
+            </div>
+
+            <!-- Typing Indicator -->
+            <div id="ai-chat-typing-indicator" class="hidden px-5 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center gap-2 text-xs text-purple-700 font-medium">
+              <span class="w-4 h-4 border-2 border-purple-600 border-t-transparent rounded-full animate-spin"></span>
+              <span>FlowPilot AI is thinking...</span>
+            </div>
+
+            <!-- Chat Input Bar -->
+            <form id="ai-chat-form" class="p-4 bg-white border-t border-slate-200 flex items-end gap-3">
+              <div class="flex-1">
+                <textarea
+                  id="ai-chat-input"
+                  rows="2"
+                  class="w-full text-xs sm:text-sm border border-slate-200 rounded-xl p-2.5 text-slate-900 focus:outline-none focus:border-purple-500 custom-scrollbar resize-none"
+                  placeholder="Ask FlowPilot AI a question, or request a message template... (Enter to send, Shift+Enter for new line)"
+                ></textarea>
+              </div>
+              <button
+                type="submit"
+                id="ai-chat-send-btn"
+                class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow-sm transition-all flex-shrink-0"
+              >
+                <span>Send</span>
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                </svg>
+              </button>
+            </form>
+          </div>
+
+          <!-- Direct Copywriter Generator Tool (Collapsible / Card) -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h4 class="font-bold text-slate-900 text-sm">One-Click AI Copy Generator</h4>
+                <p class="text-xs text-slate-500">Generate and test structured WhatsApp promotional copy with marketing tips.</p>
+              </div>
+              <span id="ai-model-tag" class="text-[11px] font-mono text-purple-700 bg-purple-100 px-2 py-0.5 rounded">openrouter/free</span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div class="lg:col-span-6 space-y-3">
+                <label class="block text-xs font-semibold text-slate-700">Custom Marketing Instructions</label>
+                <textarea
+                  id="ai-prompt-input"
+                  rows="4"
+                  class="w-full text-xs sm:text-sm border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-purple-500"
+                  placeholder="Enter what you want the AI to write, or click one of the preset prompt chips above..."
+                ></textarea>
+                <button
+                  type="button"
+                  id="ai-generate-submit-btn"
+                  class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-md transition-all hover:scale-[1.01]"
+                >
+                  <span id="ai-btn-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
+                  <span id="ai-btn-text">Generate AI WhatsApp Copy</span>
+                </button>
+              </div>
+
+              <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+                <div class="space-y-3">
+                  <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Generated Copy</span>
+                  </div>
+                  <div id="ai-output-box" class="bg-white border border-slate-200 rounded-xl p-4 text-xs sm:text-sm font-sans text-slate-800 whitespace-pre-wrap leading-relaxed max-h-[200px] overflow-y-auto custom-scrollbar">
+                    Click one of the prompt presets or write instructions, then tap "Generate AI WhatsApp Copy".
+                  </div>
+                  <div id="ai-tips-container" class="space-y-1.5 pt-2">
+                    <span class="text-xs font-bold text-slate-700">💡 Marketing Tips:</span>
+                    <ul id="ai-tips-list" class="text-[11px] text-slate-600 space-y-1 list-disc list-inside">
+                      <li>Best sending times: Tuesday &amp; Thursday 10:30 AM – 1:00 PM for maximum WhatsApp open rates.</li>
+                      <li>Include clear call-to-action with your link or invite customers to reply directly.</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-4 border-t border-slate-200">
+                  <button type="button" id="ai-use-in-creator-btn" class="flex-1 btn-primary text-xs py-2 px-3">
+                    Use in Message Creator
+                  </button>
+                  <button type="button" id="ai-share-wa-btn" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">
+                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.777.818 2.789.818 3.183 0 5.769-2.587 5.77-5.767.001-3.182-2.585-5.77-5.769-5.803zm3.364 8.204c-.147.414-.851.782-1.189.833-.339.05-.776.082-2.222-.505-1.745-.71-2.88-2.484-2.967-2.6-.088-.117-.708-.941-.708-1.796 0-.855.449-1.277.608-1.452.16-.175.349-.219.466-.219.117 0 .233.001.335.006.107.005.25-.041.391.299.147.355.503 1.229.546 1.318.044.088.073.191.015.307-.058.116-.088.188-.175.291-.088.102-.185.228-.264.307-.088.087-.18.182-.078.358.102.175.454.749.975 1.213.67.596 1.235.78 1.41.868.175.088.277.073.379-.044.102-.117.437-.51.554-.686.117-.175.234-.146.393-.088.16.059 1.011.477 1.186.564.175.088.291.131.335.204.043.073.043.424-.104.838z"/></svg>
+                    <span>Share on WhatsApp</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
 
 
@@ -1563,378 +1993,6 @@
                 </div>
               </div>
 
-            </div>
-
-          </div>
-
-          <!-- ==================== SUB-VIEW 3: MESSAGE CREATOR ==================== -->
-          <div id="mkt-view-creator" class="mkt-subview hidden space-y-6">
-
-            <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
-                <div>
-                  <h3 class="text-base font-bold text-slate-900">Promotional Message Builder</h3>
-                  <p class="text-xs text-slate-500">Select a pre-built template or craft custom promotional copy.</p>
-                </div>
-
-                <!-- Category Chips -->
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" class="creator-cat-pill active px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white" data-cat="all">All</button>
-                  <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="business_promotion">Business Promo</button>
-                  <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="festival_seasonal">Festivals</button>
-                  <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="special_offers">Offers &amp; Sales</button>
-                  <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="product_launch">Launches</button>
-                  <button type="button" class="creator-cat-pill px-3 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100" data-cat="customer_followup">Follow-Up</button>
-                </div>
-              </div>
-
-              <!-- Template Carousel Cards -->
-              <div id="creator-templates-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
-                <!-- Injected dynamically -->
-              </div>
-            </div>
-
-            <!-- Editor & Mockup Row -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-              <div class="lg:col-span-7 space-y-4">
-                <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Message Content &amp; Formatting</span>
-                  <div class="flex items-center gap-1.5">
-                    <button type="button" id="creator-ai-rewrite-btn" class="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200">
-                      <span>✨ AI Enhance Message</span>
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Text Formatting Bar -->
-                <div class="flex flex-wrap items-center gap-1 bg-slate-50 border border-slate-200 p-1.5 rounded-lg text-xs">
-                  <button type="button" id="fmt-bold-btn" class="px-2 py-1 font-bold text-slate-700 hover:bg-white rounded" title="Bold (*text*)">*B*</button>
-                  <button type="button" id="fmt-italic-btn" class="px-2 py-1 italic text-slate-700 hover:bg-white rounded" title="Italic (_text_)">_I_</button>
-                  <button type="button" id="fmt-strike-btn" class="px-2 py-1 line-through text-slate-700 hover:bg-white rounded" title="Strikethrough (~text~)">~S~</button>
-                  <button type="button" id="fmt-bullet-btn" class="px-2 py-1 text-slate-700 hover:bg-white rounded" title="Bullet Point">• Bullet</button>
-                  <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="✨">✨</button>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🚀">🚀</button>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🪔">🪔</button>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="🎁">🎁</button>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="⚡">⚡</button>
-                  <button type="button" class="fmt-emoji-btn px-1.5 py-1 text-sm hover:bg-white rounded" data-emoji="👉">👉</button>
-                  <span class="h-4 w-px bg-slate-300 mx-1"></span>
-                  <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{name}">+ {Name}</button>
-                  <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{business_name}">+ {Business}</button>
-                  <button type="button" class="fmt-var-btn text-[11px] font-mono px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:border-slate-300" data-var="{website_link}">+ {Link}</button>
-                </div>
-
-                <!-- Textarea -->
-                <div>
-                  <textarea
-                    id="creator-message-input"
-                    rows="9"
-                    class="w-full text-xs sm:text-sm font-sans border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-emerald-500 leading-relaxed custom-scrollbar"
-                    placeholder="Type or customize your WhatsApp promotional message..."
-                  ></textarea>
-                  <div class="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                    <span>WhatsApp formatting: *bold*, _italic_, ~strike~</span>
-                    <span id="creator-char-count">0 characters</span>
-                  </div>
-                </div>
-
-                <!-- Actions -->
-                <div class="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    id="creator-share-wa-btn"
-                    class="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-xs sm:text-sm font-bold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition-all"
-                  >
-                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.777.818 2.789.818 3.183 0 5.769-2.587 5.77-5.767.001-3.182-2.585-5.77-5.769-5.803zm3.364 8.204c-.147.414-.851.782-1.189.833-.339.05-.776.082-2.222-.505-1.745-.71-2.88-2.484-2.967-2.6-.088-.117-.708-.941-.708-1.796 0-.855.449-1.277.608-1.452.16-.175.349-.219.466-.219.117 0 .233.001.335.006.107.005.25-.041.391.299.147.355.503 1.229.546 1.318.044.088.073.191.015.307-.058.116-.088.188-.175.291-.088.102-.185.228-.264.307-.088.087-.18.182-.078.358.102.175.454.749.975 1.213.67.596 1.235.78 1.41.868.175.088.277.073.379-.044.102-.117.437-.51.554-.686.117-.175.234-.146.393-.088.16.059 1.011.477 1.186.564.175.088.291.131.335.204.043.073.043.424-.104.838z"/></svg>
-                    <span>Share on WhatsApp</span>
-                  </button>
-                  <button type="button" id="creator-copy-btn" class="btn-secondary text-xs sm:text-sm py-2.5 px-3">
-                    Copy Text
-                  </button>
-                  <button type="button" id="creator-save-campaign-btn" class="btn-secondary text-xs sm:text-sm py-2.5 px-3">
-                    Save as Campaign
-                  </button>
-                </div>
-              </div>
-
-              <!-- Right: Live Mockup -->
-              <div class="lg:col-span-5 flex flex-col items-center">
-                <div class="w-full max-w-sm rounded-3xl border-4 border-slate-800 bg-[#E5DDD5] shadow-xl overflow-hidden flex flex-col h-[520px]">
-                  <div class="bg-[#075E54] text-white px-3.5 py-3 flex items-center justify-between flex-shrink-0">
-                    <div class="flex items-center gap-2.5">
-                      <div class="w-8 h-8 rounded-full bg-emerald-700 border border-white/30 flex items-center justify-center text-xs font-bold text-white uppercase">
-                        FP
-                      </div>
-                      <div>
-                        <span id="creator-mockup-header-title" class="font-bold text-xs truncate max-w-[140px] block">FlowPilot AI</span>
-                        <div class="text-[10px] text-emerald-200">Live WhatsApp Preview</div>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="flex-1 p-3 overflow-y-auto space-y-3 custom-scrollbar flex flex-col justify-end">
-                    <div class="self-end max-w-[90%] bg-[#DCF8C6] text-slate-800 rounded-xl rounded-tr-none p-3 shadow-xs text-xs space-y-1 relative border border-emerald-200/50">
-                      <div id="creator-mockup-bubble-text" class="whitespace-pre-wrap leading-relaxed text-slate-900 font-sans">
-                        <!-- Populated dynamically -->
-                      </div>
-                      <div class="flex items-center justify-end gap-1 text-[10px] text-slate-500 pt-1">
-                        <span>12:35 PM</span>
-                        <svg class="w-3.5 h-3.5 text-sky-600" viewBox="0 0 24 24" fill="currentColor"><path d="M18 7l-1.41-1.41-6.34 6.34 1.41 1.41L18 7zm4.24-1.41L11.66 16.17 7.48 12l-1.41 1.41L11.66 19l12-12-1.42-1.41zM.41 13.41L6 19l1.41-1.41L1.83 12 .41 13.41z"/></svg>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- ==================== SUB-VIEW 4: AI MARKETING ASSISTANT ==================== -->
-          <div id="mkt-view-ai" class="mkt-subview hidden space-y-6">
-
-            <div class="bg-gradient-to-r from-purple-900 via-indigo-950 to-slate-900 rounded-2xl p-6 text-white shadow-md">
-              <div class="max-w-2xl">
-                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-500/30 text-purple-200 border border-purple-500/40 mb-2">
-                  <span>✨ Powered by OpenRouter AI</span>
-                </span>
-                <h3 class="text-xl sm:text-2xl font-black text-white tracking-tight">AI WhatsApp Marketing Copywriter</h3>
-                <p class="text-xs sm:text-sm text-purple-100/90 mt-1 leading-relaxed">
-                  Let AI craft high-converting festive wishes, 48-hour flash sale copy, catchy taglines, and marketing strategies in English, हिन्दी, or Hinglish.
-                </p>
-              </div>
-            </div>
-
-            <!-- AI Prompt & Controls Grid -->
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-              <div class="lg:col-span-6 space-y-4">
-                <div>
-                  <h4 class="font-bold text-slate-900 text-sm">Preset Marketing Prompts</h4>
-                  <div class="flex flex-wrap gap-2 mt-2">
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Create a Diwali festive special message with 25% off and free gift box">
-                      🪔 Diwali Festive Bonanza
-                    </button>
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write an urgent 48-hour weekend flash sale alert with flat 20% discount">
-                      ⚡ 48-Hour Flash Sale
-                    </button>
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Create a Buy 1 Get 1 Free (BOGO) special offer on our best-selling products">
-                      🎁 BOGO Offer
-                    </button>
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Suggest 5 proven WhatsApp marketing strategies and schedules for my business">
-                      💡 5 Marketing Strategies
-                    </button>
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write a warm, polite customer follow-up message asking if they have any questions">
-                      💬 Customer Follow-Up
-                    </button>
-                    <button type="button" class="ai-preset-chip text-xs px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 hover:text-purple-800 text-slate-700 font-medium transition-colors" data-prompt="Write a catchy business description, tagline, and WhatsApp bio for my business">
-                      ✨ Tagline &amp; Bio
-                    </button>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tone</label>
-                    <select id="ai-tone-select" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800">
-                      <option value="friendly">Friendly &amp; Warm</option>
-                      <option value="urgent">Urgent &amp; High FOMO</option>
-                      <option value="festive">Festive &amp; Celebratory</option>
-                      <option value="professional">Professional &amp; Structured</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Language</label>
-                    <select id="ai-lang-select" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800">
-                      <option value="en">English</option>
-                      <option value="hi">हिन्दी (Hindi - Devanagari)</option>
-                      <option value="hinglish">Hinglish (Chat style)</option>
-                      <option value="both">Bilingual (English + Hindi)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label class="block text-xs font-semibold text-slate-700 mb-1">Custom Marketing Instructions</label>
-                  <textarea
-                    id="ai-prompt-input"
-                    rows="4"
-                    class="w-full text-xs sm:text-sm border border-slate-200 rounded-xl p-3 text-slate-900 focus:outline-none focus:border-purple-500"
-                    placeholder="Enter what you want the AI to write, or click one of the preset prompt chips above..."
-                  ></textarea>
-                </div>
-
-                <button
-                  type="button"
-                  id="ai-generate-submit-btn"
-                  class="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-purple-600 hover:bg-purple-700 shadow-md transition-all hover:scale-[1.01]"
-                >
-                  <span id="ai-btn-spinner" class="hidden w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span>
-                  <span id="ai-btn-text">Generate AI WhatsApp Copy</span>
-                </button>
-              </div>
-
-              <!-- AI Output Display (6 cols) -->
-              <div class="lg:col-span-6 bg-slate-50 border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
-                <div class="space-y-3">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">AI Generated Result</span>
-                    <span id="ai-model-tag" class="text-[11px] font-mono text-purple-700 bg-purple-100 px-2 py-0.5 rounded">openrouter/free</span>
-                  </div>
-
-                  <div id="ai-output-box" class="bg-white border border-slate-200 rounded-xl p-4 text-xs sm:text-sm font-sans text-slate-800 whitespace-pre-wrap leading-relaxed max-h-[260px] overflow-y-auto custom-scrollbar">
-                    Click one of the prompt presets or write instructions, then tap "Generate AI WhatsApp Copy".
-                  </div>
-
-                  <!-- Strategic Tips -->
-                  <div id="ai-tips-container" class="space-y-1.5 pt-2">
-                    <span class="text-xs font-bold text-slate-700">💡 Marketing Tips:</span>
-                    <ul id="ai-tips-list" class="text-[11px] text-slate-600 space-y-1 list-disc list-inside">
-                      <li>Best sending times: Tuesday &amp; Thursday 10:30 AM – 1:00 PM for maximum WhatsApp open rates.</li>
-                      <li>Include clear call-to-action with your link or invite customers to reply directly.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div class="flex items-center gap-2 pt-4 border-t border-slate-200">
-                  <button type="button" id="ai-use-in-creator-btn" class="flex-1 btn-primary text-xs py-2 px-3">
-                    Use in Message Creator
-                  </button>
-                  <button type="button" id="ai-share-wa-btn" class="flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700">
-                    <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.777.818 2.789.818 3.183 0 5.769-2.587 5.77-5.767.001-3.182-2.585-5.77-5.769-5.803zm3.364 8.204c-.147.414-.851.782-1.189.833-.339.05-.776.082-2.222-.505-1.745-.71-2.88-2.484-2.967-2.6-.088-.117-.708-.941-.708-1.796 0-.855.449-1.277.608-1.452.16-.175.349-.219.466-.219.117 0 .233.001.335.006.107.005.25-.041.391.299.147.355.503 1.229.546 1.318.044.088.073.191.015.307-.058.116-.088.188-.175.291-.088.102-.185.228-.264.307-.088.087-.18.182-.078.358.102.175.454.749.975 1.213.67.596 1.235.78 1.41.868.175.088.277.073.379-.044.102-.117.437-.51.554-.686.117-.175.234-.146.393-.088.16.059 1.011.477 1.186.564.175.088.291.131.335.204.043.073.043.424-.104.838z"/></svg>
-                    <span>Share on WhatsApp</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- ==================== SUB-VIEW 5: BROADCAST CAMPAIGNS ==================== -->
-          <div id="mkt-view-broadcast" class="mkt-subview hidden space-y-6">
-
-            <!-- Meta Compliance Banner -->
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 flex items-start gap-3">
-              <svg class="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-              </svg>
-              <div class="text-xs text-emerald-950 space-y-1">
-                <span class="font-bold">Official WhatsApp Business Platform Broadcasting</span>
-                <p class="text-emerald-800 leading-relaxed">
-                  Bulk campaigns are dispatched through official Meta Cloud API endpoints. FlowPilot AI strictly enforces customer opt-in consent and respects unsubscribe requests (STOP keywords). Unofficial browser manipulation or scraping is never used.
-                </p>
-              </div>
-            </div>
-
-            <!-- Campaign Manager Card -->
-            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                <div>
-                  <h3 class="font-bold text-slate-900 text-base">Campaign Manager</h3>
-                  <p class="text-xs text-slate-500">Monitor message delivery, open rates, and dispatch broadcasts to customer categories.</p>
-                </div>
-                <button type="button" id="btn-open-create-campaign-modal" class="btn-primary text-xs sm:text-sm py-2 px-4">
-                  + Create Broadcast Campaign
-                </button>
-              </div>
-
-              <!-- Live Campaigns Table -->
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr class="border-b border-slate-200 text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                      <th class="py-3 px-3">Campaign</th>
-                      <th class="py-3 px-3">Type</th>
-                      <th class="py-3 px-3">Target Category</th>
-                      <th class="py-3 px-3">Sent / Delivered</th>
-                      <th class="py-3 px-3">Status</th>
-                      <th class="py-3 px-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="campaigns-full-table-tbody" class="divide-y divide-slate-100 text-slate-700">
-                    <!-- Populated dynamically -->
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-          </div>
-
-          <!-- ==================== SUB-VIEW 6: CUSTOMERS & CONSENT ==================== -->
-          <div id="mkt-view-customers" class="mkt-subview hidden space-y-6">
-
-            <!-- Compliance Note -->
-            <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex items-start justify-between gap-4">
-              <div class="flex items-start gap-3">
-                <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-                <div class="text-xs text-slate-600">
-                  <span class="font-bold text-slate-900">WhatsApp Opt-in Consent Records</span>
-                  <p class="mt-0.5 leading-relaxed">
-                    Under WhatsApp Business Messaging Policy, customers must explicitly opt-in to receive promotional updates. Customers can reply STOP at any time to automatically unsubscribe.
-                  </p>
-                </div>
-              </div>
-              <div class="flex items-center gap-2 flex-shrink-0">
-                <button type="button" id="btn-open-add-customer-modal" class="btn-primary text-xs py-1.5 px-3">
-                  + Add Customer
-                </button>
-                <button type="button" id="btn-open-import-customers-modal" class="btn-secondary text-xs py-1.5 px-3">
-                  Import Contacts
-                </button>
-              </div>
-            </div>
-
-            <!-- Customer Directory Card -->
-            <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-xs">
-              <!-- Filters -->
-              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-4">
-                <div class="flex-1 max-w-sm">
-                  <input
-                    type="text"
-                    id="customers-search-input"
-                    class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500"
-                    placeholder="Search customers by name or phone..."
-                  />
-                </div>
-                <div class="flex items-center gap-2">
-                  <select id="customers-category-filter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700">
-                    <option value="all">All Categories</option>
-                    <option value="vip">VIP Clients</option>
-                    <option value="leads">Active Leads</option>
-                    <option value="retail">Retail Shoppers</option>
-                    <option value="wholesale">Wholesale</option>
-                    <option value="follow_up">Needs Follow-Up</option>
-                    <option value="inactive">Inactive / Opted-Out</option>
-                  </select>
-
-                  <select id="customers-consent-filter" class="text-xs border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700">
-                    <option value="all">All Consent</option>
-                    <option value="opted_in">Opted-In Only</option>
-                    <option value="opted_out">Opted-Out Only</option>
-                  </select>
-                </div>
-              </div>
-
-              <!-- Table -->
-              <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr class="border-b border-slate-200 text-xs text-slate-400 font-semibold uppercase tracking-wider">
-                      <th class="py-3 px-3">Customer</th>
-                      <th class="py-3 px-3">Phone Number</th>
-                      <th class="py-3 px-3">Category</th>
-                      <th class="py-3 px-3">Consent Status</th>
-                      <th class="py-3 px-3">Consent Source</th>
-                      <th class="py-3 px-3 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody id="customers-table-tbody" class="divide-y divide-slate-100 text-slate-700">
-                    <!-- Injected dynamically -->
-                  </tbody>
-                </table>
-              </div>
             </div>
 
           </div>
@@ -2627,42 +2685,6 @@
             </div>
           </div>
 
-          <!-- Outbound Message Tester Tool -->
-          <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-            <h4 class="font-bold text-slate-900 text-sm mb-1">Official Cloud API Outbound Test Tool</h4>
-            <p class="text-xs text-slate-500 mb-3">Send a test message directly through your Meta WhatsApp Business number to confirm outbound delivery.</p>
-
-            <form id="diag-test-send-form" class="space-y-3 max-w-lg">
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Recipient Phone Number (with Country Code)</label>
-                <input
-                  type="text"
-                  id="diag-test-phone-input"
-                  required
-                  placeholder="e.g. +15551234567 or 919876543210"
-                  class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500 font-mono"
-                />
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Message Text</label>
-                <input
-                  type="text"
-                  id="diag-test-text-input"
-                  value="Hello from FlowPilot AI! WhatsApp Cloud API integration test verified."
-                  class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 focus:outline-none focus:border-sky-500"
-                />
-              </div>
-
-              <div class="flex items-center gap-3">
-                <button type="submit" id="diag-test-send-btn" class="btn-primary text-xs py-2 px-4">
-                  Send Test WhatsApp Message
-                </button>
-                <span id="diag-test-result-indicator" class="text-xs font-medium"></span>
-              </div>
-            </form>
-          </div>
-
           <!-- Live Event Audit Logs -->
           <div class="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
             <h4 class="font-bold text-slate-900 text-sm mb-2">Recent Diagnostic Telemetry Logs</h4>
@@ -2804,25 +2826,7 @@
           </button>
         </div>
 
-        <!-- Safe sandbox test mode -->
-        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50">
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="font-bold text-sm text-slate-800">Virtual Test Sandbox (+1 555-019-2830)</div>
-              <div class="text-xs text-slate-500 mt-0.5">Safe virtual testing number for prototyping without a live Meta account</div>
-            </div>
-            <span class="badge badge-new">Prototype Mode</span>
-          </div>
-          <button
-            type="button"
-            id="modal-connect-sandbox-btn"
-            class="mt-3 w-full btn-secondary text-xs sm:text-sm py-2"
-          >
-            Activate Virtual Sandbox
-          </button>
-        </div>
-
-        <!-- Option 3: Link WhatsApp via QR Code / Multi-Device -->
+        <!-- Option 2: Link WhatsApp via QR Code / Multi-Device -->
         <div class="border border-teal-200 rounded-xl p-4 bg-teal-50/50 hover:border-teal-300 transition-colors">
           <div class="flex items-start justify-between">
             <div>
@@ -3021,34 +3025,47 @@
         <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
       </button>
 
-      <h3 class="font-bold text-lg text-slate-900 mb-1">Add New Customer</h3>
-      <p class="text-xs text-slate-500 mb-4">Add customer contact details and confirm WhatsApp opt-in consent.</p>
+      <h3 id="cust-modal-title" class="font-bold text-lg text-slate-900 mb-1">Add New Customer</h3>
+      <p id="cust-modal-subtitle" class="text-xs text-slate-500 mb-4">Add customer contact details and confirm WhatsApp opt-in consent.</p>
 
       <form id="form-add-customer" class="space-y-4">
+        <input type="hidden" id="cust-edit-id" value="" />
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Full Name</label>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Full Name *</label>
           <input type="text" id="cust-input-name" required class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. Amit Verma" />
         </div>
 
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Phone Number</label>
-          <input type="text" id="cust-input-phone" required class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. +1 555-901-2345 or +91 9876543210" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Phone Number *</label>
+            <input type="text" id="cust-input-phone" required class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. +1 555-901-2345" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+            <input type="email" id="cust-input-email" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. amit@example.com" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Category</label>
+            <select id="cust-input-category" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800 focus:outline-none focus:border-emerald-500">
+              <option value="leads">Active Lead</option>
+              <option value="vip">VIP Client</option>
+              <option value="retail">Retail Shopper</option>
+              <option value="wholesale">Wholesale Buyer</option>
+              <option value="follow_up">Needs Follow-Up</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Opt-In Consent Source</label>
+            <input type="text" id="cust-input-source" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. In-Store / Website" value="Direct In-Store / Website Opt-In" />
+          </div>
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Customer Category</label>
-          <select id="cust-input-category" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-800 focus:outline-none focus:border-emerald-500">
-            <option value="leads">Active Lead</option>
-            <option value="vip">VIP Client</option>
-            <option value="retail">Retail Shopper</option>
-            <option value="wholesale">Wholesale Buyer</option>
-            <option value="follow_up">Needs Follow-Up</option>
-          </select>
-        </div>
-
-        <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1">Opt-In Consent Source</label>
-          <input type="text" id="cust-input-source" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. In-Store Form / Website Signup" value="Direct In-Store / Website Opt-In" />
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Notes / Tags (Optional)</label>
+          <input type="text" id="cust-input-notes" class="w-full text-xs sm:text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:border-emerald-500" placeholder="e.g. Interested in winter collection, wholesale buyer" />
         </div>
 
         <!-- Mandatory WhatsApp Opt-In Consent Confirmation Checkbox -->
@@ -3237,26 +3254,6 @@ Sneha Rao, +15554429910, retail"
       </div>
 
       <div class="space-y-4">
-        <!-- Quick Sandbox Mode Card -->
-        <div class="p-3.5 bg-emerald-50/80 border border-emerald-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
-              <span>🚀 1-Click Virtual Sandbox Mode</span>
-              <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-emerald-200 text-emerald-900">Instant Test</span>
-            </div>
-            <p class="text-[11px] text-emerald-800 mt-0.5">Activate a virtual test number (+1 555-019-2830) for prototyping immediately.</p>
-          </div>
-          <button type="button" id="onboarding-sandbox-quick-btn" class="btn-primary text-xs py-2 px-3 whitespace-nowrap flex-shrink-0">
-            Activate Sandbox
-          </button>
-        </div>
-
-        <div class="relative flex py-1 items-center">
-          <div class="flex-grow border-t border-slate-200"></div>
-          <span class="flex-shrink mx-3 text-xs text-slate-400 uppercase font-semibold">Or Connect Live Meta Account</span>
-          <div class="flex-grow border-t border-slate-200"></div>
-        </div>
-
         <form id="form-onboarding-meta" class="space-y-3.5">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name</label>

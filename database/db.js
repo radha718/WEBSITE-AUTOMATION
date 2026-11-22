@@ -153,7 +153,7 @@ function readFallbackJson() {
   return {
     business: { id: 'b101-0001', name: '', description: '', industry: '', supportEmail: '', supportEmailVerified: false, supportPhone: '', address: '', timezone: 'UTC', businessHours: '', currency: 'USD' },
     user: { id: 'u101-0001', email: 'owner@yourbusiness.com', fullName: 'Business Owner', role: 'owner', isEmailVerified: false, emailVerifiedAt: null, onboardingCompleted: true, onboarding_completed: true, onboardingStatus: 'meta_connected', onboarding_status: 'meta_connected' },
-    whatsapp: { status: 'connected', provider: 'meta_cloud_api', phoneNumber: '+1 555-640-4830', phoneNumberId: '1397511970116821', wabaId: '28339641399044322', webhookVerified: true, isSandbox: false, lastConnectedAt: new Date().toISOString(), graphApiVersion: 'v21.0' },
+    whatsapp: { status: 'connected', provider: 'meta_cloud_api', phoneNumber: '+1 555-640-4830', phoneNumberId: '1397511970116821', wabaId: '28339641399044322', webhookVerified: true, lastConnectedAt: new Date().toISOString(), graphApiVersion: 'v21.0' },
     automation: { autoReplyEnabled: true, welcomeMessage: 'Hello! Thank you for contacting us. How can we help you today?', followupDelayHours: 4, followupMessage: 'Hi! Just following up to see if you have any questions.', confidenceThreshold: 0.75 },
     knowledgeBase: [],
     conversations: [],
@@ -251,7 +251,6 @@ export async function seedInitialDataIfEmpty(db = getFirestoreDb()) {
       phoneNumberId: waDoc.phoneNumberId || '1397511970116821',
       wabaId: waDoc.wabaId || '28339641399044322',
       webhookVerified: Boolean(waDoc.webhookVerified),
-      isSandbox: Boolean(waDoc.isSandbox),
       lastConnectedAt: waDoc.lastConnectedAt || now,
       graphApiVersion: waDoc.graphApiVersion || 'v21.0',
       updatedAt: now

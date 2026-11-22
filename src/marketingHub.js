@@ -88,10 +88,6 @@ export function initMarketing() {
     this.navigateTo('/');
   });
 
-  document.getElementById('onboarding-sandbox-quick-btn')?.addEventListener('click', () => {
-    this.handleOnboardingMetaSandbox();
-  });
-
   document.getElementById('form-onboarding-meta')?.addEventListener('submit', (e) => {
     e.preventDefault();
     this.handleOnboardingMetaSubmit();
@@ -289,16 +285,38 @@ export function initMarketing() {
     this.openCreateCampaignModal(text);
   });
 
-  // 5. AI Marketing Assistant Controls
+  // 5. AI Marketing Assistant & Chat Controls
   document.querySelectorAll('.ai-preset-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       const prompt = chip.getAttribute('data-prompt') || '';
       const promptInput = document.getElementById('ai-prompt-input');
       if (promptInput) {
         promptInput.value = prompt;
-        promptInput.focus();
+      }
+      const chatInput = document.getElementById('ai-chat-input');
+      if (chatInput) {
+        chatInput.value = prompt;
+        chatInput.focus();
       }
     });
+  });
+
+  const aiChatForm = document.getElementById('ai-chat-form');
+  aiChatForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    this.handleSendAiChat();
+  });
+
+  const aiChatInput = document.getElementById('ai-chat-input');
+  aiChatInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      this.handleSendAiChat();
+    }
+  });
+
+  document.getElementById('ai-chat-clear-btn')?.addEventListener('click', () => {
+    this.clearAiChatHistory();
   });
 
   document.getElementById('ai-generate-submit-btn')?.addEventListener('click', () => {
@@ -311,7 +329,7 @@ export function initMarketing() {
     if (text) {
       const creatorInput = document.getElementById('creator-message-input');
       if (creatorInput) creatorInput.value = text;
-      this.switchMarketingSubTab('creator');
+      this.switchDashboardTab('message-creator');
       this.updateCreatorMockup();
       this.showToast('AI copy applied to Message Creator!', 'success');
     }
@@ -348,6 +366,10 @@ export function initMarketing() {
 
   document.getElementById('btn-open-import-customers-modal')?.addEventListener('click', () => {
     this.openImportCustomersModal();
+  });
+
+  document.getElementById('btn-export-customers-csv')?.addEventListener('click', () => {
+    this.exportCustomersCsv();
   });
 
   document.getElementById('form-add-customer')?.addEventListener('submit', (e) => {
@@ -404,6 +426,19 @@ export function initMarketing() {
 // ============================================================================
 
 export function switchMarketingSubTab(subTabName) {
+  const promotedTabs = {
+    'creator': 'message-creator',
+    'ai': 'ai-assistant',
+    'broadcast': 'campaigns',
+    'campaigns': 'campaigns',
+    'customers': 'customers'
+  };
+
+  if (promotedTabs[subTabName] && typeof this.switchDashboardTab === 'function') {
+    this.switchDashboardTab(promotedTabs[subTabName]);
+    return;
+  }
+
   this.activeMarketingSubTab = subTabName;
 
   document.querySelectorAll('.mkt-subnav-btn').forEach(btn => {
@@ -435,7 +470,7 @@ export function switchMarketingSubTab(subTabName) {
       this.renderMessageCreator();
       break;
     case 'ai':
-      this.renderAiMarketingAssistant();
+      this.renderAiAssistant();
       break;
     case 'broadcast':
       this.renderMarketingCampaigns();
@@ -887,6 +922,164 @@ export async function handleGenerateAiMarketingCopy() {
   }
 }
 
+export function renderAiAssistant() {
+  const container = document.getElementById('ai-chat-messages-container');
+  if (!container) return;
+
+  if (!this.aiChatHistory || this.aiChatHistory.length === 0) {
+    const bizName = this.data.business?.name || 'your business';
+    this.aiChatHistory = [
+      {
+        role: 'assistant',
+        content: `👋 Hello! I am your FlowPilot WhatsApp Marketing & Growth Assistant for *${bizName}*.\n\nI can help you:\n• Draft high-converting WhatsApp promotional messages & festive announcements\n• Plan broadcast schedules & customer segmentation strategy\n• Suggest polite follow-up messages for customer enquiries\n• Write marketing copy in English, हिन्दी, or Hinglish\n\nHow can I help you today? Try typing below or click any of the preset prompts above!`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ];
+  }
+
+  container.innerHTML = this.aiChatHistory.map((msg, idx) => {
+    const isUser = msg.role === 'user';
+    return `
+      <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 ${isUser ? 'bg-purple-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'}">
+          <div class="flex items-center justify-between gap-3 mb-1 text-[11px] ${isUser ? 'text-purple-200' : 'text-slate-400'}">
+            <span class="font-bold flex items-center gap-1">
+              ${isUser ? 'You' : '✨ FlowPilot AI'}
+            </span>
+            <span>${msg.timestamp || ''}</span>
+          </div>
+          <div class="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed font-sans">${this.escapeHtml(msg.content)}</div>
+          ${!isUser ? `
+            <div class="flex items-center gap-2 mt-3 pt-2 border-t border-slate-100 text-[11px]">
+              <button type="button" class="btn-chat-copy-text px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📋 Copy
+              </button>
+              <button type="button" class="btn-chat-use-in-creator px-2 py-1 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 font-medium transition-colors" data-msg-idx="${idx}">
+                ✍️ Use in Creator
+              </button>
+              <button type="button" class="btn-chat-share-wa px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📲 Share WhatsApp
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.btn-chat-copy-text').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) this.handleCopyMarketingText(text, 'AI response');
+    });
+  });
+
+  container.querySelectorAll('.btn-chat-use-in-creator').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) {
+        const creatorInput = document.getElementById('creator-message-input');
+        if (creatorInput) creatorInput.value = text;
+        this.switchDashboardTab('message-creator');
+        this.updateCreatorMockup();
+        this.showToast('Copied to Message Creator!', 'success');
+      }
+    });
+  });
+
+  container.querySelectorAll('.btn-chat-share-wa').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) this.handleShareOnWhatsApp(text);
+    });
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+export function renderAiMarketingAssistant() {
+  return renderAiAssistant.call(this);
+}
+
+export async function handleSendAiChat() {
+  const inputEl = document.getElementById('ai-chat-input');
+  const userText = inputEl?.value?.trim() || '';
+  if (!userText) return;
+
+  if (!this.aiChatHistory) this.aiChatHistory = [];
+
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  this.aiChatHistory.push({
+    role: 'user',
+    content: userText,
+    timestamp: timeStr
+  });
+
+  if (inputEl) inputEl.value = '';
+  this.renderAiAssistant();
+
+  const typingIndicator = document.getElementById('ai-chat-typing-indicator');
+  typingIndicator?.classList.remove('hidden');
+
+  const tone = document.getElementById('ai-tone-select')?.value || 'friendly';
+  const language = document.getElementById('ai-lang-select')?.value || 'en';
+
+  try {
+    const historyPayload = this.aiChatHistory.map(m => ({
+      role: m.role,
+      content: m.content
+    }));
+
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: userText,
+        conversationHistory: historyPayload,
+        tone,
+        language
+      })
+    });
+
+    const data = await res.json();
+    typingIndicator?.classList.add('hidden');
+
+    if (data.success && (data.reply || data.content)) {
+      const aiReply = data.reply || data.content;
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: aiReply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    } else {
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: data.message || 'Sorry, I encountered an issue processing your request. Please try again.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    }
+  } catch (err) {
+    typingIndicator?.classList.add('hidden');
+    this.aiChatHistory.push({
+      role: 'assistant',
+      content: `Network error: ${err.message}. Please check your connection and try again.`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    this.renderAiAssistant();
+  }
+}
+
+export function clearAiChatHistory() {
+  this.aiChatHistory = [];
+  this.renderAiAssistant();
+  this.showToast('Chat history cleared', 'info');
+}
+
 // ============================================================================
 // 5. BROADCAST CAMPAIGNS
 // ============================================================================
@@ -1031,7 +1224,10 @@ export async function renderMarketingCustomers() {
     const res = await fetch(`/api/customers?query=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&consentStatus=${encodeURIComponent(consent)}`);
     if (res.ok) {
       const json = await res.json();
-      if (json.success && json.customers) list = json.customers;
+      if (json.success && json.customers) {
+        list = json.customers;
+        this.data.marketingCustomers = list;
+      }
     }
   } catch (e) {
     tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-xs text-red-600">Error loading customers. Please refresh the page.</td></tr>`;
@@ -1079,6 +1275,14 @@ export async function renderMarketingCustomers() {
           </button>
           <button
             type="button"
+            class="btn-edit-cust p-1 text-slate-400 hover:text-slate-800 rounded transition-colors"
+            data-cust-id="${c.id}"
+            title="Edit Customer"
+          >
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" /></svg>
+          </button>
+          <button
+            type="button"
             class="btn-toggle-optout px-2 py-1 text-xs font-medium rounded-md border ${isOptedIn ? 'border-amber-200 text-amber-700 hover:bg-amber-50' : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'} transition-colors"
             data-cust-id="${c.id}"
             data-status="${c.consentStatus}"
@@ -1104,6 +1308,13 @@ export async function renderMarketingCustomers() {
       const name = btn.getAttribute('data-name');
       const text = `Hello ${name}! Reaching out from ${this.data.business?.name || 'our business'}. How can we assist you today?`;
       this.handleShareOnWhatsApp(text, p);
+    });
+  });
+
+  tbody.querySelectorAll('.btn-edit-cust').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.getAttribute('data-cust-id');
+      if (id) this.openEditCustomerModal(id);
     });
   });
 
@@ -1254,48 +1465,161 @@ export async function handleConnectWhatsAppSubmit() {
 
 export function openAddCustomerModal() {
   const modal = document.getElementById('modal-add-customer');
-  modal?.classList.remove('hidden');
+  if (!modal) return;
+
+  const form = document.getElementById('form-add-customer');
+  form?.reset();
+
+  const title = document.getElementById('cust-modal-title');
+  if (title) title.textContent = 'Add New Customer';
+  const subtitle = document.getElementById('cust-modal-subtitle');
+  if (subtitle) subtitle.textContent = 'Add customer contact details and confirm WhatsApp opt-in consent.';
+
+  const editId = document.getElementById('cust-edit-id');
+  if (editId) editId.value = '';
+
+  const consentBox = document.getElementById('cust-consent-checkbox');
+  if (consentBox) consentBox.checked = true;
+
+  modal.classList.remove('hidden');
   const nameInput = document.getElementById('cust-input-name');
   nameInput?.focus();
 }
 
+export function openEditCustomerModal(customerId) {
+  const list = this.data.marketingCustomers || [];
+  const cust = list.find(c => c.id === customerId);
+  if (!cust) return;
+
+  const modal = document.getElementById('modal-add-customer');
+  if (!modal) return;
+
+  const title = document.getElementById('cust-modal-title');
+  if (title) title.textContent = 'Edit Customer';
+  const subtitle = document.getElementById('cust-modal-subtitle');
+  if (subtitle) subtitle.textContent = 'Update customer contact details and consent status.';
+
+  const editId = document.getElementById('cust-edit-id');
+  if (editId) editId.value = cust.id;
+
+  const nameInput = document.getElementById('cust-input-name');
+  if (nameInput) nameInput.value = cust.name || '';
+
+  const phoneInput = document.getElementById('cust-input-phone');
+  if (phoneInput) phoneInput.value = cust.phoneNumber || '';
+
+  const emailInput = document.getElementById('cust-input-email');
+  if (emailInput) emailInput.value = cust.email || '';
+
+  const catSelect = document.getElementById('cust-input-category');
+  if (catSelect) catSelect.value = cust.category || 'leads';
+
+  const sourceInput = document.getElementById('cust-input-source');
+  if (sourceInput) sourceInput.value = cust.consentSource || 'Direct Opt-In';
+
+  const notesInput = document.getElementById('cust-input-notes');
+  if (notesInput) notesInput.value = cust.notes || '';
+
+  const consentBox = document.getElementById('cust-consent-checkbox');
+  if (consentBox) consentBox.checked = cust.consentStatus === 'opted_in';
+
+  modal.classList.remove('hidden');
+  nameInput?.focus();
+}
+
 export async function handleAddCustomerSubmit() {
-  const name = document.getElementById('cust-input-name')?.value || '';
-  const phone = document.getElementById('cust-input-phone')?.value || '';
+  const editId = document.getElementById('cust-edit-id')?.value || '';
+  const name = document.getElementById('cust-input-name')?.value?.trim() || '';
+  const phone = document.getElementById('cust-input-phone')?.value?.trim() || '';
+  const email = document.getElementById('cust-input-email')?.value?.trim() || null;
   const category = document.getElementById('cust-input-category')?.value || 'leads';
   const source = document.getElementById('cust-input-source')?.value || 'Direct Opt-In';
+  const notes = document.getElementById('cust-input-notes')?.value?.trim() || null;
   const consent = document.getElementById('cust-consent-checkbox')?.checked;
 
-  if (!consent) {
+  if (!consent && !editId) {
     this.showToast('Customer opt-in consent confirmation is mandatory.', 'warning');
     return;
   }
 
+  const payload = {
+    name,
+    phoneNumber: phone,
+    email,
+    category,
+    consentStatus: consent ? 'opted_in' : 'opted_out',
+    consentSource: source,
+    notes
+  };
+
   try {
-    const res = await fetch('/api/customers', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name,
-        phoneNumber: phone,
-        category,
-        consentStatus: 'opted_in',
-        consentSource: source
-      })
-    });
+    let res;
+    if (editId) {
+      res = await fetch(`/api/customers/${encodeURIComponent(editId)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } else {
+      res = await fetch('/api/customers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
 
     const data = await res.json();
     if (data.success) {
       document.getElementById('modal-add-customer')?.classList.add('hidden');
       document.getElementById('form-add-customer')?.reset();
-      this.showToast(`Added customer "${name}" with confirmed opt-in!`, 'success');
+      this.showToast(editId ? `Customer "${name}" updated!` : `Added customer "${name}" with confirmed opt-in!`, 'success');
       this.renderMarketingCustomers();
       this.renderMarketingOverview();
     } else {
       this.showToast(`Error: ${data.message}`, 'error');
     }
   } catch (err) {
-    this.showToast(`Failed to add customer: ${err.message}`, 'error');
+    this.showToast(`Failed to save customer: ${err.message}`, 'error');
+  }
+}
+
+export async function exportCustomersCsv() {
+  try {
+    const res = await fetch('/api/customers');
+    const json = await res.json();
+    const list = json.success && Array.isArray(json.customers) ? json.customers : (this.data.marketingCustomers || []);
+
+    if (!list.length) {
+      this.showToast('No customer records to export.', 'warning');
+      return;
+    }
+
+    const headers = ['Name', 'Phone Number', 'Email', 'Category', 'Consent Status', 'Consent Source', 'Notes', 'Created At'];
+    const rows = list.map(c => [
+      `"${(c.name || '').replace(/"/g, '""')}"`,
+      `"${(c.phoneNumber || '').replace(/"/g, '""')}"`,
+      `"${(c.email || '').replace(/"/g, '""')}"`,
+      `"${(c.category || '').replace(/"/g, '""')}"`,
+      `"${(c.consentStatus || '').replace(/"/g, '""')}"`,
+      `"${(c.consentSource || '').replace(/"/g, '""')}"`,
+      `"${(c.notes || '').replace(/"/g, '""')}"`,
+      `"${(c.createdAt || c.optedInAt || '').replace(/"/g, '""')}"`
+    ]);
+
+    const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `flowpilot-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    this.showToast(`Successfully exported ${list.length} customers to CSV!`, 'success');
+  } catch (err) {
+    this.showToast(`Failed to export CSV: ${err.message}`, 'error');
   }
 }
 
@@ -1690,36 +2014,73 @@ export async function refreshLinkedDeviceQr() {
   const loading = document.getElementById('onb-qr-loading');
   const img = document.getElementById('onb-qr-image');
   const status = document.getElementById('onb-qr-status');
+  const timer = document.getElementById('onb-qr-timer');
   if (loading) loading.classList.remove('hidden');
   if (img) img.classList.add('hidden');
+  if (timer) timer.textContent = '';
   if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Refreshing QR code...</span>';
 
   try {
-    await fetch('/api/whatsapp/device/start', {
+    const res = await fetch('/api/whatsapp/device/start', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ forceNew: true })
+      body: JSON.stringify({ forceNew: true, userId: this.data.user?.id || 'default' })
     });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Failed to initialize session'}</span>`;
+      }
+      return;
+    }
     await fetchLinkedDeviceStatusOnce.call(this);
   } catch (err) {
     console.error('Failed to refresh QR:', err);
+    if (loading) loading.classList.add('hidden');
+    if (status) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">Network error: ${err.message}</span>`;
+    }
   }
 }
 
-export async function fetchLinkedDeviceStatusOnce() {
-  try {
-    const res = await fetch('/api/whatsapp/device/qr');
-    if (!res.ok) return;
-    const data = await res.json();
-    if (!data.success) return;
+let isAutoRefreshingQr = false;
 
+export async function fetchLinkedDeviceStatusOnce() {
+  const userId = this.data.user?.id || 'default';
+  try {
+    const res = await fetch(`/api/whatsapp/device/qr?userId=${encodeURIComponent(userId)}`);
     const img = document.getElementById('onb-qr-image');
     const loading = document.getElementById('onb-qr-loading');
     const timer = document.getElementById('onb-qr-timer');
     const status = document.getElementById('onb-qr-status');
 
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${errData.error || `Server error (${res.status})`}</span>`;
+      }
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.success) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Connection failed'}</span>`;
+      }
+      return;
+    }
+
     if (data.isConnected) {
       stopLinkedDevicePolling.call(this);
+      if (loading) loading.classList.add('hidden');
+      if (img) img.classList.add('hidden');
+      if (timer) timer.textContent = '';
+      if (status) {
+        status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-bold">Connected successfully!</span>';
+      }
       await handleLinkedDeviceAutoConnect.call(this, data);
       return;
     }
@@ -1732,21 +2093,40 @@ export async function fetchLinkedDeviceStatusOnce() {
       if (loading) loading.classList.add('hidden');
       if (timer) timer.textContent = `Expires in ${data.qrExpiresInSeconds}s`;
       if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Scan QR code with WhatsApp</span>';
+
+      // Auto-refresh when QR countdown reaches zero
+      if (data.qrExpiresInSeconds <= 1 && !isAutoRefreshingQr) {
+        isAutoRefreshingQr = true;
+        setTimeout(async () => {
+          try {
+            await refreshLinkedDeviceQr.call(this);
+          } finally {
+            isAutoRefreshingQr = false;
+          }
+        }, 1500);
+      }
+    } else if (data.status === 'pairing_code_ready') {
+      if (loading) loading.classList.add('hidden');
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Enter pairing code in WhatsApp</span>';
     } else {
-      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Initializing session...</span>';
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Initializing WhatsApp session...</span>';
     }
   } catch (e) {
-    // ignore temporary error
+    const status = document.getElementById('onb-qr-status');
+    if (status && !document.getElementById('onb-qr-image')?.src) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Connecting to WhatsApp gateway...</span>`;
+    }
   }
 }
 
 export function startLinkedDevicePolling() {
   stopLinkedDevicePolling.call(this);
 
+  const userId = this.data.user?.id || 'default';
   fetch('/api/whatsapp/device/start', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ forceNew: false })
+    body: JSON.stringify({ forceNew: false, userId })
   }).then(() => {
     fetchLinkedDeviceStatusOnce.call(this);
   }).catch(() => {});
@@ -1800,9 +2180,12 @@ export async function handleRequestPairingCode() {
   const codeDisplay = document.getElementById('onb-pairing-code-display');
   const submitBtn = document.getElementById('onb-pairing-submit-btn');
 
-  const phone = phoneInput?.value?.trim();
-  if (!phone) {
-    this.showToast('Please enter your WhatsApp phone number with country code.', 'warning');
+  const rawPhone = phoneInput?.value?.trim() || '';
+  const cleanPhone = rawPhone.replace(/[^\d+]/g, '');
+  const digitsOnly = cleanPhone.replace(/\D/g, '');
+
+  if (!digitsOnly || digitsOnly.length < 7) {
+    this.showToast('Please enter a valid phone number with country code (e.g. +1 555-640-4830 or +91 9876543210).', 'warning');
     return;
   }
 
@@ -1815,13 +2198,16 @@ export async function handleRequestPairingCode() {
     const res = await fetch('/api/whatsapp/device/pairing-code', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phoneNumber: phone })
+      body: JSON.stringify({
+        phoneNumber: cleanPhone,
+        userId: this.data.user?.id || 'default'
+      })
     });
     const data = await res.json();
     if (data.success && data.pairingCode) {
       if (codeDisplay) codeDisplay.textContent = data.pairingCode;
       if (codeBox) codeBox.classList.remove('hidden');
-      this.showToast('Pairing code generated! Enter this code in WhatsApp.', 'success');
+      this.showToast('Pairing code generated! Enter this code in WhatsApp on your phone.', 'success');
       this.startLinkedDevicePolling();
     } else {
       this.showToast(data.message || data.error || 'Failed to get pairing code', 'error');
@@ -1919,44 +2305,6 @@ export function openOnboardingLinkModal() {
   this.startLinkedDevicePolling();
 }
 
-export async function handleOnboardingMetaSandbox() {
-  this.showToast('Connecting virtual test sandbox (+1 555-019-2830)...', 'info');
-
-  try {
-    const res = await fetch('/api/onboarding/connect-meta', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId: this.data.user?.id,
-        businessName: this.data.business?.name || 'FlowPilot Sandbox Store',
-        isSandbox: true
-      })
-    });
-
-    const data = await res.json();
-    if (data.success) {
-      if (this.data.user) {
-        this.data.user.onboardingCompleted = true;
-        this.data.user.onboarding_completed = true;
-        this.data.user.onboardingStatus = 'meta_connected';
-        this.data.user.onboarding_status = 'meta_connected';
-        this.data.user.onboardingSkipped = false;
-        this.data.user.onboarding_skipped = false;
-      }
-      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.connection, status: 'connected' };
-      this.saveDataLocally();
-
-      document.getElementById('modal-onboarding-meta')?.classList.add('hidden');
-      this.showToast('Virtual WhatsApp Sandbox activated successfully!', 'success');
-      this.navigateTo('/dashboard');
-    } else {
-      this.showToast(`Sandbox activation failed: ${data.message}`, 'error');
-    }
-  } catch (err) {
-    this.showToast(`Error: ${err.message}`, 'error');
-  }
-}
-
 export async function handleOnboardingMetaSubmit() {
   const bizName = document.getElementById('onb-meta-biz-name')?.value || '';
   const phone = document.getElementById('onb-meta-phone')?.value || '';
@@ -1980,8 +2328,7 @@ export async function handleOnboardingMetaSubmit() {
         phoneNumber: phone,
         phoneNumberId: phoneId,
         wabaId,
-        accessToken: token,
-        isSandbox: false
+        accessToken: token
       })
     });
 
