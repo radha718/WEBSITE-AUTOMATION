@@ -27,7 +27,6 @@ export interface PromptScenario {
 interface WhatsAppAgentChatBoxProps {
   lang: 'en' | 'hi';
   onConnectWhatsApp: () => void;
-  activeScenarioTrigger?: string | null;
 }
 
 const SCENARIOS_EN: PromptScenario[] = [
@@ -109,7 +108,6 @@ const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
 export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
   lang,
   onConnectWhatsApp,
-  activeScenarioTrigger,
 }) => {
   const prefersReducedMotion = usePrefersReducedMotion();
   const scenarios = lang === 'hi' ? SCENARIOS_HI : SCENARIOS_EN;
@@ -118,7 +116,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
   const [inputValue, setInputValue] = useState('');
   const [isFocused, setIsFocused] = useState(false);
   const [attachedFile, setAttachedFile] = useState<string | null>(null);
-  const [isListening, setIsListening] = useState(false);
   const [agentPhase, setAgentPhase] = useState<'idle' | 'thinking' | 'revealed'>('idle');
   const [activeResult, setActiveResult] = useState<PromptScenario | null>(null);
 
@@ -142,16 +139,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
     return () => window.clearInterval(interval);
   }, [isFocused, inputValue, agentPhase, scenarios.length]);
 
-  // Allow clicking the top announcement badge to jump straight to Parent Updates preview
-  useEffect(() => {
-    if (!activeScenarioTrigger) return;
-    const targetIndex = scenarios.findIndex((s) => s.id === activeScenarioTrigger);
-    if (targetIndex >= 0) {
-      triggerScenarioRun(scenarios[targetIndex], targetIndex);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeScenarioTrigger]);
-
   useEffect(() => {
     return () => {
       if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -165,7 +152,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
     if (typeof index === 'number') setScenarioIdx(index);
     setInputValue('');
     setIsFocused(false);
-    setIsListening(false);
     setAttachedFile(scenario.attachmentName || null);
     setActiveResult(scenario);
     setAgentPhase('thinking');
@@ -186,7 +172,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
     }
 
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    setIsListening(false);
 
     const customResult: PromptScenario = {
       id: 'custom',
@@ -218,30 +203,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
     );
   };
 
-  const handleAttachToggle = () => {
-    setAttachedFile((prev) =>
-      prev ? null : currentScenario.attachmentName || 'Admissions_Brochure_2026.pdf'
-    );
-  };
-
-  const handleMicToggle = () => {
-    if (isListening) {
-      setIsListening(false);
-      return;
-    }
-    setIsListening(true);
-    setIsFocused(true);
-    const voicePrompt =
-      lang === 'hi'
-        ? 'क्या शनिवार सुबह 11 बजे कक्षा 9 एडमिशन काउंसलिंग के लिए स्लॉट खाली है?'
-        : 'Send attendance summary to Grade 10 parents and confirm Saturday’s parent-teacher slots';
-    window.setTimeout(() => {
-      setInputValue(voicePrompt);
-      setIsListening(false);
-      textareaRef.current?.focus();
-    }, 650);
-  };
-
   const statusText =
     agentPhase === 'thinking'
       ? activeResult?.thinkingLabel ||
@@ -249,10 +210,6 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
       : agentPhase === 'revealed'
       ? activeResult?.statusDelivered ||
         (lang === 'hi' ? 'डिलीवर हुआ' : 'Delivered automatically')
-      : isListening
-      ? lang === 'hi'
-        ? 'वॉइस नोट सुन रहे हैं…'
-        : 'Listening to voice note…'
       : lang === 'hi'
       ? 'व्हाट्सएप एजेंट सक्रिय'
       : 'WhatsApp Agent ready';
@@ -399,86 +356,71 @@ export const WhatsAppAgentChatBox: React.FC<WhatsAppAgentChatBoxProps> = ({
             )}
           </AnimatePresence>
 
-          {/* Bottom Composer Toolbar: Pikaicons Attach + Mic on left, Send CTA on right */}
+          {/* Bottom Composer Toolbar: Non-interactive Attach, Mic, scenario labels, and Send */}
           <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-2.5">
             <div className="flex items-center gap-1.5">
-              {/* Attach Icon (Pikaicons) */}
-              <button
-                type="button"
-                onClick={handleAttachToggle}
-                title={lang === 'hi' ? 'ब्रोशर या फीस शीट जोड़ें' : 'Attach brochure or fee schedule'}
-                aria-label={lang === 'hi' ? 'फ़ाइल संलग्न करें' : 'Attach file'}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] shadow-sm shadow-black/5 ring-1 transition-[transform,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/50 ${
+              {/* Attach Icon (Pikaicons, non-interactive) */}
+              <span
+                aria-hidden="true"
+                className={`pointer-events-none select-none inline-flex h-8 w-8 items-center justify-center rounded-[10px] shadow-sm shadow-black/5 ring-1 ${
                   attachedFile
                     ? 'bg-[#25D366]/10 text-[#128C4E] ring-[#25D366]/30'
-                    : 'bg-white text-neutral-600 ring-black/10 hover:bg-neutral-100 hover:text-neutral-900'
+                    : 'bg-white text-neutral-600 ring-black/10'
                 }`}
               >
                 <PikaIcon icon={PaperclipVerticalIcon} size={16} strokeWidth={1.65} aria-hidden="true" />
-              </button>
+              </span>
 
-              {/* Mic Icon (Pikaicons) */}
-              <button
-                type="button"
-                onClick={handleMicToggle}
-                title={lang === 'hi' ? 'वॉइस नोट रिकॉर्ड करें' : 'Dictate WhatsApp update'}
-                aria-label={lang === 'hi' ? 'माइक चालू करें' : 'Voice input'}
-                className={`inline-flex h-8 w-8 items-center justify-center rounded-[10px] shadow-sm shadow-black/5 ring-1 transition-[transform,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/50 ${
-                  isListening
-                    ? 'bg-[#25D366] text-white ring-[#16A34A]'
-                    : 'bg-white text-neutral-600 ring-black/10 hover:bg-neutral-100 hover:text-neutral-900'
-                }`}
+              {/* Mic Icon (Pikaicons, non-interactive) */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none select-none inline-flex h-8 w-8 items-center justify-center rounded-[10px] bg-white text-neutral-600 shadow-sm shadow-black/5 ring-1 ring-black/10"
               >
                 <PikaIcon icon={MicOnIcon} size={16} strokeWidth={1.65} aria-hidden="true" />
-              </button>
+              </span>
 
-              {/* Quick scenario pills (desktop/tablet) */}
+              {/* Quick scenario pills (desktop/tablet, non-interactive labels) */}
               <div className="ml-1 hidden items-center gap-1 sm:flex">
                 {scenarios.map((scenario, idx) => {
                   const isActive =
                     (agentPhase !== 'idle' && activeResult?.id === scenario.id) ||
                     (agentPhase === 'idle' && scenarioIdx === idx && !inputValue);
                   return (
-                    <button
+                    <span
                       key={scenario.id}
-                      type="button"
-                      onClick={() => triggerScenarioRun(scenario, idx)}
-                      className={`rounded-full px-2.5 py-1 text-[12px] font-medium tracking-[-0.01em] transition-[transform,background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/50 ${
+                      className={`pointer-events-none select-none rounded-full px-2.5 py-1 text-[12px] font-medium tracking-[-0.01em] transition-[background-color,color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
                         isActive
                           ? 'bg-neutral-900 text-white shadow-sm shadow-black/10'
-                          : 'bg-white text-neutral-600 ring-1 ring-black/10 hover:bg-neutral-100 hover:text-neutral-900'
+                          : 'bg-white text-neutral-600 ring-1 ring-black/10'
                       }`}
                     >
                       {scenario.chipLabel}
-                    </button>
+                    </span>
                   );
                 })}
               </div>
             </div>
 
-            {/* Submit / Preview button (Kobra layered shadow + WhatsApp brand green) */}
-            <button
-              type="submit"
-              aria-label={lang === 'hi' ? 'व्हाट्सएप पूर्वावलोकन चलाएं' : 'Run WhatsApp preview'}
-              className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[#16A34A] px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-[#128C4E] transition-[transform,background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-[#128C4E] active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366] focus-visible:ring-offset-1"
+            {/* Submit / Preview visual pill (non-interactive) */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none select-none inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[#16A34A] px-3 text-[13px] font-medium text-white shadow-[0_1px_2px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.22)] ring-1 ring-[#128C4E]"
             >
               <span>{lang === 'hi' ? 'प्रीव्यू' : 'Send'}</span>
               <PikaIcon icon={ArrowUpIcon} size={14} strokeWidth={2} aria-hidden="true" />
-            </button>
+            </span>
           </div>
         </form>
 
-        {/* Mobile scenario pills */}
+        {/* Mobile scenario pills (non-interactive labels) */}
         <div className="mt-2 flex flex-wrap items-center gap-1.5 px-1.5 sm:hidden">
-          {scenarios.map((scenario, idx) => (
-            <button
+          {scenarios.map((scenario) => (
+            <span
               key={scenario.id}
-              type="button"
-              onClick={() => triggerScenarioRun(scenario, idx)}
-              className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 ring-1 ring-black/[0.07] transition-transform duration-150 active:scale-[0.97]"
+              className="pointer-events-none select-none rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-700 ring-1 ring-black/[0.07]"
             >
               {scenario.chipLabel}
-            </button>
+            </span>
           ))}
         </div>
 

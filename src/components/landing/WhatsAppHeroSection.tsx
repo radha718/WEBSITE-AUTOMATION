@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion } from 'framer-motion';
 import { PikaIcon } from '@pikaicons/react';
 import { ArrowRightIcon, WhatsappIcon } from '@pikaicons/core-free';
@@ -19,7 +19,6 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
   onConnectWhatsApp,
 }) => {
   const prefersReducedMotion = usePrefersReducedMotion();
-  const [scenarioTrigger, setScenarioTrigger] = useState<string | null>(null);
 
   const handleConnect = () => {
     if (onConnectWhatsApp) {
@@ -29,13 +28,6 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
     if (typeof window !== 'undefined' && (window as any).flowPilotApp?.openWhatsAppConnectModal) {
       (window as any).flowPilotApp.openWhatsAppConnectModal();
     }
-  };
-
-  const handleBadgeClick = () => {
-    setScenarioTrigger(null);
-    window.requestAnimationFrame(() => {
-      setScenarioTrigger('parent-updates');
-    });
   };
 
   const copy =
@@ -62,7 +54,7 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
         };
 
   return (
-    <section className="hero-whatsapp-canvas relative isolate overflow-hidden pt-[7.25rem] pb-16 sm:pt-[8.25rem] sm:pb-20 lg:pt-[9.25rem] lg:pb-24">
+    <section className="hero-whatsapp-canvas relative isolate overflow-hidden pt-[5.5rem] pb-14 md:pt-24 md:pb-20">
       {/* Seamless multi-layered radial gradient: Top Black -> Middle vibrant WhatsApp Brand Green -> Bottom White */}
       <div className="hero-radial-backdrop pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
 
@@ -78,7 +70,6 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
             <AnnouncementBadge
               badgeTag={copy.badgeTag}
               label={copy.badgeText}
-              onClick={handleBadgeClick}
             />
           </motion.div>
 
@@ -87,7 +78,7 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.44, delay: 0.05, ease: EASE_OUT }}
-            className="hero-display-headline mt-7 bg-gradient-to-b from-white via-white to-white/75 bg-clip-text font-display text-[2.125rem] font-bold leading-[1.1] tracking-[-0.036em] text-transparent sm:text-[3rem] lg:whitespace-nowrap lg:text-[3.625rem]"
+            className="hero-display-headline mt-5 sm:mt-6 bg-gradient-to-b from-white via-white to-white/75 bg-clip-text font-display text-[2.125rem] font-bold leading-[1.1] tracking-[-0.036em] text-transparent sm:text-[3rem] lg:whitespace-nowrap lg:text-[3.625rem]"
           >
             {copy.headline}
           </motion.h1>
@@ -97,7 +88,7 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.44, delay: 0.1, ease: EASE_OUT }}
-            className="mt-5 max-w-xl font-sans text-[15.5px] font-normal leading-[1.6] tracking-[-0.01em] text-white/75 sm:text-[17px]"
+            className="mt-4 sm:mt-5 max-w-xl font-sans text-[15.5px] font-normal leading-[1.6] tracking-[-0.01em] text-white/75 sm:text-[17px]"
           >
             {copy.subheadline}
           </motion.p>
@@ -107,7 +98,7 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4, delay: 0.14, ease: EASE_OUT }}
-            className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row"
+            className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <button
               type="button"
@@ -146,12 +137,11 @@ export const WhatsAppHeroSection: React.FC<WhatsAppHeroSectionProps> = ({
           initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 18, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.5, delay: 0.18, ease: EASE_OUT }}
-          className="mt-10 sm:mt-12"
+          className="mt-8 sm:mt-9"
         >
           <WhatsAppAgentChatBox
             lang={lang}
             onConnectWhatsApp={handleConnect}
-            activeScenarioTrigger={scenarioTrigger}
           />
         </motion.div>
 
