@@ -31,10 +31,20 @@ export default {
           700: '#0369a1',
           800: '#075985',
           900: '#0c4a6e',
+        },
+        whatsapp: {
+          300: '#6EE7A0',
+          400: '#3CE37E',
+          500: '#25D366',
+          600: '#16A34A',
+          700: '#128C4E',
+          800: '#0B5D34',
+          900: '#06331D',
         }
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Roobert', 'Rubert', '"Plus Jakarta Sans"', 'Rubik', 'Inter', '"Noto Sans Devanagari"', 'sans-serif'],
+        sans: ['Inter', '"Noto Sans Devanagari"', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
       }
     },
   },

@@ -52,25 +52,88 @@ html[lang="hi"] .legal-page :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.
 }
 
 #landing-page-view :is(button, input, select, textarea) { font-family: inherit; }
-#landing-page-view ::selection { background: #bae6fd; color: #0f172a; }
+#landing-page-view ::selection { background: rgba(37, 211, 102, 0.25); color: #052e16; }
 #landing-page-view :is(h1, h2, h3) { text-wrap: balance; font-weight: 700; }
 #landing-page-view h2 { font-size: clamp(1.75rem, 2.5vw, 2.25rem); line-height: 1.25; letter-spacing: -0.025em; }
 #landing-page-view h3 { font-size: 1.125rem; line-height: 1.4; letter-spacing: -0.015em; }
-#landing-page-view section:not(.landing-hero) p { font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
+#landing-page-view section:not(.hero-whatsapp-canvas) p { font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
 #landing-page-view section[id] { scroll-margin-top: 5.5rem; }
 #landing-page-view [data-i18n="cta_title"] { color: #fff; }
 
-#landing-page-view .landing-header-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 4.5rem; }
-#landing-page-view #nav-logo-link { justify-self: start; white-space: nowrap; min-height: 2.75rem; }
-#landing-page-view .landing-desktop-nav { justify-self: center; white-space: nowrap; }
-#landing-page-view .landing-header-actions { justify-self: end; white-space: nowrap; }
-#landing-page-view header :is(a, button) { font-size: 0.9375rem; font-weight: 500; }
-#landing-page-view header :is(a, button):not(.hidden) { min-height: 2.75rem; }
-#landing-page-view .landing-desktop-nav a { display: inline-flex; align-items: center; padding-inline: 0.25rem; }
-#landing-page-view .lang-toggle-btn { line-height: 1.5; padding: 0.5rem 0.625rem; }
-#landing-page-view #mobile-nav-menu > a { display: flex; align-items: center; padding: 0.5rem; border-radius: 0.5rem; }
-#landing-page-view #mobile-nav-menu > a:hover { background: #f8fafc; }
-#landing-page-view :is(a, button):focus-visible { outline: 2px solid #0284c7; outline-offset: 4px; }
+/* Revamped Hero: Seamless radial gradient — Top Black -> Middle Vibrant WhatsApp Green -> Bottom White */
+.hero-radial-backdrop {
+  background-color: #ffffff;
+  background-image:
+    /* Bottom seamless pure-white fade so social proof sits cleanly on white */
+    linear-gradient(
+      180deg,
+      rgba(5, 8, 6, 0) 0%,
+      rgba(5, 8, 6, 0) 56%,
+      rgba(255, 255, 255, 0.58) 72%,
+      rgba(255, 255, 255, 0.94) 84%,
+      #ffffff 94%
+    ),
+    /* Mid-band luminous WhatsApp Brand Green radial bloom behind the floating chat composer */
+    radial-gradient(
+      92% 48% at 50% 56%,
+      rgba(37, 211, 102, 0.95) 0%,
+      rgba(22, 163, 74, 0.82) 32%,
+      rgba(12, 92, 46, 0.52) 60%,
+      rgba(5, 8, 6, 0) 86%
+    ),
+    /* Secondary soft emerald highlight for crisp color purity without muddy gray stops */
+    radial-gradient(
+      62% 34% at 50% 62%,
+      rgba(74, 222, 128, 0.72) 0%,
+      rgba(37, 211, 102, 0.35) 52%,
+      rgba(255, 255, 255, 0) 100%
+    ),
+    /* Base obsidian-black top transitioning smoothly through deep pine to pure white */
+    linear-gradient(
+      180deg,
+      #050806 0%,
+      #060d09 28%,
+      #0c3b21 48%,
+      #1ca854 64%,
+      #b7f3ce 79%,
+      #ffffff 92%
+    );
+}
+
+.hero-display-headline {
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Agentic thinking shimmer text (Jakub Antalík reveal) */
+.agent-shimmer-text {
+  background: linear-gradient(
+    110deg,
+    rgba(255, 255, 255, 0.55) 25%,
+    rgba(255, 255, 255, 0.98) 50%,
+    rgba(255, 255, 255, 0.55) 75%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: agentShimmer 1.35s linear infinite;
+}
+
+@keyframes agentShimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-shimmer-text {
+    animation: none;
+    background: none;
+    -webkit-text-fill-color: rgba(255, 255, 255, 0.9);
+  }
+}
+
+#landing-page-view :is(a, button):focus-visible { outline: 2px solid #25D366; outline-offset: 3px; }
 
 #landing-page-view .landing-hero-copy { max-width: 52rem; margin-bottom: clamp(2.5rem, 5vw, 3.5rem); }
 #landing-page-view .landing-title { margin: 0 auto 1.5rem; font-size: clamp(2.125rem, 4.2vw, 3.5rem); line-height: 1.12; font-weight: 700; letter-spacing: -0.035em; color: #0f172a; }
@@ -81,6 +144,23 @@ html[lang="hi"] .legal-page :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.
 #landing-page-view .landing-button-primary:hover { background: #075985; border-color: #075985; }
 #landing-page-view .landing-button-secondary { background: #fff; border-color: #cbd5e1; color: #334155; }
 #landing-page-view .landing-button-secondary:hover { background: #f0f9ff; border-color: #7dd3fc; }
+
+/* Mobile navigation drawer reveal — transform/opacity only, honours reduced motion. */
+@keyframes landingMenuIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.landing-menu-enter {
+  animation: landingMenuIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-menu-enter {
+    animation: none;
+  }
+}
 
 /* Chat body, labels, and metadata share a deliberate, readable role scale. */
 #landing-page-view .landing-chat { font-size: 0.9375rem; line-height: 1.6; }
@@ -96,9 +176,6 @@ html[lang="hi"] .legal-page :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.
 html[lang="hi"] #landing-page-view :is(h1, h2, h3) { letter-spacing: 0; }
 html[lang="hi"] #landing-page-view .landing-title { line-height: 1.15; }
 
-@media (min-width: 1024px) {
-  #landing-page-view .landing-header-row { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
-}
 @media (max-width: 639px) {
   #landing-page-view .landing-title { font-size: clamp(2rem, 8.8vw, 2.375rem); }
   #landing-page-view .landing-hero-actions { max-width: 22rem; margin-inline: auto; }

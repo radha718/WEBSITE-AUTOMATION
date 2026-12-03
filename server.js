@@ -1867,12 +1867,12 @@ export const server = http.createServer(async (req, res) => {
   if (reqPath === '/deletion') reqPath = '/data-deletion.html';
 
   const candidates = [
-    path.resolve(__dirname, '.' + reqPath),
     path.resolve(__dirname, 'dist', '.' + reqPath),
-    path.resolve(__dirname, '.' + reqPath + '.html'),
+    path.resolve(__dirname, '.' + reqPath),
     path.resolve(__dirname, 'dist', '.' + reqPath + '.html'),
-    path.resolve(__dirname, '.' + reqPath, 'index.html'),
+    path.resolve(__dirname, '.' + reqPath + '.html'),
     path.resolve(__dirname, 'dist', '.' + reqPath, 'index.html'),
+    path.resolve(__dirname, '.' + reqPath, 'index.html'),
   ];
 
   let targetPath = candidates.find(c => fs.existsSync(c) && fs.statSync(c).isFile());

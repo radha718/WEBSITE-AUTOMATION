@@ -451,7 +451,23 @@ class FlowPilotApp {
     }
 
     this.updateMarketingNavAuthUI();
+    this.mountLandingHeroReact();
     this.applyLanguage(this.currentLanguage);
+  }
+
+  mountLandingHeroReact() {
+    const heroRoot = this.findInLayout('landing-hero-root');
+    if (!heroRoot || typeof window === 'undefined' || typeof window.__renderFlowPilotHero !== 'function') return;
+    window.__renderFlowPilotHero(heroRoot, {
+      lang: this.currentLanguage === 'hi' ? 'hi' : 'en',
+      isAuthenticated: Boolean(this.isAuthenticated),
+      onConnectWhatsApp: () => this.openWhatsAppConnectModal(),
+      onToggleLanguage: () => this.toggleLanguage(),
+      onSignIn: () => this.openAuthModal('signin'),
+      onOpenDashboard: () => this.navigateTo('/dashboard'),
+      onOpenPrivacy: () => this.navigateTo('/legal#privacy-policy'),
+      onNavigateHome: () => this.navigateTo('/'),
+    });
   }
 
   mountPolicyLayout(policyType) {
@@ -646,6 +662,10 @@ class FlowPilotApp {
       mobileSigninBtn?.classList.remove('hidden');
       mobileDashBtn?.classList.add('hidden');
     }
+
+    if (this.currentView === 'landing') {
+      this.mountLandingHeroReact();
+    }
   }
 
   showLanding() {
@@ -684,8 +704,17 @@ class FlowPilotApp {
     this.findAllInLayout('.lang-toggle-btn').forEach(btn => {
       const enEl = btn.querySelector('.lang-text-en');
       const hiEl = btn.querySelector('.lang-text-hi');
+      const isDarkHeader = btn.classList.contains('lang-toggle-dark');
       if (enEl && hiEl) {
-        if (isHi) {
+        if (isDarkHeader) {
+          if (isHi) {
+            enEl.className = 'lang-text-en text-white/50 font-normal';
+            hiEl.className = 'lang-text-hi font-semibold text-[#4ADE80]';
+          } else {
+            enEl.className = 'lang-text-en font-semibold text-[#4ADE80]';
+            hiEl.className = 'lang-text-hi text-white/50 font-normal';
+          }
+        } else if (isHi) {
           enEl.className = 'lang-text-en text-slate-500 font-normal';
           hiEl.className = 'lang-text-hi font-bold text-sky-600';
         } else {
@@ -701,6 +730,9 @@ class FlowPilotApp {
     document.documentElement.lang = lang;
     if (this.currentView === 'policy') document.title = t('legal_title', lang) + ' — FlowPilot AI';
     this.updateLanguageToggleUI();
+    if (this.currentView === 'landing') {
+      this.mountLandingHeroReact();
+    }
 
     this.findAllInLayout('[data-i18n]').forEach(el => {
       const key = el.getAttribute('data-i18n');
@@ -2825,11 +2857,18 @@ class FlowPilotApp {
   }
 }
 
-// Instantiate FlowPilot app on DOMContentLoaded
+// Instantiate FlowPilot app on DOMContentLoaded (or immediately if DOM is already ready in a browser)
 if (typeof document !== 'undefined') {
-  document.addEventListener('DOMContentLoaded', () => {
-    window.flowPilotApp = new FlowPilotApp();
-  });
+  const bootFlowPilot = () => {
+    if (typeof window !== 'undefined' && !window.flowPilotApp) {
+      window.flowPilotApp = new FlowPilotApp();
+    }
+  };
+  if (document.readyState === 'interactive' || document.readyState === 'complete') {
+    bootFlowPilot();
+  } else {
+    document.addEventListener('DOMContentLoaded', bootFlowPilot);
+  }
 }
 
 export { FlowPilotApp };
