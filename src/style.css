@@ -54,9 +54,9 @@ html[lang="hi"] .legal-page :is(h1, h2, h3) { letter-spacing: 0; line-height: 1.
 #landing-page-view :is(button, input, select, textarea) { font-family: inherit; }
 #landing-page-view ::selection { background: rgba(37, 211, 102, 0.25); color: #052e16; }
 #landing-page-view :is(h1, h2, h3) { text-wrap: balance; font-weight: 700; }
-#landing-page-view h2 { font-size: clamp(1.75rem, 2.5vw, 2.25rem); line-height: 1.25; letter-spacing: -0.025em; }
-#landing-page-view h3 { font-size: 1.125rem; line-height: 1.4; letter-spacing: -0.015em; }
-#landing-page-view section:not(.hero-whatsapp-canvas) p { font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
+#landing-page-view section:not(.features-bento-section):not(.how-it-works-pipeline-section) h2 { font-size: clamp(1.75rem, 2.5vw, 2.25rem); line-height: 1.25; letter-spacing: -0.025em; }
+#landing-page-view section:not(.features-bento-section):not(.how-it-works-pipeline-section) h3 { font-size: 1.125rem; line-height: 1.4; letter-spacing: -0.015em; }
+#landing-page-view section:not(.hero-whatsapp-canvas):not(.features-bento-section):not(.how-it-works-pipeline-section) p { font-size: 1rem; line-height: 1.7; text-wrap: pretty; }
 #landing-page-view section[id] { scroll-margin-top: 5.5rem; }
 #landing-page-view [data-i18n="cta_title"] { color: #fff; }
 
@@ -331,5 +331,37 @@ html[lang="hi"] #landing-page-view .landing-title { line-height: 1.15; }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+/* Onboarding Step 2: Subtle Brand Green -> White radial atmosphere with crisp black micro-contrast */
+.onboarding-radial-backdrop {
+  background-color: #ffffff;
+  background-image:
+    radial-gradient(84% 52% at 50% -6%, rgba(37, 211, 102, 0.14) 0%, rgba(22, 163, 74, 0.05) 38%, rgba(255, 255, 255, 0) 74%),
+    radial-gradient(60% 42% at 50% 108%, rgba(5, 8, 6, 0.04) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+/* Kobra Systems card hover lift gated to fine hover pointers per design-engineering rules */
+.onboarding-card-lift {
+  transition:
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .onboarding-card-lift:hover {
+    transform: scale(1.01);
+    box-shadow:
+      0 4px 12px rgba(0, 0, 0, 0.06),
+      0 22px 46px -14px rgba(8, 22, 13, 0.14);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-card-lift,
+  .onboarding-card-lift:hover {
+    transform: none;
+    transition: box-shadow 180ms ease;
   }
 }

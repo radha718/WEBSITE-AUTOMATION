@@ -19,7 +19,8 @@ import { legalMarkup } from './legal.js';
 import * as kbPage from './knowledgeBase.js';
 import * as mktHub from './marketingHub.js';
 import { syncWithBackend as refreshDashboard } from './dataSync.js';
-import { renderLandingHero } from './components/landing/mountLandingHero';
+import { renderLandingFeatures, renderLandingHero, renderLandingHowItWorks } from './components/landing/mountLandingHero';
+import { renderFlowPilotOnboarding } from './components/onboarding/mountOnboardingStep';
 
 // Remove browser state left by the permanently retired test account.
 if (typeof window !== 'undefined') {
@@ -494,17 +495,32 @@ export class FlowPilotApp {
 
   mountLandingHeroReact(): void {
     const heroRoot = this.findInLayout('landing-hero-root');
-    if (!heroRoot) return;
-    renderLandingHero(heroRoot, {
-      lang: this.currentLanguage,
-      isAuthenticated: Boolean(this.isAuthenticated),
-      onConnectWhatsApp: () => this.openWhatsAppConnectModal(),
-      onToggleLanguage: () => this.toggleLanguage(),
-      onSignIn: () => this.openAuthModal('signin'),
-      onOpenDashboard: () => this.navigateTo('/dashboard'),
-      onOpenPrivacy: () => this.navigateTo('/legal#privacy-policy'),
-      onNavigateHome: () => this.navigateTo('/'),
-    });
+    if (heroRoot) {
+      renderLandingHero(heroRoot, {
+        lang: this.currentLanguage,
+        isAuthenticated: Boolean(this.isAuthenticated),
+        onConnectWhatsApp: () => this.openWhatsAppConnectModal(),
+        onToggleLanguage: () => this.toggleLanguage(),
+        onSignIn: () => this.openAuthModal('signin'),
+        onOpenDashboard: () => this.navigateTo('/dashboard'),
+        onOpenPrivacy: () => this.navigateTo('/legal#privacy-policy'),
+        onNavigateHome: () => this.navigateTo('/'),
+      });
+    }
+
+    const howItWorksRoot = this.findInLayout('landing-how-it-works-root');
+    if (howItWorksRoot) {
+      renderLandingHowItWorks(howItWorksRoot, {
+        lang: this.currentLanguage,
+      });
+    }
+
+    const featuresRoot = this.findInLayout('landing-features-root');
+    if (featuresRoot) {
+      renderLandingFeatures(featuresRoot, {
+        lang: this.currentLanguage,
+      });
+    }
   }
 
   mountPolicyLayout(policyType: 'privacy-policy' | 'terms' | 'data-deletion'): void {
@@ -700,7 +716,21 @@ export class FlowPilotApp {
     });
 
     this.initMarketing();
+    this.mountOnboardingReact();
     this.applyLanguage(this.currentLanguage);
+  }
+
+  mountOnboardingReact(): void {
+    const onboardingRoot = this.findInLayout('onboarding-step-root');
+    if (onboardingRoot) {
+      renderFlowPilotOnboarding(onboardingRoot, {
+        lang: this.currentLanguage === 'hi' ? 'hi' : 'en',
+        onConnectMeta: () => this.openOnboardingMetaModal(),
+        onLinkWhatsApp: () => this.openOnboardingLinkModal(),
+        onSkip: () => this.handleOnboardingSkip(),
+        onNavigateHome: () => this.navigateTo('/'),
+      });
+    }
   }
 
   mountDashboardLayout(tabName?: string): void {
@@ -741,6 +771,8 @@ export class FlowPilotApp {
 
     if (this.currentView === 'landing') {
       this.mountLandingHeroReact();
+    } else if (this.currentView === 'onboarding') {
+      this.mountOnboardingReact();
     }
   }
 
@@ -800,8 +832,13 @@ export class FlowPilotApp {
     document.documentElement.lang = lang;
     if (this.currentView === 'policy') document.title = t('legal_title', lang) + ' — FlowPilot AI';
     this.updateLanguageToggleUI();
+    if (typeof window !== 'undefined' && typeof (window as any).__setFlowPilotAuthModalLang === 'function') {
+      (window as any).__setFlowPilotAuthModalLang(lang === 'hi' ? 'hi' : 'en');
+    }
     if (this.currentView === 'landing') {
       this.mountLandingHeroReact();
+    } else if (this.currentView === 'onboarding') {
+      this.mountOnboardingReact();
     }
 
     this.findAllInLayout('[data-i18n]').forEach(el => {
@@ -2442,6 +2479,27 @@ export class FlowPilotApp {
   }
 
   openAuthModal(mode: 'signin' | 'signup' = 'signin'): void {
+    const authOptions = {
+      lang: (this.currentLanguage === 'hi' ? 'hi' : 'en') as 'en' | 'hi',
+      onNavigateLegal: (section: 'terms-of-service' | 'privacy-policy' | 'data-deletion') => {
+        this.closeModal('auth-modal');
+        this.navigateTo(`/legal#${section}`);
+      },
+      onAuthSuccess: async ({ user, email, isSignUp }: { user: any; email: string; isSignUp: boolean }) => {
+        await this.completeAuthentication(user, email, isSignUp);
+      },
+    };
+
+    if (typeof window !== 'undefined' && typeof (window as any).__openFlowPilotAuthModal === 'function') {
+      (window as any).__openFlowPilotAuthModal(mode, authOptions);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.getElementById('auth-modal-root')) {
+      (window as any).__pendingFlowPilotAuthModal = { mode, options: authOptions };
+      return;
+    }
+
     const modal = document.getElementById('auth-modal');
     const title = document.getElementById('auth-modal-title');
     const nameCont = document.getElementById('auth-name-container');
@@ -2536,39 +2594,7 @@ export class FlowPilotApp {
         return;
       }
 
-      if (data.user) {
-        this.data.user = data.user;
-      } else {
-        this.data.user = {
-          id: 'u-' + Date.now(),
-          email,
-          fullName: name || 'Business Owner',
-          role: 'owner',
-          isEmailVerified: true,
-          emailVerifiedAt: new Date().toISOString(),
-          onboardingCompleted: !isSignUp,
-          onboardingStatus: isSignUp ? 'onboarding_pending' : 'meta_connected'
-        };
-      }
-
-      this.isAuthenticated = true;
-      try {
-        localStorage.setItem('flowpilot_auth', 'true');
-        localStorage.setItem('flowpilot_user_email', email);
-      } catch (e) {}
-
-      this.saveDataLocally();
-      await this.syncWithBackend();
-
-      this.closeModal('auth-modal');
-      this.renderSettings();
-      this.showToast(isSignUp ? 'Account created successfully! Welcome to FlowPilot AI.' : 'Signed in successfully! Welcome back.', 'success');
-      const targetUrl = this.validateInternalReturnUrl(this.returnUrl) ||
-        this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('returnUrl')) ||
-        this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('redirect')) ||
-        (this.isOnboardingRequired() ? '/onboarding' : '/dashboard');
-      this.returnUrl = null;
-      this.navigateTo(targetUrl);
+      await this.completeAuthentication(data.user, email, Boolean(isSignUp), name);
     } catch (e: any) {
       if (errorAlert) {
         errorAlert.textContent = 'Network error during authentication. Please try again.';
@@ -2582,12 +2608,56 @@ export class FlowPilotApp {
     }
   }
 
+  async completeAuthentication(user: any, email: string, isSignUp: boolean, fallbackName: string = 'Business Owner'): Promise<void> {
+    if (user) {
+      this.data.user = user;
+    } else {
+      this.data.user = {
+        id: 'u-' + Date.now(),
+        email,
+        fullName: fallbackName || 'Business Owner',
+        role: 'owner',
+        isEmailVerified: true,
+        emailVerifiedAt: new Date().toISOString(),
+        onboardingCompleted: !isSignUp,
+        onboardingStatus: isSignUp ? 'onboarding_pending' : 'meta_connected'
+      };
+    }
+
+    this.isAuthenticated = true;
+    try {
+      localStorage.setItem('flowpilot_auth', 'true');
+      localStorage.setItem('flowpilot_user_email', email);
+    } catch (e) {}
+
+    this.saveDataLocally();
+    await this.syncWithBackend();
+
+    this.closeModal('auth-modal');
+    this.renderSettings();
+    this.showToast(isSignUp ? 'Account created successfully! Welcome to FlowPilot AI.' : 'Signed in successfully! Welcome back.', 'success');
+    const targetUrl = this.validateInternalReturnUrl(this.returnUrl) ||
+      this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('returnUrl')) ||
+      this.validateInternalReturnUrl(new URLSearchParams(window.location.search).get('redirect')) ||
+      (this.isOnboardingRequired() ? '/onboarding' : '/dashboard');
+    this.returnUrl = null;
+    this.navigateTo(targetUrl);
+  }
+
   closeModal(id: string): void {
+    if (id === 'auth-modal' && typeof window !== 'undefined') {
+      (window as any).__pendingFlowPilotAuthModal = null;
+      (window as any).__closeFlowPilotAuthModal?.();
+    }
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   }
 
   closeAllModals(): void {
+    if (typeof window !== 'undefined') {
+      (window as any).__pendingFlowPilotAuthModal = null;
+      (window as any).__closeFlowPilotAuthModal?.();
+    }
     if (typeof (this as any).stopLinkedDevicePolling === 'function') {
       (this as any).stopLinkedDevicePolling();
     }

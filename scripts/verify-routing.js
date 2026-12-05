@@ -923,5 +923,44 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   console.log('✓ 18. Browser history back/forward correctly updates dashboard tabs and active views.');
 }
 
+// TEST 19: Onboarding Step 2 template & React mount hook verification
+{
+  const onbTplMatch = indexHtml.match(/<template id="onboarding-layout-template">([\s\S]*?)<\/template>/);
+  assert(onbTplMatch, 'Onboarding layout template exists in index.html');
+  assert(onbTplMatch[1].includes('id="onboarding-step-root"'), 'Onboarding template contains #onboarding-step-root');
+  assert(onbTplMatch[1].includes('id="onboarding-opt-meta-btn"'), 'Onboarding template preserves #onboarding-opt-meta-btn');
+  assert(onbTplMatch[1].includes('id="onboarding-opt-link-btn"'), 'Onboarding template preserves #onboarding-opt-link-btn');
+  assert(onbTplMatch[1].includes('id="onboarding-skip-btn"'), 'Onboarding template preserves #onboarding-skip-btn');
+  assert(
+    onbTplMatch[1].includes('Connect your WhatsApp to streamline student admissions, automate parent updates, and unlock powerful AI features.'),
+    'Onboarding template has updated subcopy'
+  );
+
+  const env = setupMockEnvironment('/onboarding', true);
+  const onboardingView = new MockElement('onboarding-view');
+  const onboardingStepRoot = new MockElement('onboarding-step-root');
+  onboardingView.children.push(onboardingStepRoot);
+  const onboardingTemplate = new MockElement('onboarding-layout-template', 'template');
+  onboardingTemplate.content = { firstElementChild: onboardingView };
+  env.elementsById['onboarding-layout-template'] = onboardingTemplate;
+
+  const renderCalls = [];
+  globalThis.window.__renderFlowPilotOnboarding = (container, opts) => {
+    renderCalls.push({ containerId: container?.id, lang: opts?.lang, hasHandlers: Boolean(opts?.onConnectMeta && opts?.onLinkWhatsApp) });
+  };
+
+  const app = new FlowPilotApp();
+  assert.strictEqual(app.currentView, 'onboarding', 'Current view is onboarding');
+  assert.strictEqual(env.appRoot.firstElementChild.id, 'onboarding-view', 'Mounts onboarding-view');
+  assert.strictEqual(renderCalls.length >= 1, true, 'Invokes __renderFlowPilotOnboarding on mount');
+  assert.strictEqual(renderCalls[0].containerId, 'onboarding-step-root', 'Mounts into #onboarding-step-root');
+  assert.strictEqual(renderCalls[0].hasHandlers, true, 'Passes Meta and Link handlers');
+
+  app.applyLanguage('hi');
+  assert.strictEqual(renderCalls[renderCalls.length - 1].lang, 'hi', 'Re-renders onboarding React component on language switch');
+
+  console.log('✓ 19. Onboarding Step 2 layout template, mount hook, handlers, and i18n updates verified.');
+}
+
 console.log('--- ALL VERIFICATION TESTS PASSED SUCCESSFULLY! ---');
 process.exit(0);
