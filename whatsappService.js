@@ -1,6 +1,5 @@
 import crypto from 'crypto';
 import { generateGroundedAiResponse } from './aiService.js';
-import { optOutCustomer, getMarketingCustomers, updateMarketingCustomer } from './database/marketingDb.js';
 
 // Load environment variables if present
 try {
@@ -748,100 +747,6 @@ export async function handleWhatsAppWebhookEvent({ parsedEvent, db, writeDb }) {
 
     if (!msg.body) {
       addDiagnosticLog('warn', 'automation', `[${correlationId}] Inbound message has empty text body; skipping auto-reply`);
-      continue;
-    }
-
-    // Check for WhatsApp Marketing Consent Keywords (STOP / UNSUBSCRIBE / START)
-    const normalizedBody = msg.body.trim().toUpperCase();
-    const isStopKeyword = /^(STOP|UNSUBSCRIBE|CANCEL|OPT[\s_-]?OUT|ROK|BAND\s*KARO)$/i.test(normalizedBody);
-    const isStartKeyword = /^(START|UNSTOP|SUBSCRIBE|OPT[\s_-]?IN|CHALU\s*KARO)$/i.test(normalizedBody);
-
-    if (isStopKeyword) {
-      addDiagnosticLog('info', 'marketing_consent', `[${correlationId}] Received unsubscribe keyword "${msg.body}" from ${rawFrom}. Updating consent to opted_out.`);
-      await optOutCustomer(rawFrom, `Customer replied ${normalizedBody} via WhatsApp`);
-      if (Array.isArray(db?.marketingCustomers)) {
-        const cleanId = String(rawFrom).replace(/\D/g, '');
-        for (const c of db.marketingCustomers) {
-          const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
-          if (c.rawPhone === cleanId || custClean === cleanId || custClean.endsWith(cleanId) || cleanId.endsWith(custClean)) {
-            c.consentStatus = 'opted_out';
-            c.consentSource = `Customer replied ${normalizedBody} via WhatsApp`;
-          }
-        }
-      }
-
-      const bizName = db.business?.name || 'our business';
-      const optOutReply = `You have been successfully unsubscribed from promotional updates from ${bizName}. You will no longer receive marketing messages. Reply START at any time to opt back in.`;
-
-      const outboundResult = await sendWhatsAppMessage({
-        to: rawFrom,
-        text: optOutReply,
-        replyToMessageId: msg.id,
-        db
-      });
-
-      const optOutMsgObj = {
-        id: 'msg-' + Date.now(),
-        sender: 'ai',
-        text: optOutReply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        deliveryStatus: outboundResult.success ? 'sent' : 'failed',
-        groundedIn: 'Consent System',
-        correlationId
-      };
-      conversation.messages.push(optOutMsgObj);
-      conversation.lastMessagePreview = optOutReply;
-      dbChanged = true;
-      continue;
-    }
-
-    if (isStartKeyword) {
-      addDiagnosticLog('info', 'marketing_consent', `[${correlationId}] Received subscribe keyword "${msg.body}" from ${rawFrom}. Updating consent to opted_in.`);
-      const customers = await getMarketingCustomers();
-      for (const c of customers) {
-        const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
-        if (c.rawPhone === rawFrom || custClean === rawFrom || custClean.endsWith(rawFrom) || rawFrom.endsWith(custClean)) {
-          await updateMarketingCustomer(c.id, {
-            consentStatus: 'opted_in',
-            consentSource: 'Customer WhatsApp START keyword',
-            consentTimestamp: new Date().toISOString()
-          });
-        }
-      }
-      if (Array.isArray(db?.marketingCustomers)) {
-        const cleanId = String(rawFrom).replace(/\D/g, '');
-        for (const c of db.marketingCustomers) {
-          const custClean = String(c.phoneNumber || c.rawPhone || '').replace(/\D/g, '');
-          if (c.rawPhone === cleanId || custClean === cleanId || custClean.endsWith(cleanId) || cleanId.endsWith(custClean)) {
-            c.consentStatus = 'opted_in';
-            c.consentSource = 'Customer WhatsApp START keyword';
-            c.consentTimestamp = new Date().toISOString();
-          }
-        }
-      }
-
-      const bizName = db.business?.name || 'our business';
-      const optInReply = `Welcome back! You have successfully re-subscribed to promotional updates and special offers from ${bizName}. Reply STOP at any time to unsubscribe.`;
-
-      const outboundResult = await sendWhatsAppMessage({
-        to: rawFrom,
-        text: optInReply,
-        replyToMessageId: msg.id,
-        db
-      });
-
-      const optInMsgObj = {
-        id: 'msg-' + Date.now(),
-        sender: 'ai',
-        text: optInReply,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        deliveryStatus: outboundResult.success ? 'sent' : 'failed',
-        groundedIn: 'Consent System',
-        correlationId
-      };
-      conversation.messages.push(optInMsgObj);
-      conversation.lastMessagePreview = optInReply;
-      dbChanged = true;
       continue;
     }
 

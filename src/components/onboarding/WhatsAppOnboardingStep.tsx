@@ -182,7 +182,22 @@ export const WhatsAppOnboardingStep: React.FC<WhatsAppOnboardingStepProps> = ({
     }
   };
 
-  useEffect(() => clearPendingTimers, []);
+  useEffect(() => {
+    const handleReactLinkModalClosed = () => {
+      setConnectingOption((prev) => (prev === 'link' ? null : prev));
+    };
+    window.addEventListener(
+      'flowpilot:link-modal-closed',
+      handleReactLinkModalClosed
+    );
+    return () => {
+      window.removeEventListener(
+        'flowpilot:link-modal-closed',
+        handleReactLinkModalClosed
+      );
+      clearPendingTimers();
+    };
+  }, []);
 
   // Watch the target modal so the button morphs smoothly back when the modal closes.
   const observeModalReset = (modalId: string) => {

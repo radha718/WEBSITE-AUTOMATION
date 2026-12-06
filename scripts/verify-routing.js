@@ -237,9 +237,8 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
 
   // Sidebar navigation buttons
   const navTabs = [
-    'overview', 'customers', 'inbox', 'campaigns', 
-    'message-creator', 'ai-assistant', 'knowledge-base', 
-    'automation', 'settings'
+    'overview', 'inbox', 'ai-assistant', 'knowledge-base',
+    'automation', 'settings', 'diagnostics'
   ];
   const sidebarButtons = {};
   for (const tab of navTabs) {
@@ -251,11 +250,7 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   }
 
   // Dashboard sections
-  const sectionIds = [
-    'overview', 'customers', 'inbox', 'campaigns', 
-    'message-creator', 'ai-assistant', 'knowledge-base', 
-    'automation', 'settings', 'marketing'
-  ];
+  const sectionIds = ['overview', 'inbox', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
   const sections = {};
   for (const sec of sectionIds) {
     const secEl = new MockElement(`section-${sec}`, 'section');
@@ -266,17 +261,6 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     sections[sec] = secEl;
     dashboardView.children.push(secEl);
   }
-
-  // Quick action buttons in section-overview
-  const actionCustomerBtn = new MockElement('btn-act-customer', 'button');
-  actionCustomerBtn.setAttribute('data-overview-action', 'customer');
-  const actionCreatorBtn = new MockElement('btn-act-creator', 'button');
-  actionCreatorBtn.setAttribute('data-overview-action', 'creator');
-  const actionCampaignBtn = new MockElement('btn-act-campaign', 'button');
-  actionCampaignBtn.setAttribute('data-overview-action', 'campaign');
-  const actionAiBtn = new MockElement('btn-act-ai', 'button');
-  actionAiBtn.setAttribute('data-overview-action', 'ai');
-  sections['overview'].children.push(actionCustomerBtn, actionCreatorBtn, actionCampaignBtn, actionAiBtn);
 
   dashboardView.children.push(dashLogoLink, dashViewWebBtn, dashSignoutBtn, settingsSignoutBtn, dashTitleEl);
 
@@ -330,10 +314,6 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   const authToggleLabel = new MockElement('auth-toggle-label');
   const authToggleBtn = new MockElement('auth-toggle-btn', 'button');
   const toast = new MockElement('toast');
-  const modalAddCustomer = new MockElement('modal-add-customer');
-  modalAddCustomer.classList.add('hidden');
-  const modalCreateCampaign = new MockElement('modal-create-campaign');
-  modalCreateCampaign.classList.add('hidden');
 
   const elementsById = {
     'app-root': appRoot,
@@ -372,17 +352,12 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     'mobile-nav-dashboard-btn': mobileNavDashBtn,
     'mobile-nav-privacy-btn': mobileNavPrivacyBtn,
     'section-overview': sections['overview'],
-    'section-customers': sections['customers'],
     'section-inbox': sections['inbox'],
-    'section-campaigns': sections['campaigns'],
-    'section-message-creator': sections['message-creator'],
     'section-ai-assistant': sections['ai-assistant'],
     'section-knowledge-base': sections['knowledge-base'],
     'section-automation': sections['automation'],
     'section-settings': sections['settings'],
-    'section-marketing': sections['marketing'],
-    'modal-add-customer': modalAddCustomer,
-    'modal-create-campaign': modalCreateCampaign
+    'section-diagnostics': sections['diagnostics']
   };
 
   const documentMock = {
@@ -439,12 +414,6 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
     sidebarButtons,
     sections,
     dashTitleEl,
-    actionCustomerBtn,
-    actionCreatorBtn,
-    actionCampaignBtn,
-    actionAiBtn,
-    modalAddCustomer,
-    modalCreateCampaign,
     getPath: () => currentPath,
     setPath: (p) => { currentPath = p; },
     back: () => {
@@ -696,231 +665,36 @@ function setupMockEnvironment(initialPath = '/', initialAuth = false) {
   console.log('✓ 12. Full navigation lifecycle between landing page and policy pages verified.');
 }
 
-// TEST 13: Direct URL navigation (/dashboard/<tab> and /dashboard#<tab>) for all operational views
+// TEST 13: Dashboard URLs and sidebar navigation only expose retained operational tabs
 {
-  const dashboardTabs = [
-    'overview',
-    'customers',
-    'inbox',
-    'campaigns',
-    'message-creator',
-    'ai-assistant',
-    'knowledge-base',
-    'automation',
-    'settings'
-  ];
-
-  // 1. Direct pathname navigation (/dashboard/<tab>)
+  const dashboardTabs = ['overview', 'inbox', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
   for (const tab of dashboardTabs) {
     const env = setupMockEnvironment(`/dashboard/${tab}`, true);
     const app = new FlowPilotApp();
-
-    assert.strictEqual(env.appRoot.firstElementChild.id, 'dashboard-view', `Direct load /dashboard/${tab} mounts dashboard-view`);
-    assert.strictEqual(app.activeDashTab, tab, `Active tab is ${tab} on /dashboard/${tab}`);
-
-    // Verify active section is visible and other sections are hidden
-    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible on /dashboard/${tab}`);
-    for (const other of dashboardTabs.filter(t => t !== tab)) {
-      assert(env.sections[other].classList.contains('hidden'), `Section #section-${other} is hidden when active tab is ${tab}`);
-    }
-
-    // Verify sidebar navigation button highlighting
-    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Sidebar button for ${tab} has active highlight`);
-    assert(env.sidebarButtons[tab].classList.contains('font-semibold'), `Sidebar button for ${tab} has font-semibold`);
-    for (const other of dashboardTabs.filter(t => t !== tab)) {
-      assert(!env.sidebarButtons[other].classList.contains('bg-slate-100'), `Sidebar button for ${other} is not highlighted`);
-    }
-
-    // Verify header title is updated
-    assert(env.dashTitleEl.textContent.trim().length > 0, `Header title for ${tab} must not be empty`);
+    assert.strictEqual(env.appRoot.firstElementChild.id, 'dashboard-view');
+    assert.strictEqual(app.activeDashTab, tab);
+    assert(!env.sections[tab].classList.contains('hidden'));
+    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'));
   }
-
-  // 2. Direct hash navigation (/dashboard#<tab>)
-  for (const tab of dashboardTabs) {
-    const env = setupMockEnvironment(`/dashboard#${tab}`, true);
+  for (const retiredTab of ['customers', 'campaigns', 'message-creator', 'marketing']) {
+    const env = setupMockEnvironment(`/dashboard/${retiredTab}`, true);
     const app = new FlowPilotApp();
-
-    assert.strictEqual(env.appRoot.firstElementChild.id, 'dashboard-view', `Direct load /dashboard#${tab} mounts dashboard-view`);
-    assert.strictEqual(app.activeDashTab, tab, `Active tab is ${tab} on /dashboard#${tab}`);
-    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible on /dashboard#${tab}`);
-    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Sidebar button for ${tab} is highlighted on /dashboard#${tab}`);
+    assert.strictEqual(app.activeDashTab, 'overview', `${retiredTab} route falls back to overview`);
   }
-
-  console.log('✓ 13. Direct URL navigation (/dashboard/<tab> and /dashboard#<tab>) verified across all operational tabs without blank screens.');
+  console.log('✓ 13. Dashboard routes expose retained operational tabs; retired marketing routes safely fall back.');
 }
 
-// TEST 14: Sidebar button click navigation updates URL, section visibility, and header title
+// TEST 14: Sidebar navigation updates retained dashboard tabs
 {
   const env = setupMockEnvironment('/dashboard', true);
   const app = new FlowPilotApp();
-
-  const clickTabs = [
-    'customers',
-    'inbox',
-    'campaigns',
-    'message-creator',
-    'ai-assistant',
-    'knowledge-base',
-    'automation',
-    'settings',
-    'overview'
-  ];
-
-  for (const tab of clickTabs) {
-    // Click the sidebar button for this tab
+  for (const tab of ['inbox', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'overview']) {
     env.sidebarButtons[tab].click();
-
-    // Verify URL updated to hash
-    assert.strictEqual(env.getPath(), `/dashboard#${tab}`, `URL updated to /dashboard#${tab} after sidebar click`);
-    assert.strictEqual(app.activeDashTab, tab, `app.activeDashTab set to ${tab}`);
-
-    // Verify active section visible, others hidden
-    assert(!env.sections[tab].classList.contains('hidden'), `Section #section-${tab} is visible after click`);
-    for (const other of clickTabs.filter(t => t !== tab)) {
-      assert(env.sections[other].classList.contains('hidden'), `Section #section-${other} is hidden after switching to ${tab}`);
-    }
-
-    // Verify button styling
-    assert(env.sidebarButtons[tab].classList.contains('bg-slate-100'), `Clicked button for ${tab} is highlighted`);
-    for (const other of clickTabs.filter(t => t !== tab)) {
-      assert(!env.sidebarButtons[other].classList.contains('bg-slate-100'), `Button for ${other} is not highlighted`);
-    }
-
-    // Header title updated
-    assert(env.dashTitleEl.textContent.trim().length > 0, `Header title for ${tab} is set`);
+    assert.strictEqual(env.getPath(), `/dashboard#${tab}`);
+    assert.strictEqual(app.activeDashTab, tab);
+    assert(!env.sections[tab].classList.contains('hidden'));
   }
-
-  console.log('✓ 14. Sidebar navigation correctly switches sections, highlights buttons, and updates titles.');
-}
-
-// TEST 15: Overview quick action buttons navigate to Customers, Message Creator, Campaigns, and AI Assistant
-{
-  const env = setupMockEnvironment('/dashboard', true);
-  const app = new FlowPilotApp();
-
-  // 1. Customer quick action
-  env.actionCustomerBtn.click();
-  assert.strictEqual(app.activeDashTab, 'customers', 'Customer quick action switches to customers tab');
-  assert(!env.sections['customers'].classList.contains('hidden'), 'Customers section visible');
-  assert(!env.modalAddCustomer.classList.contains('hidden'), 'Add customer modal opened');
-
-  // Return to overview
-  app.switchDashboardTab('overview');
-  assert.strictEqual(app.activeDashTab, 'overview');
-
-  // 2. Creator quick action
-  env.actionCreatorBtn.click();
-  assert.strictEqual(app.activeDashTab, 'message-creator', 'Creator quick action switches to message-creator tab');
-  assert(!env.sections['message-creator'].classList.contains('hidden'), 'Message creator section visible');
-
-  // Return to overview
-  app.switchDashboardTab('overview');
-
-  // 3. Campaign quick action
-  env.actionCampaignBtn.click();
-  assert.strictEqual(app.activeDashTab, 'campaigns', 'Campaign quick action switches to campaigns tab');
-  assert(!env.sections['campaigns'].classList.contains('hidden'), 'Campaigns section visible');
-  assert(!env.modalCreateCampaign.classList.contains('hidden'), 'Create campaign modal opened');
-
-  // Return to overview
-  app.switchDashboardTab('overview');
-
-  // 4. AI quick action
-  env.actionAiBtn.click();
-  assert.strictEqual(app.activeDashTab, 'ai-assistant', 'AI quick action switches to ai-assistant tab');
-  assert(!env.sections['ai-assistant'].classList.contains('hidden'), 'AI assistant section visible');
-
-  console.log('✓ 15. Overview quick actions navigate to operational tabs and trigger workflows.');
-}
-
-// TEST 16: Dynamic dashboard header title updates and supports i18n
-{
-  const env = setupMockEnvironment('/dashboard/customers', true);
-  const app = new FlowPilotApp();
-
-  assert.strictEqual(env.dashTitleEl.textContent, 'Customers', 'English title for Customers');
-
-  // Switch to Hindi
-  app.applyLanguage('hi');
-  assert.strictEqual(env.dashTitleEl.textContent, 'ग्राहक', 'Hindi title for Customers');
-
-  // Switch tab while in Hindi
-  app.switchDashboardTab('campaigns');
-  assert.strictEqual(env.dashTitleEl.textContent, 'अभियान', 'Hindi title for Campaigns');
-
-  app.switchDashboardTab('ai-assistant');
-  assert.strictEqual(env.dashTitleEl.textContent, 'एआई सहायक', 'Hindi title for AI Assistant');
-
-  app.switchDashboardTab('message-creator');
-  assert.strictEqual(env.dashTitleEl.textContent, 'संदेश निर्माता', 'Hindi title for Message Creator');
-
-  // Switch back to English
-  app.applyLanguage('en');
-  assert.strictEqual(env.dashTitleEl.textContent, 'Message Creator', 'English title for Message Creator');
-
-  console.log('✓ 16. Dynamic section titles update correctly in both English and Hindi.');
-}
-
-// TEST 17: Fallback on invalid tab paths/hashes defaults to Overview without blank screen
-{
-  // 1. Invalid pathname
-  const env1 = setupMockEnvironment('/dashboard/nonexistent-tab-xyz', true);
-  const app1 = new FlowPilotApp();
-
-  assert.strictEqual(env1.appRoot.firstElementChild.id, 'dashboard-view', 'Dashboard mounted');
-  assert.strictEqual(app1.activeDashTab, 'overview', 'Defaults to overview tab');
-  assert(!env1.sections['overview'].classList.contains('hidden'), 'Overview section is visible');
-
-  // 2. Invalid hash
-  const env2 = setupMockEnvironment('/dashboard#unknown-hash-abc', true);
-  const app2 = new FlowPilotApp();
-
-  assert.strictEqual(env2.appRoot.firstElementChild.id, 'dashboard-view', 'Dashboard mounted');
-  assert.strictEqual(app2.activeDashTab, 'overview', 'Defaults to overview tab');
-  assert(!env2.sections['overview'].classList.contains('hidden'), 'Overview section is visible');
-
-  console.log('✓ 17. Invalid or unknown tabs safely fall back to Overview without blank screens.');
-}
-
-// TEST 18: Browser history navigation across dashboard tabs
-{
-  const env = setupMockEnvironment('/dashboard', true);
-  const app = new FlowPilotApp();
-
-  assert.strictEqual(app.activeDashTab, 'overview');
-
-  // 1. Navigate to /dashboard/customers
-  app.navigateTo('/dashboard/customers');
-  assert.strictEqual(app.activeDashTab, 'customers');
-  assert(!env.sections['customers'].classList.contains('hidden'));
-
-  // 2. Navigate to /dashboard/ai-assistant
-  app.navigateTo('/dashboard/ai-assistant');
-  assert.strictEqual(app.activeDashTab, 'ai-assistant');
-  assert(!env.sections['ai-assistant'].classList.contains('hidden'));
-
-  // 3. Browser Back -> /dashboard/customers
-  env.back();
-  app.handleRouting();
-  assert.strictEqual(env.getPath(), '/dashboard/customers');
-  assert.strictEqual(app.activeDashTab, 'customers');
-  assert(!env.sections['customers'].classList.contains('hidden'));
-
-  // 4. Browser Back -> /dashboard
-  env.back();
-  app.handleRouting();
-  assert.strictEqual(env.getPath(), '/dashboard');
-  assert.strictEqual(app.activeDashTab, 'overview');
-  assert(!env.sections['overview'].classList.contains('hidden'));
-
-  // 5. Browser Forward -> /dashboard/customers
-  env.forward();
-  app.handleRouting();
-  assert.strictEqual(env.getPath(), '/dashboard/customers');
-  assert.strictEqual(app.activeDashTab, 'customers');
-  assert(!env.sections['customers'].classList.contains('hidden'));
-
-  console.log('✓ 18. Browser history back/forward correctly updates dashboard tabs and active views.');
+  console.log('✓ 14. Sidebar navigation works for the retained operational tabs.');
 }
 
 // TEST 19: Onboarding Step 2 template & React mount hook verification

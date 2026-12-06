@@ -14,7 +14,6 @@ out/
 # Logs
 logs
 *.log
-firebase-debug.log*
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
@@ -29,7 +28,6 @@ server.log
 .mcp.json
 !.mcp.json.example
 *serviceAccount*.json
-firebase-service-account.json
 *.sqlite*
 *baileys_auth*
 database/baileys_auth

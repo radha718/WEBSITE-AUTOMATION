@@ -2,8 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import { Mutex } from 'async-mutex';
 import { proto, initAuthCreds, BufferJSON } from '@whiskeysockets/baileys';
-import { getFirestoreDb } from './database/db.js';
-import { encryptCredential, decryptCredential } from './database/marketingDb.js';
+import { getSqliteDb } from './database/db.js';
+import { encryptCredential, decryptCredential } from './database/whatsappDb.js';
 
 // In-memory mutexes for file/key concurrency
 const fileLocks = new Map();
@@ -59,7 +59,7 @@ export function getSafeAuthDir(sessionId = 'default') {
 }
 
 /**
- * Loads credentials for a given session from local storage or Firebase Firestore
+ * Loads credentials for a given session from local storage or SQLite3
  */
 async function loadCredentials(sessionId, authDir) {
   const cleanId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -80,31 +80,30 @@ async function loadCredentials(sessionId, authDir) {
     }
   }
 
-  // 2. Fall back to Firebase Firestore if configured
+  // 2. Fall back to SQLite3 whatsapp_sessions table
   try {
-    const db = getFirestoreDb();
+    const db = getSqliteDb();
     if (db) {
-      const snap = await db.collection('whatsapp_sessions').doc(cleanId).get();
-      if (snap.exists) {
-        const data = snap.data();
-        if (data?.credsEncrypted) {
-          const decrypted = decryptCredential(data.credsEncrypted);
-          if (decrypted) {
-            const parsed = JSON.parse(decrypted, BufferJSON.reviver);
-            // If local directory is writable, populate local disk cache
-            if (authDir && parsed) {
-              try {
-                fs.writeFileSync(path.join(authDir, 'creds.json'), JSON.stringify(parsed, BufferJSON.replacer));
-              } catch (writeErr) {}
-            }
-            console.log(`[Persistent Auth] Restored session ${cleanId} credentials from Firestore.`);
-            return parsed;
+      const row = db
+        .prepare('SELECT creds_encrypted FROM whatsapp_sessions WHERE session_id = ?')
+        .get(cleanId);
+      if (row?.creds_encrypted) {
+        const decrypted = decryptCredential(row.creds_encrypted);
+        if (decrypted) {
+          const parsed = JSON.parse(decrypted, BufferJSON.reviver);
+          // If local directory is writable, populate local disk cache
+          if (authDir && parsed) {
+            try {
+              fs.writeFileSync(path.join(authDir, 'creds.json'), JSON.stringify(parsed, BufferJSON.replacer));
+            } catch (writeErr) {}
           }
+          console.log(`[Persistent Auth] Restored session ${cleanId} credentials from SQLite.`);
+          return parsed;
         }
       }
     }
   } catch (err) {
-    console.warn(`[Persistent Auth] Firestore credential restore warning for ${cleanId}:`, err.message);
+    console.warn(`[Persistent Auth] SQLite credential restore warning for ${cleanId}:`, err.message);
   }
 
   // 3. Fresh session credentials
@@ -112,7 +111,7 @@ async function loadCredentials(sessionId, authDir) {
 }
 
 /**
- * Saves credentials to local storage and syncs encrypted credentials to Firestore
+ * Saves credentials to local storage and syncs encrypted credentials to SQLite3
  */
 async function saveCredentials(sessionId, creds, authDir) {
   const cleanId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -127,33 +126,46 @@ async function saveCredentials(sessionId, creds, authDir) {
     }
   }
 
-  // 2. Persist encrypted credentials to Firestore
+  // 2. Persist encrypted credentials to SQLite3
   try {
-    const db = getFirestoreDb();
+    const db = getSqliteDb();
     if (db) {
       const serialized = JSON.stringify(creds, BufferJSON.replacer);
       const encrypted = encryptCredential(serialized);
-      const isRegistered = !!creds.registered || !!creds.me;
+      const isRegistered = !!(creds.registered || creds.me);
       const connectedPhone = creds.me?.id ? creds.me.id.split(':')[0] : null;
+      const connectedName = creds.me?.name || null;
+      const now = new Date().toISOString();
 
-      await db.collection('whatsapp_sessions').doc(cleanId).set({
-        sessionId: cleanId,
-        credsEncrypted: encrypted,
-        isRegistered,
+      db.prepare(`
+        INSERT INTO whatsapp_sessions (
+          session_id, creds_encrypted, is_registered, connected_phone, connected_name, status, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(session_id) DO UPDATE SET
+          creds_encrypted = excluded.creds_encrypted,
+          is_registered = excluded.is_registered,
+          connected_phone = excluded.connected_phone,
+          connected_name = excluded.connected_name,
+          status = excluded.status,
+          updated_at = excluded.updated_at
+      `).run(
+        cleanId,
+        encrypted,
+        isRegistered ? 1 : 0,
         connectedPhone,
-        connectedName: creds.me?.name || null,
-        status: isRegistered ? 'connected' : 'authenticating',
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+        connectedName,
+        isRegistered ? 'connected' : 'authenticating',
+        now
+      );
     }
   } catch (err) {
-    // Quota exhausted or network drop should never crash the active Baileys socket
-    console.warn(`[Persistent Auth] Firestore sync notice for ${cleanId}:`, err.message);
+    // Database error should never crash the active Baileys socket
+    console.warn(`[Persistent Auth] SQLite sync notice for ${cleanId}:`, err.message);
   }
 }
 
 /**
- * Clears credentials and auth keys for a given session from disk and Firestore
+ * Clears credentials and auth keys for a given session from disk and SQLite3
  */
 export async function clearSessionAuth(sessionId = 'default') {
   const cleanId = String(sessionId).replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -173,20 +185,26 @@ export async function clearSessionAuth(sessionId = 'default') {
     }
   }
 
-  // 3. Clear from Firestore
+  // 3. Clear from SQLite3
   try {
-    const db = getFirestoreDb();
+    const db = getSqliteDb();
     if (db) {
-      await db.collection('whatsapp_sessions').doc(cleanId).set({
-        sessionId: cleanId,
-        credsEncrypted: null,
-        isRegistered: false,
-        status: 'logged_out',
-        updatedAt: new Date().toISOString()
-      }, { merge: true });
+      const now = new Date().toISOString();
+      db.prepare(`
+        INSERT INTO whatsapp_sessions (
+          session_id, creds_encrypted, is_registered, is_connected, is_qr_ready, status, updated_at
+        ) VALUES (?, NULL, 0, 0, 0, 'logged_out', ?)
+        ON CONFLICT(session_id) DO UPDATE SET
+          creds_encrypted = NULL,
+          is_registered = 0,
+          is_connected = 0,
+          is_qr_ready = 0,
+          status = 'logged_out',
+          updated_at = excluded.updated_at
+      `).run(cleanId, now);
     }
   } catch (e) {
-    console.warn(`[Persistent Auth] Firestore clear warning for ${cleanId}:`, e.message);
+    console.warn(`[Persistent Auth] SQLite clear warning for ${cleanId}:`, e.message);
   }
 }
 
@@ -209,13 +227,12 @@ export async function hasSavedSession(sessionId = 'default') {
   }
 
   try {
-    const db = getFirestoreDb();
+    const db = getSqliteDb();
     if (db) {
-      const snap = await db.collection('whatsapp_sessions').doc(cleanId).get();
-      if (snap.exists) {
-        const data = snap.data();
-        if (data?.isRegistered || data?.credsEncrypted) return true;
-      }
+      const row = db
+        .prepare('SELECT is_registered, creds_encrypted FROM whatsapp_sessions WHERE session_id = ?')
+        .get(cleanId);
+      if (row && (row.is_registered || row.creds_encrypted)) return true;
     }
   } catch (e) {}
 

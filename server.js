@@ -35,9 +35,10 @@ import {
   getLinkedDeviceSettings,
   updateLinkedDeviceSettings,
   getLinkedDeviceChatSummaries,
+  subscribeLinkedDeviceEvents,
   linkedDeviceState
 } from './linkedDeviceService.js';
-import { generateGroundedAiResponse, generateMarketingAiContent, getOpenRouterConfig, sanitizeModelOutput } from './aiService.js';
+import { generateGroundedAiResponse, getOpenRouterConfig, sanitizeModelOutput } from './aiService.js';
 import {
   getDatabase,
   sqlGetFullData,
@@ -59,21 +60,7 @@ import {
   sqlWipeAccountData,
   sqlInsertDeletionRequest,
   sqlGetDeletionRequest,
-  sqlSyncExportToJson,
   saveFullDb,
-  sqlGetMarketingCustomers,
-  sqlAddMarketingCustomer,
-  sqlUpdateMarketingCustomer,
-  sqlDeleteMarketingCustomer,
-  sqlImportMarketingCustomers,
-  sqlOptOutCustomer,
-  sqlGetMarketingCampaigns,
-  sqlCreateMarketingCampaign,
-  sqlUpdateMarketingCampaign,
-  sqlDeleteMarketingCampaign,
-  sqlRecordMarketingMessageStatus,
-  sqlGetMarketingTemplates,
-  sqlGetMarketingOverviewStats,
   sqlConnectWhatsAppAccount,
   sqlDisconnectWhatsAppAccount,
   sqlGetWhatsAppDeviceStatus,
@@ -92,11 +79,6 @@ const __dirname = path.dirname(__filename);
 const PORT = parseInt(process.env.PORT || '3000', 10);
 const HOST = '0.0.0.0';
 
-const IS_VERCEL = !!process.env.VERCEL;
-const INITIAL_DATA_FILE = path.join(__dirname, 'database', 'data.json');
-const DATA_FILE = IS_VERCEL
-  ? path.join('/tmp', 'flowpilot-data.json')
-  : INITIAL_DATA_FILE;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=UTF-8',
@@ -117,17 +99,12 @@ const MIME_TYPES = {
   '.md': 'text/markdown; charset=UTF-8',
 };
 
-// --- DATA ACCESS LAYER (POWERED BY FIREBASE CLOUD FIRESTORE) ---
+// --- DATA ACCESS LAYER (POWERED BY NATIVE NODE.JS SQLITE3) ---
 async function readDb(userEmailOrId = null) {
   try {
     return await sqlGetFullData(userEmailOrId);
   } catch (err) {
     console.error('Error reading from database:', err);
-    try {
-      if (fs.existsSync(INITIAL_DATA_FILE)) {
-        return JSON.parse(fs.readFileSync(INITIAL_DATA_FILE, 'utf-8'));
-      }
-    } catch (fallbackErr) {}
   }
   return {
     business: { id: 'b101-0001', name: '', description: '', industry: '', supportEmail: '', supportEmailVerified: false, supportPhone: '', address: '', timezone: 'UTC', businessHours: '', currency: 'USD' },
@@ -367,7 +344,8 @@ async function getRawRequestBody(req) {
 
 async function proxyToPersistentBackend(req, res, targetPath, searchParams = '') {
   const targetUrl = `${PERSISTENT_BACKEND_URL}${targetPath}${searchParams ? `?${searchParams}` : ''}`;
-  
+  const isSseStream = targetPath === '/api/whatsapp/device/stream';
+
   const headers = {};
   for (const [key, val] of Object.entries(req.headers || {})) {
     if (key.toLowerCase() !== 'host' && key.toLowerCase() !== 'connection' && key.toLowerCase() !== 'content-length') {
@@ -377,10 +355,25 @@ async function proxyToPersistentBackend(req, res, targetPath, searchParams = '')
   headers['x-forwarded-for'] = req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '';
   headers['x-flowpilot-proxy'] = 'vercel-serverless';
 
+  const streamAbortController = isSseStream ? new AbortController() : null;
+  let streamTimeoutId = null;
+  const onClientClose = () => {
+    if (streamTimeoutId) clearTimeout(streamTimeoutId);
+    streamAbortController?.abort();
+  };
+
+  if (isSseStream) {
+    req.on('close', onClientClose);
+    // Keep serverless SSE proxy bounded below typical 60s platform execution caps
+    streamTimeoutId = setTimeout(() => {
+      streamAbortController?.abort();
+    }, 50000);
+  }
+
   const fetchOptions = {
     method: req.method,
     headers,
-    signal: AbortSignal.timeout(15000)
+    signal: isSseStream ? streamAbortController.signal : AbortSignal.timeout(15000)
   };
 
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
@@ -394,8 +387,44 @@ async function proxyToPersistentBackend(req, res, targetPath, searchParams = '')
   try {
     const backendRes = await fetch(targetUrl, fetchOptions);
     const contentType = backendRes.headers.get('content-type') || 'application/json';
+
+    if (isSseStream && backendRes.ok && contentType.includes('text/event-stream') && backendRes.body) {
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
+        'Access-Control-Allow-Origin': '*'
+      });
+
+      const reader = backendRes.body.getReader();
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done || res.writableEnded || res.destroyed) break;
+          if (value && value.length > 0) {
+            res.write(Buffer.from(value));
+          }
+        }
+      } catch (streamErr) {
+        if (streamErr?.name !== 'AbortError') {
+          console.warn(`[Serverless SSE Proxy] Stream closed (${targetUrl}):`, streamErr.message);
+        }
+      } finally {
+        if (streamTimeoutId) clearTimeout(streamTimeoutId);
+        req.off?.('close', onClientClose);
+        try {
+          await reader.cancel();
+        } catch (e) {}
+        if (!res.writableEnded) res.end();
+      }
+      return;
+    }
+
     const textData = await backendRes.text();
-    
+    if (streamTimeoutId) clearTimeout(streamTimeoutId);
+    req.off?.('close', onClientClose);
+
     res.writeHead(backendRes.status, {
       'Content-Type': contentType,
       'Access-Control-Allow-Origin': '*',
@@ -403,7 +432,17 @@ async function proxyToPersistentBackend(req, res, targetPath, searchParams = '')
     });
     res.end(textData);
   } catch (proxyErr) {
+    if (streamTimeoutId) clearTimeout(streamTimeoutId);
+    req.off?.('close', onClientClose);
+    if (proxyErr?.name === 'AbortError' && isSseStream && res.headersSent) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
     console.error(`[Serverless Proxy Error] Failed to reach persistent backend (${targetUrl}):`, proxyErr.message);
+    if (res.headersSent) {
+      if (!res.writableEnded) res.end();
+      return;
+    }
     return sendJson(res, 503, {
       success: false,
       error: `WhatsApp connection service is temporarily unreachable: ${proxyErr.message}`,
@@ -517,15 +556,6 @@ export async function handleApiRequest(req, res) {
           writeDb
         });
 
-        // Campaign records retain an exact per-recipient provider message ID.
-        // Mirror only actual WhatsApp webhook outcomes into their counters.
-        for (const status of parsedEvent.statuses || []) {
-          await sqlRecordMarketingMessageStatus(status.id, status.status, {
-            timestamp: status.timestamp ? new Date(status.timestamp * 1000).toISOString() : new Date().toISOString(),
-            error: status.errors?.[0]?.message
-          });
-        }
-
         // Always return immediate 200 OK to Meta to acknowledge delivery
         return sendJson(res, 200, {
           status: 'EVENT_RECEIVED',
@@ -614,6 +644,45 @@ export async function handleApiRequest(req, res) {
         return sendJson(res, 200, { success: true, ...status });
       }
 
+      // 1E. WhatsApp Linked Device: Live SSE Stream for QR & Connection Updates (GET /api/whatsapp/device/stream)
+      if (pathname === '/api/whatsapp/device/stream' && method === 'GET') {
+        const sessionId = parsedUrl.searchParams.get('userId') || parsedUrl.searchParams.get('sessionId') || 'default';
+        res.writeHead(200, {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache, no-transform',
+          'Connection': 'keep-alive',
+          'X-Accel-Buffering': 'no',
+          'Access-Control-Allow-Origin': '*'
+        });
+
+        const sendSsePayload = (payload) => {
+          if (res.writableEnded || res.destroyed) return;
+          try {
+            res.write(`data: ${JSON.stringify({ success: true, ...payload })}\n\n`);
+          } catch (e) {}
+        };
+
+        // Emit immediate snapshot
+        sendSsePayload(getLinkedDeviceStatus(sessionId));
+
+        // Subscribe to real-time Baileys QR/open/close/error updates
+        const unsubscribe = subscribeLinkedDeviceEvents(sessionId, sendSsePayload);
+        const keepAlive = setInterval(() => {
+          if (!res.writableEnded && !res.destroyed) {
+            try {
+              res.write(': keepalive\n\n');
+            } catch (e) {}
+          }
+        }, 15000);
+
+        req.on('close', () => {
+          clearInterval(keepAlive);
+          unsubscribe();
+          if (!res.writableEnded) res.end();
+        });
+        return;
+      }
+
       // 1F. WhatsApp Linked Device: Initialize Session & Generate QR Code (POST /api/whatsapp/device/start)
       if (pathname === '/api/whatsapp/device/start' && method === 'POST') {
         const payload = await parseRequestBody(req);
@@ -648,7 +717,6 @@ export async function handleApiRequest(req, res) {
         const payload = await parseRequestBody(req);
         const sessionId = payload.sessionId || payload.userId || parsedUrl.searchParams.get('userId') || 'default';
         const result = await disconnectLinkedDevice(sessionId);
-        await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
 
@@ -677,7 +745,6 @@ export async function handleApiRequest(req, res) {
       if (pathname === '/api/whatsapp/device/settings' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const result = await updateLinkedDeviceSettings(payload);
-        await sqlSyncExportToJson();
         return sendJson(res, result.success ? 200 : 400, result);
       }
 
@@ -706,7 +773,7 @@ export async function handleApiRequest(req, res) {
           status: 'healthy',
           service: 'FlowPilot AI API',
           version: '2.0.0',
-          database: 'firebase-firestore',
+          database: 'sqlite3',
           timestamp: new Date().toISOString()
         });
       }
@@ -731,7 +798,6 @@ export async function handleApiRequest(req, res) {
           isEmailVerified: true,
           emailVerifiedAt: new Date().toISOString()
         });
-        await sqlSyncExportToJson();
         return sendJson(res, 200, {
           success: true,
           message: 'Signed in successfully.',
@@ -765,7 +831,6 @@ export async function handleApiRequest(req, res) {
           onboardingStatus: 'onboarding_pending',
           onboardingSkipped: false
         });
-        await sqlSyncExportToJson();
         return sendJson(res, 200, {
           success: true,
           message: 'Account created successfully.',
@@ -793,7 +858,7 @@ export async function handleApiRequest(req, res) {
         return sendJson(res, 200, { success: true, message: 'Signed out.' });
       }
 
-      // 4. Knowledge Base CRUD (Powered by Firebase Firestore)
+      // 4. Knowledge Base CRUD (Powered by SQLite3)
       if (pathname === '/api/kb' && (method === 'GET' || method === 'HEAD')) {
         const category = parsedUrl.searchParams.get('category');
         const search = parsedUrl.searchParams.get('search') || parsedUrl.searchParams.get('q');
@@ -830,7 +895,6 @@ export async function handleApiRequest(req, res) {
           title: payload.title.trim(),
           content: payload.content.trim()
         });
-        await sqlSyncExportToJson();
         return sendJson(res, 201, { success: true, item: newItem });
       }
 
@@ -870,7 +934,6 @@ export async function handleApiRequest(req, res) {
           });
         }
         const createdItems = await sqlBulkCreateKnowledgeItems(toInsert);
-        await sqlSyncExportToJson();
         return sendJson(res, 201, { success: true, count: createdItems.length, items: createdItems });
       }
 
@@ -929,7 +992,6 @@ export async function handleApiRequest(req, res) {
         }
 
         const createdItems = await sqlBulkCreateKnowledgeItems(toInsert);
-        await sqlSyncExportToJson();
         return sendJson(res, 201, {
           success: true,
           message: `Successfully imported ${createdItems.length} knowledge entry(ies) to database.`,
@@ -971,7 +1033,6 @@ export async function handleApiRequest(req, res) {
         if (!updated) {
           return sendJson(res, 404, { success: false, message: 'Knowledge entry not found.' });
         }
-        await sqlSyncExportToJson();
         return sendJson(res, 200, { success: true, item: updated });
       }
 
@@ -981,7 +1042,6 @@ export async function handleApiRequest(req, res) {
         if (!deleted) {
           return sendJson(res, 404, { success: false, message: 'Knowledge entry not found.' });
         }
-        await sqlSyncExportToJson();
         return sendJson(res, 200, { success: true, message: 'Entry removed successfully from database.' });
       }
 
@@ -1134,7 +1194,6 @@ export async function handleApiRequest(req, res) {
       if (pathname === '/api/automation' && (method === 'PUT' || method === 'POST')) {
         const payload = await parseRequestBody(req);
         await sqlUpdateAutomation(payload);
-        await sqlSyncExportToJson();
         const db = await readDb();
         return sendJson(res, 200, { success: true, automation: db.automation });
       }
@@ -1155,7 +1214,7 @@ export async function handleApiRequest(req, res) {
         });
       }
 
-      // 7. Business Settings & Team (Firebase Firestore Persistence)
+      // 7. Business Settings & Team (SQLite3 Persistence)
       if (pathname === '/api/settings' && (method === 'GET' || method === 'HEAD')) {
         const db = await readDb();
         return sendJson(res, 200, { business: db.business, team: db.team, whatsapp: db.whatsapp });
@@ -1164,7 +1223,6 @@ export async function handleApiRequest(req, res) {
       if (pathname === '/api/settings' && (method === 'PUT' || method === 'POST')) {
         const payload = await parseRequestBody(req);
         await sqlUpdateBusinessSettings(payload);
-        await sqlSyncExportToJson();
         const db = await readDb();
         return sendJson(res, 200, { success: true, business: db.business });
       }
@@ -1175,7 +1233,6 @@ export async function handleApiRequest(req, res) {
           return sendJson(res, 400, { success: false, message: 'Name and valid email are required.' });
         }
         const member = await sqlAddTeamMember(payload);
-        await sqlSyncExportToJson();
         const db = await readDb();
         return sendJson(res, 201, { success: true, teamMember: member, team: db.team });
       }
@@ -1195,7 +1252,6 @@ export async function handleApiRequest(req, res) {
           accessToken: payload.accessToken,
           appSecret: payload.appSecret
         });
-        await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
 
@@ -1217,56 +1273,14 @@ export async function handleApiRequest(req, res) {
           } catch (e) {}
         }
         const result = await sqlDisconnectWhatsAppAccount();
-        await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
 
       // ==========================================
-      // 8B. WHATSAPP MARKETING & GROWTH MODULE
+      // 8B. AI ASSISTANT CONVERSATIONAL CHAT
       // ==========================================
 
-      // 8B.1 Marketing Overview & Stats
-      if (pathname === '/api/marketing/overview' && (method === 'GET' || method === 'HEAD')) {
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const stats = await sqlGetMarketingOverviewStats({
-          businessId: account.business?.id,
-          conversations: account.conversations || [],
-          whatsapp: account.whatsapp || {}
-        });
-        return sendJson(res, 200, { success: true, ...stats });
-      }
-
-      // 8B.2 Promotional Templates Library
-      if (pathname === '/api/marketing/templates' && (method === 'GET' || method === 'HEAD')) {
-        const category = parsedUrl.searchParams.get('category') || 'all';
-        const templates = await sqlGetMarketingTemplates(category);
-        return sendJson(res, 200, { success: true, count: templates.length, templates });
-      }
-
-      // 8B.3 AI Marketing Copywriter & Assistant
-      if (pathname === '/api/marketing/ai-generate' && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        const db = await readDb();
-        const generated = await generateMarketingAiContent({
-          businessName: payload.businessName || db.business?.name || '',
-          industry: payload.industry || db.business?.industry || '',
-          campaignType: payload.campaignType || 'promotional',
-          productOrService: payload.productOrService || '',
-          offerDetails: payload.offerDetails || '',
-          targetAudience: payload.targetAudience || '',
-          tone: payload.tone || 'friendly',
-          language: payload.language || 'en',
-          customPrompt: payload.customPrompt || payload.prompt || '',
-          includeEmojis: payload.includeEmojis !== false,
-          includeCta: payload.includeCta !== false,
-          websiteUrl: payload.websiteUrl || db.business?.website || 'https://flowpilot.ai',
-          phone: payload.phone || db.whatsapp?.phoneNumber || '+1 555-640-4830'
-        });
-        return sendJson(res, 200, { success: true, ...generated });
-      }
-
-      // 8B.3B AI Assistant Conversational Chat
-      if ((pathname === '/api/ai/chat' || pathname === '/api/marketing/ai-chat') && method === 'POST') {
+      if (pathname === '/api/ai/chat' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const userMessage = (payload.message || payload.prompt || '').trim();
         if (!userMessage) {
@@ -1281,8 +1295,8 @@ export async function handleApiRequest(req, res) {
         try {
           const config = getOpenRouterConfig();
           if (config.apiKey) {
-            const systemPrompt = `You are FlowPilot AI Assistant, an expert WhatsApp Business and Marketing AI Assistant for "${db.business?.name || 'our business'}" (${db.business?.industry || 'Business'}).
-Your goal is to help business owners write compelling WhatsApp campaigns, craft customer follow-ups, plan promotional events, and advise on WhatsApp marketing strategy.
+            const systemPrompt = `You are FlowPilot AI Assistant, an expert WhatsApp Business AI Assistant for "${db.business?.name || 'our business'}" (${db.business?.industry || 'Business'}).
+Your goal is to help business owners craft customer replies, answer customer support questions, and configure clear WhatsApp communication workflows.
 Tone: ${tone}. Language preference: ${language}.
 Approved business details:
 ${(db.knowledgeBase || []).slice(0, 10).map(k => `[${k.title}]: ${k.content}`).join('\n') || 'General business assistance.'}
@@ -1349,203 +1363,10 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         } catch (err) {
           return sendJson(res, 200, {
             success: true,
-            reply: `Here are some recommendations for your request:\n\n*1. Clear Value:* Keep WhatsApp promotional messages concise with an engaging headline.\n*2. Exclusive Offer:* Share a specific discount or gift to encourage fast action.\n*3. Call-to-Action:* Provide a direct WhatsApp reply prompt or website link.\n\nLet me know if you would like me to draft a specific template for your business!`,
+            reply: `Here are some recommendations for your request:\n\n*1. Clear Value:* Keep WhatsApp customer replies concise and helpful.\n*2. Grounded Answers:* Keep your Knowledge Base updated so automated replies stay accurate.\n*3. Call-to-Action:* Provide a clear next step for the customer.\n\nLet me know if you would like help drafting a reply template!`,
             source: 'fallback_template'
           });
         }
-      }
-
-      // 8B.4 Marketing Campaigns List
-      if (pathname === '/api/marketing/campaigns' && (method === 'GET' || method === 'HEAD')) {
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const campaigns = await sqlGetMarketingCampaigns({ businessId: account.business?.id });
-        return sendJson(res, 200, { success: true, count: campaigns.length, campaigns });
-      }
-
-      // 8B.5 Create Marketing Campaign
-      if (pathname === '/api/marketing/campaigns' && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        if (!payload.name || !payload.messageContent) {
-          return sendJson(res, 400, { success: false, message: 'Campaign name and message content are required.' });
-        }
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const campaign = await sqlCreateMarketingCampaign({ ...payload, businessId: account.business?.id });
-        await sqlSyncExportToJson();
-        return sendJson(res, 201, { success: true, campaign });
-      }
-
-      // 8B.6 Send/Broadcast Official WhatsApp Campaign
-      if (pathname.startsWith('/api/marketing/campaigns/') && pathname.endsWith('/send') && method === 'POST') {
-        const id = pathname.replace('/api/marketing/campaigns/', '').replace('/send', '');
-        const db = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const campaigns = await sqlGetMarketingCampaigns({ businessId: db.business?.id });
-        const campaign = campaigns.find(c => c.id === id);
-        if (!campaign) {
-          return sendJson(res, 404, { success: false, message: 'Campaign not found.' });
-        }
-
-        const allCustomers = await sqlGetMarketingCustomers({
-          category: campaign.targetCategory || 'all',
-          consentStatus: 'opted_in',
-          businessId: db.business?.id
-        });
-
-        if (allCustomers.length === 0) {
-          return sendJson(res, 400, {
-            success: false,
-            message: 'No opted-in customers found in target category. Promotional messages can only be sent to customers with explicit consent.'
-          });
-        }
-
-        let sent = 0;
-        let failed = 0;
-        const messageEvents = [];
-
-        for (const customer of allCustomers) {
-          const personalizedText = campaign.messageContent
-            .replace(/\{customer_name\}|\{name\}/gi, customer.name)
-            .replace(/\{business_name\}/gi, db.business?.name || 'Our Business');
-
-          const dispatchResult = await sendUnifiedWhatsAppMessage({
-            to: customer.rawPhone || customer.phoneNumber,
-            text: personalizedText,
-            db
-          });
-
-          if (dispatchResult.success) {
-            sent++;
-            messageEvents.push({
-              messageId: dispatchResult.messageId || null,
-              customerId: customer.id,
-              status: 'sent',
-              submittedAt: new Date().toISOString()
-            });
-          } else {
-            failed++;
-            messageEvents.push({
-              messageId: null,
-              customerId: customer.id,
-              status: 'failed',
-              submittedAt: new Date().toISOString(),
-              error: dispatchResult.error || 'Message submission failed'
-            });
-          }
-        }
-
-        const updated = await sqlUpdateMarketingCampaign(id, {
-          status: failed === allCustomers.length ? 'failed' : 'completed',
-          recipientCount: allCustomers.length,
-          sentCount: sent,
-          deliveredCount: 0,
-          readCount: 0,
-          failedCount: failed,
-          engagementRate: null,
-          messageEvents,
-          sentAt: new Date().toISOString()
-        });
-        await sqlSyncExportToJson();
-
-        return sendJson(res, 200, {
-          success: true,
-          message: `Official WhatsApp campaign broadcast completed to ${sent} opted-in recipient(s).`,
-          campaign: updated,
-          sentCount: sent,
-          deliveredCount: 0,
-          failedCount: failed
-        });
-      }
-
-      // 8B.7 Delete Marketing Campaign
-      if (pathname.startsWith('/api/marketing/campaigns/') && method === 'DELETE') {
-        const id = pathname.replace('/api/marketing/campaigns/', '');
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const campaign = (await sqlGetMarketingCampaigns({ businessId: account.business?.id })).find(item => item.id === id);
-        if (!campaign) return sendJson(res, 404, { success: false, message: 'Campaign not found.' });
-        await sqlDeleteMarketingCampaign(id);
-        await sqlSyncExportToJson();
-        return sendJson(res, 200, { success: true, message: 'Campaign deleted successfully.' });
-      }
-
-      // 8B.8 Customer Management: List
-      if ((pathname === '/api/customers' || pathname === '/api/marketing/customers') && (method === 'GET' || method === 'HEAD')) {
-        const category = parsedUrl.searchParams.get('category') || 'all';
-        const consentStatus = parsedUrl.searchParams.get('consentStatus') || 'all';
-        const query = parsedUrl.searchParams.get('query') || '';
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const customers = await sqlGetMarketingCustomers({ query, category, consentStatus, businessId: account.business?.id });
-        return sendJson(res, 200, { success: true, count: customers.length, customers });
-      }
-
-      // 8B.9 Customer Management: Add
-      if ((pathname === '/api/customers' || pathname === '/api/marketing/customers') && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        if (!payload.name || !payload.phoneNumber) {
-          return sendJson(res, 400, { success: false, message: 'Customer name and valid phone number are required.' });
-        }
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const customer = await sqlAddMarketingCustomer({ ...payload, businessId: account.business?.id });
-        await sqlSyncExportToJson();
-        return sendJson(res, 201, { success: true, customer });
-      }
-
-      // 8B.10 Customer Management: Update
-      if ((pathname.startsWith('/api/customers/') || pathname.startsWith('/api/marketing/customers/')) && method === 'PUT') {
-        const id = pathname.replace(/^\/api\/(marketing\/)?customers\//, '');
-        const payload = await parseRequestBody(req);
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const customer = (await sqlGetMarketingCustomers({ businessId: account.business?.id })).find(item => item.id === id);
-        if (!customer) return sendJson(res, 404, { success: false, message: 'Customer not found.' });
-        const updated = await sqlUpdateMarketingCustomer(id, payload);
-        await sqlSyncExportToJson();
-        return sendJson(res, 200, { success: true, customer: updated });
-      }
-
-      // 8B.11 Customer Management: Delete
-      if ((pathname.startsWith('/api/customers/') || pathname.startsWith('/api/marketing/customers/')) && method === 'DELETE') {
-        const id = pathname.replace(/^\/api\/(marketing\/)?customers\//, '');
-        const account = await readDb(parsedUrl.searchParams.get('email') || parsedUrl.searchParams.get('user'));
-        const customer = (await sqlGetMarketingCustomers({ businessId: account.business?.id })).find(item => item.id === id);
-        if (!customer) return sendJson(res, 404, { success: false, message: 'Customer not found.' });
-        await sqlDeleteMarketingCustomer(id);
-        await sqlSyncExportToJson();
-        return sendJson(res, 200, { success: true, message: 'Customer removed.' });
-      }
-
-      // 8B.12 Customer Management: Import
-      if ((pathname === '/api/customers/import' || pathname === '/api/marketing/customers/import') && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        if (!payload.consentConfirmed) {
-          return sendJson(res, 400, {
-            success: false,
-            message: 'WhatsApp Business Messaging Policy requires confirming that imported customers have provided opt-in consent.'
-          });
-        }
-        const result = await sqlImportMarketingCustomers(payload.contacts || [], payload.consentConfirmed);
-        await sqlSyncExportToJson();
-        return sendJson(res, 200, { success: true, ...result });
-      }
-
-      // 8B.13 Customer Management: Opt-Out / Unsubscribe
-      if ((pathname === '/api/customers/opt-out' || pathname === '/api/marketing/customers/opt-out') && method === 'POST') {
-        const payload = await parseRequestBody(req);
-        const result = await sqlOptOutCustomer(payload.phoneNumber || payload.id, payload.reason || 'Manual user unsubscribe');
-        await sqlSyncExportToJson();
-        return sendJson(res, 200, { success: true, ...result });
-      }
-
-      // 8B.14 WhatsApp Pre-formatted Share Link Generator
-      if (pathname === '/api/marketing/share-link' && (method === 'GET' || method === 'HEAD')) {
-        const text = parsedUrl.searchParams.get('text') || '';
-        const phone = parsedUrl.searchParams.get('phone') || '';
-        const cleanPhone = phone.replace(/\D/g, '');
-        const encodedText = encodeURIComponent(text);
-
-        return sendJson(res, 200, {
-          success: true,
-          webUrl: `https://api.whatsapp.com/send?text=${encodedText}`,
-          directUrl: cleanPhone ? `https://wa.me/${cleanPhone}?text=${encodedText}` : null,
-          mobileDeepLink: `whatsapp://send?text=${encodedText}`
-        });
       }
 
       // ==========================================
@@ -1565,7 +1386,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         const payload = await parseRequestBody(req);
         try {
           const result = await sqlConnectMetaOnboarding(payload);
-          await sqlSyncExportToJson();
           return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 400, { success: false, message: err.message });
@@ -1577,7 +1397,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         const payload = await parseRequestBody(req);
         try {
           const result = await sqlConnectLinkedDeviceOnboarding(payload);
-          await sqlSyncExportToJson();
           return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 400, { success: false, message: err.message });
@@ -1589,7 +1408,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         const payload = await parseRequestBody(req);
         try {
           const result = await sqlLinkWhatsAppSharing(payload);
-          await sqlSyncExportToJson();
           return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 400, { success: false, message: err.message });
@@ -1600,7 +1418,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
       if (pathname === '/api/onboarding/skip' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const result = await sqlSkipOnboarding(payload);
-        await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
 
@@ -1609,7 +1426,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         const payload = await parseRequestBody(req);
         try {
           const result = await sqlSwitchWhatsAppConnectionMode(payload);
-          await sqlSyncExportToJson();
           return sendJson(res, 200, result);
         } catch (err) {
           return sendJson(res, 400, { success: false, message: err.message });
@@ -1620,7 +1436,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
       if (pathname === '/api/onboarding/disconnect' && method === 'POST') {
         const payload = await parseRequestBody(req);
         const result = await sqlDisconnectWhatsAppConnection(payload);
-        await sqlSyncExportToJson();
         return sendJson(res, 200, result);
       }
 
@@ -1742,8 +1557,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         };
 
         await sqlInsertDeletionRequest(deletionRecord);
-        await sqlSyncExportToJson();
-
         return sendJson(res, 200, {
           success: true,
           confirmationCode,
@@ -1817,8 +1630,6 @@ Format responses cleanly with WhatsApp markdown (*bold*, _italic_, bullet points
         };
 
         await sqlInsertDeletionRequest(deletionRecord);
-        await sqlSyncExportToJson();
-
         console.log(`[Account Data Deletion] Account wiped in database. Confirmation: ${confirmationCode}`);
 
         return sendJson(res, 200, {

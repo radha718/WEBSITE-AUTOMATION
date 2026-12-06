@@ -90,7 +90,7 @@ FlowPilot AI follows official Meta requirements:
 ```text
 ├── database/
 │   ├── schema.sql              # Enterprise PostgreSQL 15+ multi-tenant schema
-│   └── data.json               # Persistent JSON database matching relational schema
+│   └── flowpilot.sqlite         # Native SQLite database (Node.js built-in node:sqlite)
 ├── src/
 │   ├── app.js                  # Modular vanilla ES module engine for zero-build execution
 │   ├── app.ts                  # Strictly typed TypeScript application logic

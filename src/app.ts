@@ -17,7 +17,6 @@ import {
 import { Language, getSavedLanguage, t } from './i18n';
 import { legalMarkup } from './legal.js';
 import * as kbPage from './knowledgeBase.js';
-import * as mktHub from './marketingHub.js';
 import { syncWithBackend as refreshDashboard } from './dataSync.js';
 import { renderLandingFeatures, renderLandingHero, renderLandingHowItWorks } from './components/landing/mountLandingHero';
 import { renderFlowPilotOnboarding } from './components/onboarding/mountOnboardingStep';
@@ -41,10 +40,6 @@ export interface AppData {
   knowledgeBase: KnowledgeItem[];
   conversations: Conversation[];
   team: TeamMember[];
-  marketingCustomers?: any[];
-  marketingCampaigns?: any[];
-  marketingTemplates?: any[];
-  marketingOverview?: any;
 }
 
 export const KB_SECTIONS_DEF = [
@@ -125,14 +120,10 @@ export class FlowPilotApp {
   public activePolicyTab: 'privacy-policy' | 'terms' | 'data-deletion' = 'privacy-policy';
   public returnUrl: string | null = null;
   public kbLoadState: 'loading' | 'ready' | 'error' = 'loading';
-  public activeMarketingSubTab: string = 'overview';
-  public currentCreatorCat: string = 'all';
-  public currentCreatorTemplateId: string = 'tmpl-promo-brand-intro';
-  public currentCreatorLang: 'en' | 'hi' = 'en';
-  public currentPromoteLang: 'en' | 'hi' = 'en';
-  public currentActiveTemplate: any = null;
-  public _marketingInitialized: boolean = false;
-  private overviewRequestInFlight: boolean = false;
+  public aiChatHistory: any[] = [];
+  private linkedDevicePollTimer: ReturnType<typeof setInterval> | null = null;
+  private isAutoRefreshingQr = false;
+
 
   constructor() {
     this.data = this.loadInitialData();
@@ -191,75 +182,10 @@ export class FlowPilotApp {
 
   async syncWithBackend(): Promise<void> {
     return refreshDashboard.call(this);
-    try {
-      let userEmail = this.data.user?.email || '';
-      try {
-        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
-      } catch (e) {}
-
-      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
-      const res = await fetch(url, { cache: 'no-store' });
-      if (res.ok) {
-        const backendData = await res.json();
-        if (backendData && backendData.business) {
-          if (userEmail && (!backendData.user || !backendData.user.email)) {
-            if (!backendData.user) backendData.user = {};
-            backendData.user.email = userEmail;
-            backendData.user.isEmailVerified = true;
-          }
-          this.data = backendData;
-          this.saveDataLocally();
-          if (this.currentView === 'dashboard') {
-            this.renderAll();
-          }
-        }
-      }
-    } catch (err) {
-      console.warn('Backend sync failed, using local offline cache', err);
-    }
   }
 
   async pollIncomingUpdates(): Promise<void> {
     return refreshDashboard.call(this);
-    try {
-      let userEmail = this.data.user?.email || '';
-      try {
-        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
-      } catch (e) {}
-
-      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) return;
-      const backendData = await res.json();
-      if (!backendData || !backendData.conversations) return;
-
-      const currentConvCount = this.data.conversations?.length || 0;
-      const currentMsgCount = (this.data.conversations || []).reduce((acc, c) => acc + (c.messages?.length || 0), 0);
-      const newConvCount = backendData.conversations?.length || 0;
-      const newMsgCount = (backendData.conversations || []).reduce((acc: number, c: any) => acc + (c.messages?.length || 0), 0);
-
-      // Only re-render if data has changed to prevent unnecessary UI jitter
-      if (
-        currentConvCount !== newConvCount ||
-        currentMsgCount !== newMsgCount ||
-        backendData.whatsapp?.status !== this.data.whatsapp?.status
-      ) {
-        if (userEmail && (!backendData.user || !backendData.user.email)) {
-          if (!backendData.user) backendData.user = {};
-          backendData.user.email = userEmail;
-          backendData.user.isEmailVerified = true;
-        }
-        this.data = backendData;
-        this.saveDataLocally();
-        this.updateWhatsAppUI();
-        this.renderOverview();
-        if (this.activeDashTab === 'inbox') {
-          this.renderInbox();
-        }
-      }
-    } catch (e) {
-      // Ignore background poll errors
-    }
   }
 
   async init(): Promise<void> {
@@ -343,9 +269,10 @@ export class FlowPilotApp {
   findAllInLayout(selector: string): HTMLElement[] {
     const fromDoc = Array.from(document.querySelectorAll(selector)) as HTMLElement[];
     const fromMkt = this.marketingLayoutEl ? Array.from(this.marketingLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
+    const fromOnboarding = this.onboardingLayoutEl ? Array.from(this.onboardingLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
     const fromDash = this.dashboardLayoutEl ? Array.from(this.dashboardLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
     const fromPolicy = this.policyLayoutEl ? Array.from(this.policyLayoutEl.querySelectorAll(selector)) as HTMLElement[] : [];
-    const set = new Set([...fromDoc, ...fromMkt, ...fromDash, ...fromPolicy]);
+    const set = new Set([...fromDoc, ...fromMkt, ...fromOnboarding, ...fromDash, ...fromPolicy]);
     return Array.from(set);
   }
 
@@ -396,7 +323,7 @@ export class FlowPilotApp {
 
   getDashboardTabFromUrl(): string {
     const hash = window.location.hash.toLowerCase().replace('#dash-', '').replace('#', '');
-    const validTabs = ['overview', 'customers', 'inbox', 'campaigns', 'message-creator', 'ai-assistant', 'knowledge-base', 'automation', 'settings'];
+    const validTabs = ['overview', 'inbox', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
     if (validTabs.includes(hash)) return hash;
 
     try {
@@ -700,22 +627,14 @@ export class FlowPilotApp {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    // Direct explicit binding on newly rendered onboarding layout
-    this.onboardingLayoutEl.querySelector('#onboarding-opt-meta-btn')?.addEventListener('click', () => {
-      this.openOnboardingMetaModal();
-    });
-    this.onboardingLayoutEl.querySelector('#onboarding-opt-link-btn')?.addEventListener('click', () => {
-      this.openOnboardingLinkModal();
-    });
-    this.onboardingLayoutEl.querySelector('#onboarding-skip-btn')?.addEventListener('click', () => {
-      this.handleOnboardingSkip();
-    });
-    this.onboardingLayoutEl.querySelector('#onboarding-logo-link')?.addEventListener('click', (e) => {
-      e.preventDefault();
+    this.onboardingLayoutEl.querySelector('#onboarding-opt-meta-btn')?.addEventListener('click', () => this.openOnboardingMetaModal());
+    this.onboardingLayoutEl.querySelector('#onboarding-opt-link-btn')?.addEventListener('click', () => this.openOnboardingLinkModal());
+    this.onboardingLayoutEl.querySelector('#onboarding-skip-btn')?.addEventListener('click', () => this.handleOnboardingSkip());
+    this.onboardingLayoutEl.querySelector('#onboarding-logo-link')?.addEventListener('click', (event) => {
+      event.preventDefault();
       this.navigateTo('/');
     });
 
-    this.initMarketing();
     this.mountOnboardingReact();
     this.applyLanguage(this.currentLanguage);
   }
@@ -724,7 +643,7 @@ export class FlowPilotApp {
     const onboardingRoot = this.findInLayout('onboarding-step-root');
     if (onboardingRoot) {
       renderFlowPilotOnboarding(onboardingRoot, {
-        lang: this.currentLanguage === 'hi' ? 'hi' : 'en',
+        lang: (this.currentLanguage === 'hi' ? 'hi' : 'en') as 'en' | 'hi',
         onConnectMeta: () => this.openOnboardingMetaModal(),
         onLinkWhatsApp: () => this.openOnboardingLinkModal(),
         onSkip: () => this.handleOnboardingSkip(),
@@ -835,6 +754,9 @@ export class FlowPilotApp {
     if (typeof window !== 'undefined' && typeof (window as any).__setFlowPilotAuthModalLang === 'function') {
       (window as any).__setFlowPilotAuthModalLang(lang === 'hi' ? 'hi' : 'en');
     }
+    if (typeof window !== 'undefined' && typeof (window as any).__setFlowPilotConnectModalLang === 'function') {
+      (window as any).__setFlowPilotConnectModalLang(lang === 'hi' ? 'hi' : 'en');
+    }
     if (this.currentView === 'landing') {
       this.mountLandingHeroReact();
     } else if (this.currentView === 'onboarding') {
@@ -860,15 +782,11 @@ export class FlowPilotApp {
     if (titleEl) {
       const tabKeyMap: Record<string, string> = {
         'overview': 'dash_overview',
-        'customers': 'dash_customers',
         'inbox': 'dash_inbox',
-        'campaigns': 'dash_campaigns',
-        'message-creator': 'dash_creator',
         'ai-assistant': 'dash_ai',
         'knowledge-base': 'dash_kb',
         'automation': 'dash_automation',
         'settings': 'dash_settings',
-        'marketing': 'dash_marketing'
       };
       const key = tabKeyMap[activeTab] || `dash_${activeTab}`;
       const translated = t(key, lang);
@@ -905,12 +823,8 @@ export class FlowPilotApp {
 
     const titleMap: Record<string, string> = {
       'overview': 'Overview',
-      'customers': 'Customers',
       'inbox': 'Customer Inbox',
-      'campaigns': 'Campaigns',
-      'message-creator': 'Message Creator',
       'ai-assistant': 'AI Assistant',
-      'marketing': 'WhatsApp Marketing & Growth Hub',
       'knowledge-base': 'Knowledge Base',
       'automation': 'Automation Settings',
       'settings': 'Settings',
@@ -920,15 +834,11 @@ export class FlowPilotApp {
     if (titleEl) {
       const tabKeyMap: Record<string, string> = {
         'overview': 'dash_overview',
-        'customers': 'dash_customers',
         'inbox': 'dash_inbox',
-        'campaigns': 'dash_campaigns',
-        'message-creator': 'dash_creator',
         'ai-assistant': 'dash_ai',
         'knowledge-base': 'dash_kb',
         'automation': 'dash_automation',
         'settings': 'dash_settings',
-        'marketing': 'dash_marketing'
       };
       const key = tabKeyMap[tabName];
       const translated = key ? t(key, this.currentLanguage) : null;
@@ -943,17 +853,8 @@ export class FlowPilotApp {
       case 'overview':
         this.renderOverview();
         break;
-      case 'customers':
-        this.renderMarketingCustomers();
-        break;
       case 'inbox':
         this.renderInbox();
-        break;
-      case 'campaigns':
-        this.renderMarketingCampaigns();
-        break;
-      case 'message-creator':
-        this.renderMessageCreator();
         break;
       case 'ai-assistant':
         this.renderAiAssistant();
@@ -967,16 +868,12 @@ export class FlowPilotApp {
       case 'settings':
         this.renderSettings();
         break;
-      case 'marketing':
-        this.renderMarketing();
-        break;
     }
   }
 
   renderAll(): void {
     if (this.currentView === 'dashboard') {
       this.updateWhatsAppUI();
-      this.updateMarketingPills();
       this.renderOverview();
       this.renderInbox();
       this.renderKnowledgeBase();
@@ -1078,75 +975,36 @@ export class FlowPilotApp {
   }
 
   renderOverview(): void {
+    const isHi = this.currentLanguage === 'hi';
+    const conversations = this.data.conversations || [];
     const setText = (id: string, value: string | number) => {
       const element = document.getElementById(id);
       if (element) element.textContent = String(value);
     };
-    const overview = this.data.marketingOverview?.overview || {};
-    const business = this.data.business || ({} as any);
-    const user = this.data.user || ({} as any);
-    const activities = this.data.marketingOverview?.recentActivities || [];
-
-    setText('overview-owner-name', user.fullName ? `, ${user.fullName.split(' ')[0]}` : '!');
-    setText('overview-business-name', business.name || 'Your business');
-    setText('overview-total-customers', overview.totalCustomers ?? '—');
-    setText('overview-messages-sent', overview.analyticsAvailable ? overview.totalMessagesSent : (this.isWhatsAppConnected() ? 0 : 'Not connected'));
-    setText('overview-messages-delivered', overview.deliveryAnalyticsAvailable ? overview.totalDelivered : (this.isWhatsAppConnected() ? 0 : 'Not connected'));
-    setText('overview-active-campaigns', overview.activeCampaignsCount ?? '—');
-    setText('overview-status-sent', overview.analyticsAvailable ? overview.totalMessagesSent : 'No data available');
-    setText('overview-status-delivered', overview.deliveryAnalyticsAvailable ? overview.totalDelivered : 'No data available');
-    setText('overview-status-read', overview.readAnalyticsAvailable ? overview.totalRead : 'No data available');
-    setText('overview-status-failed', overview.analyticsAvailable ? overview.totalFailed : 'No data available');
-    setText('overview-marketing-optins', `${overview.optedInCount ?? 0} customer${overview.optedInCount === 1 ? '' : 's'} with explicit consent`);
-    setText('overview-engagement', overview.engagementRate === null || overview.engagementRate === undefined
-      ? 'Customer engagement: No data available'
-      : `Customer engagement: ${overview.engagementRate}% read after delivery`);
-
-    const activityContainer = document.getElementById('overview-recent-activity');
-    if (activityContainer) {
-      if (!activities.length) {
-        activityContainer.innerHTML = '<p class="py-7 text-center text-sm text-slate-500">No recent activity yet. Add a customer or create a campaign to get started.</p>';
-      } else {
-        activityContainer.innerHTML = activities.map((activity: any) => `
-          <div class="overview-activity">
-            <span class="overview-activity-dot overview-activity-${this.escapeHtml(activity.type || 'message')}"></span>
-            <div class="min-w-0"><p class="text-sm font-semibold text-slate-800 truncate">${this.escapeHtml(activity.title || 'Activity')}</p><p class="text-xs text-slate-500 mt-0.5">${this.escapeHtml(activity.detail || '')}</p></div>
-            <time class="text-xs text-slate-400 whitespace-nowrap">${this.formatActivityTime(activity.timestamp)}</time>
-          </div>`).join('');
-      }
+    const newCount = conversations.filter(c => c.status === 'new').length;
+    const attentionCount = conversations.filter(c => c.needsAttention).length;
+    setText('overview-owner-name', this.data.user?.fullName ? `, ${this.data.user.fullName.split(' ')[0]}` : '!');
+    setText('overview-business-name', this.data.business?.name || 'Your business');
+    setText('metric-new-enquiries', newCount);
+    setText('metric-attention-leads', attentionCount);
+    setText('metric-automation-status', this.data.automation?.autoReplyEnabled ? (isHi ? 'सक्रिय' : 'Active') : (isHi ? 'रुका हुआ' : 'Paused'));
+    const container = document.getElementById('overview-recent-convs-tbody');
+    if (!container) return;
+    if (!conversations.length) {
+      container.innerHTML = `<p class="py-6 text-center text-sm text-slate-500">${isHi ? 'अभी तक कोई बातचीत नहीं।' : 'No conversations recorded yet.'}</p>`;
+      return;
     }
-    void this.refreshOverviewStats();
+    container.innerHTML = conversations.slice(0, 5).map((conv: any) => `
+      <button type="button" class="w-full py-3 text-left hover:bg-slate-50" data-open-conv-id="${this.escapeHtml(conv.id)}">
+        <span class="flex items-center justify-between gap-3"><strong class="text-sm text-slate-900">${this.escapeHtml(conv.contactName)}</strong><span class="text-xs text-slate-500">${this.escapeHtml(conv.lastMessageTime || '')}</span></span>
+        <span class="block text-xs text-slate-500 mt-1 truncate">${this.escapeHtml(conv.lastMessagePreview || '')}</span>
+      </button>`).join('');
+    container.querySelectorAll('[data-open-conv-id]').forEach(row => row.addEventListener('click', () => {
+      this.activeConversationId = row.getAttribute('data-open-conv-id') || '';
+      this.showDashboard('inbox');
+    }));
   }
 
-  async refreshOverviewStats(): Promise<void> {
-    if (this.overviewRequestInFlight) return;
-    this.overviewRequestInFlight = true;
-    try {
-      const email = this.data.user?.email || localStorage.getItem('flowpilot_user_email') || '';
-      const response = await fetch(`/api/marketing/overview${email ? `?email=${encodeURIComponent(email)}` : ''}`, { cache: 'no-store' });
-      const payload = await response.json();
-      if (response.ok && payload.success) {
-        const changed = JSON.stringify(this.data.marketingOverview) !== JSON.stringify({ overview: payload.overview, recentActivities: payload.recentActivities });
-        this.data.marketingOverview = { overview: payload.overview, recentActivities: payload.recentActivities };
-        if (changed && this.currentView === 'dashboard' && this.activeDashTab === 'overview') this.renderOverview();
-      }
-    } catch {
-      // The existing values remain visible. The overview labels unavailable data explicitly.
-    } finally {
-      this.overviewRequestInFlight = false;
-    }
-  }
-
-  isWhatsAppConnected(): boolean {
-    const wa: any = this.data.whatsapp || {};
-    return wa.status === 'connected' || wa.connectionStatus === 'connected';
-  }
-
-  formatActivityTime(timestamp: string): string {
-    const date = new Date(timestamp);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-  }
 
   renderInbox(): void {
     let filtered = [...this.data.conversations];
@@ -1459,46 +1317,8 @@ export class FlowPilotApp {
       this.navigateTo('/');
     });
 
-    this.findInLayout('dash-quick-promote-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('message-creator');
-      this.switchMarketingSubTab('promote');
-    });
-
-    this.findInLayout('ov-goto-promote-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('message-creator');
-      this.switchMarketingSubTab('promote');
-    });
-
-    this.findInLayout('ov-goto-marketing-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('campaigns');
-      this.switchMarketingSubTab('overview');
-    });
-
-    this.initMarketing();
-
     this.findInLayout('overview-goto-inbox-btn')?.addEventListener('click', () => {
       this.showDashboard('inbox');
-    });
-
-    this.findAllInLayout('[data-overview-action]').forEach(button => {
-      button.addEventListener('click', () => {
-        const action = button.getAttribute('data-overview-action');
-        if (action === 'customer') {
-          this.switchDashboardTab('customers');
-          this.switchMarketingSubTab('customers');
-          this.openAddCustomerModal();
-        } else if (action === 'creator') {
-          this.switchDashboardTab('message-creator');
-          this.switchMarketingSubTab('creator');
-        } else if (action === 'campaign') {
-          this.switchDashboardTab('campaigns');
-          this.switchMarketingSubTab('broadcast');
-          this.openCreateCampaignModal();
-        } else if (action === 'ai') {
-          this.switchDashboardTab('ai-assistant');
-          this.switchMarketingSubTab('ai');
-        }
-      });
     });
 
     const mobileNavBtn = this.findInLayout('mobile-nav-toggle-btn');
@@ -1560,6 +1380,15 @@ export class FlowPilotApp {
     };
     this.findInLayout('hero-connect-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('dash-wa-action-btn')?.addEventListener('click', handleOpenConnect);
+    this.findInLayout('form-connect-whatsapp-advanced')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleConnectWhatsAppSubmit(); });
+    this.findInLayout('ai-chat-form')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleSendAiChat(); });
+    this.findInLayout('ai-chat-clear-btn')?.addEventListener('click', () => this.clearAiChatHistory());
+    this.findInLayout('form-onboarding-meta')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleOnboardingMetaSubmit(); });
+    this.findInLayout('conn-verify-btn')?.addEventListener('click', () => this.handleVerifyMetaCredentials('conn'));
+    this.findInLayout('onb-meta-verify-btn')?.addEventListener('click', () => this.handleVerifyMetaCredentials('onb'));
+    this.findInLayout('onb-qr-refresh-btn')?.addEventListener('click', () => this.refreshLinkedDeviceQr());
+    this.findInLayout('onb-pairing-submit-btn')?.addEventListener('click', () => this.handleRequestPairingCode());
+
     this.findInLayout('settings-connect-wa-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('cta-get-started-btn')?.addEventListener('click', handleOpenConnect);
 
@@ -1770,9 +1599,7 @@ export class FlowPilotApp {
       this.confirmDisconnectWhatsApp();
     });
 
-    this.findInLayout('modal-connect-official-btn')?.addEventListener('click', () => {
-      this.connectMetaWhatsApp();
-    });
+    this.findInLayout('modal-connect-official-btn')?.addEventListener('click', () => this.connectMetaWhatsApp());
 
     this.findInLayout('auth-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2416,6 +2243,25 @@ export class FlowPilotApp {
   }
 
   openWhatsAppConnectModal(): void {
+    const connectOptions = {
+      lang: (this.currentLanguage === 'hi' ? 'hi' : 'en') as 'en' | 'hi',
+      onConnectOfficial: () => this.connectMetaWhatsApp(),
+      onConnectLinked: () => {
+        this.closeModal('whatsapp-connect-modal');
+        this.openOnboardingLinkModal();
+      },
+    };
+
+    if (typeof window !== 'undefined' && typeof (window as any).__openFlowPilotConnectModal === 'function') {
+      (window as any).__openFlowPilotConnectModal(connectOptions);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.getElementById('whatsapp-connect-modal-root')) {
+      (window as any).__pendingFlowPilotConnectModal = connectOptions;
+      return;
+    }
+
     const modal = document.getElementById('whatsapp-connect-modal');
     if (modal) modal.classList.remove('hidden');
   }
@@ -2458,22 +2304,26 @@ export class FlowPilotApp {
     this.showConfirmation(
       'Disconnect WhatsApp Account',
       'Are you sure you want to disconnect? Incoming customer messages will no longer be received until reconnected.',
-      () => {
-        this.data.whatsapp = {
-          status: 'not_connected',
-          provider: 'meta_cloud_api',
-          phoneNumber: '',
-          phoneNumberId: '',
-          wabaId: '',
-          webhookVerified: false,
-          lastConnectedAt: null,
-          graphApiVersion: 'v21.0'
-        };
-        this.saveDataLocally();
-        this.updateWhatsAppUI();
-        this.showToast('WhatsApp account disconnected.', 'info');
-
-        fetch('/api/whatsapp/disconnect', { method: 'POST' }).catch(() => {});
+      async () => {
+        try {
+          const response = await fetch('/api/whatsapp/disconnect', { method: 'POST' });
+          if (!response.ok) throw new Error('Disconnect request failed');
+          this.data.whatsapp = {
+            status: 'not_connected',
+            provider: 'meta_cloud_api',
+            phoneNumber: '',
+            phoneNumberId: '',
+            wabaId: '',
+            webhookVerified: false,
+            lastConnectedAt: null,
+            graphApiVersion: 'v21.0'
+          };
+          this.saveDataLocally();
+          this.updateWhatsAppUI();
+          this.showToast('WhatsApp account disconnected.', 'info');
+        } catch {
+          this.showToast('Could not disconnect WhatsApp. Please try again.', 'error');
+        }
       }
     );
   }
@@ -2649,6 +2499,14 @@ export class FlowPilotApp {
       (window as any).__pendingFlowPilotAuthModal = null;
       (window as any).__closeFlowPilotAuthModal?.();
     }
+    if (id === 'whatsapp-connect-modal' && typeof window !== 'undefined') {
+      (window as any).__pendingFlowPilotConnectModal = null;
+      (window as any).__closeFlowPilotConnectModal?.();
+    }
+    if (id === 'modal-onboarding-link' && typeof window !== 'undefined') {
+      (window as any).__pendingFlowPilotLinkWhatsAppModal = null;
+      (window as any).__closeFlowPilotLinkWhatsAppModal?.();
+    }
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   }
@@ -2657,11 +2515,15 @@ export class FlowPilotApp {
     if (typeof window !== 'undefined') {
       (window as any).__pendingFlowPilotAuthModal = null;
       (window as any).__closeFlowPilotAuthModal?.();
+      (window as any).__pendingFlowPilotConnectModal = null;
+      (window as any).__closeFlowPilotConnectModal?.();
+      (window as any).__pendingFlowPilotLinkWhatsAppModal = null;
+      (window as any).__closeFlowPilotLinkWhatsAppModal?.();
     }
     if (typeof (this as any).stopLinkedDevicePolling === 'function') {
       (this as any).stopLinkedDevicePolling();
     }
-    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal, #modal-onboarding-meta, #modal-onboarding-link, #modal-connect-whatsapp-advanced, #modal-add-customer, #modal-import-customers, #modal-create-campaign, #modal-poster-preview').forEach(m => {
+    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal, #modal-onboarding-meta, #modal-onboarding-link, #modal-connect-whatsapp-advanced').forEach(m => {
       m.classList.add('hidden');
     });
   }
@@ -2679,7 +2541,7 @@ export class FlowPilotApp {
     modal.classList.remove('hidden');
   }
 
-  showToast(message: string, type: 'success' | 'error' | 'info' = 'success'): void {
+  showToast(message: string, type: 'success' | 'error' | 'info' | 'warning' = 'success'): void {
     const container = document.getElementById('toast-container');
     if (!container) return;
 
@@ -2751,245 +2613,661 @@ export class FlowPilotApp {
     return `<span class="badge ${cls}">${formatted}</span>`;
   }
 
-  // ==========================================
-  // WHATSAPP MARKETING & GROWTH HUB METHODS
-  // ==========================================
 
-  initMarketing(): void {
-    return mktHub.initMarketing.call(this);
+
+
+
+renderAiAssistant(): void {
+  const container = document.getElementById('ai-chat-messages-container');
+  if (!container) return;
+
+  if (!this.aiChatHistory || this.aiChatHistory.length === 0) {
+    const bizName = this.data.business?.name || 'your business';
+    this.aiChatHistory = [
+      {
+        role: 'assistant',
+        content: `👋 Hello! I am your WhatsApp Business AI Assistant for *${bizName}*.\n\nI can answer questions about your business using the information in your knowledge base.\n\nHow can I help you today?`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ];
   }
 
-  switchMarketingSubTab(tab: string): void {
-    return mktHub.switchMarketingSubTab.call(this, tab);
+  container.innerHTML = this.aiChatHistory.map((msg, idx) => {
+    const isUser = msg.role === 'user';
+    return `
+      <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 ${isUser ? 'bg-purple-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'}">
+          <div class="flex items-center justify-between gap-3 mb-1 text-[11px] ${isUser ? 'text-purple-200' : 'text-slate-400'}">
+            <span class="font-bold flex items-center gap-1">
+              ${isUser ? 'You' : '✨ FlowPilot AI'}
+            </span>
+            <span>${msg.timestamp || ''}</span>
+          </div>
+          <div class="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed font-sans">${this.escapeHtml(msg.content)}</div>
+          ${!isUser ? `
+            <div class="flex items-center gap-2 mt-3 pt-2 border-t border-slate-100 text-[11px]">
+              <button type="button" class="btn-chat-copy-text px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📋 Copy
+              </button>
+              <button type="button" class="btn-chat-share-wa px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📲 Share WhatsApp
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.btn-chat-copy-text').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) navigator.clipboard.writeText(text).then(() => this.showToast('AI response copied to clipboard', 'success')).catch(() => this.showToast('Could not copy to clipboard', 'info'));
+    });
+  });
+
+  container.querySelectorAll('.btn-chat-share-wa').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) this.handleShareOnWhatsApp(text);
+    });
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+async handleSendAiChat(): Promise<void> {
+  const inputEl = document.getElementById('ai-chat-input') as HTMLTextAreaElement | null;
+  const userText = inputEl?.value?.trim() || '';
+  if (!userText) return;
+
+  if (!this.aiChatHistory) this.aiChatHistory = [];
+
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  this.aiChatHistory.push({
+    role: 'user',
+    content: userText,
+    timestamp: timeStr
+  });
+
+  if (inputEl) inputEl.value = '';
+  this.renderAiAssistant();
+
+  const typingIndicator = document.getElementById('ai-chat-typing-indicator');
+  typingIndicator?.classList.remove('hidden');
+
+  const tone = (document.getElementById('ai-tone-select') as HTMLSelectElement | null)?.value || 'friendly';
+  const language = (document.getElementById('ai-lang-select') as HTMLSelectElement | null)?.value || 'en';
+
+  try {
+    const historyPayload = this.aiChatHistory.map(m => ({
+      role: m.role,
+      content: m.content
+    }));
+
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: userText,
+        conversationHistory: historyPayload,
+        tone,
+        language
+      })
+    });
+
+    const data = await res.json();
+    typingIndicator?.classList.add('hidden');
+
+    if (data.success && (data.reply || data.content)) {
+      const aiReply = data.reply || data.content;
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: aiReply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    } else {
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: data.message || 'Sorry, I encountered an issue processing your request. Please try again.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    }
+  } catch (err) {
+    typingIndicator?.classList.add('hidden');
+    this.aiChatHistory.push({
+      role: 'assistant',
+      content: `Network error: ${(err as Error).message}. Please check your connection and try again.`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    this.renderAiAssistant();
+  }
+}
+
+clearAiChatHistory(): void {
+  this.aiChatHistory = [];
+  this.renderAiAssistant();
+  this.showToast('Chat history cleared', 'info');
+}
+
+openConnectWhatsAppModal(): void {
+  const modal = document.getElementById('modal-connect-whatsapp-advanced');
+  modal?.classList.remove('hidden');
+}
+
+async handleConnectWhatsAppSubmit(): Promise<void> {
+  const phone = (document.getElementById('conn-input-phone') as HTMLInputElement | null)?.value || '';
+  const phoneId = (document.getElementById('conn-input-phone-id') as HTMLInputElement | null)?.value || '';
+  const wabaId = (document.getElementById('conn-input-waba-id') as HTMLInputElement | null)?.value || '';
+  const token = (document.getElementById('conn-input-token') as HTMLInputElement | null)?.value || '';
+
+  try {
+    const res = await fetch('/api/whatsapp/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumber: phone,
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.whatsapp, status: 'connected' };
+      document.getElementById('modal-connect-whatsapp-advanced')?.classList.add('hidden');
+      this.updateWhatsAppUI();
+      this.showToast('WhatsApp Business account connected successfully!', 'success');
+    } else {
+      this.showToast(`Connection failed: ${data.message}`, 'error');
+    }
+  } catch (err) {
+    this.showToast(`Error connecting WhatsApp: ${(err as Error).message}`, 'error');
+  }
+}
+
+handleShareOnWhatsApp(text: string, targetPhone: string | null = null): void {
+  if (!text || !text.trim()) {
+    this.showToast('No message text to share', 'warning');
+    return;
   }
 
-  renderMarketing(): void {
-    return mktHub.renderMarketing.call(this);
+  const encoded = encodeURIComponent(text.trim());
+  let targetUrl = '';
+
+  if (targetPhone) {
+    const cleanDigits = targetPhone.replace(/\D/g, '');
+    targetUrl = `https://wa.me/${cleanDigits}?text=${encoded}`;
+  } else {
+    targetUrl = `https://api.whatsapp.com/send?text=${encoded}`;
   }
 
-  updateMarketingPills(): void {
-    return mktHub.updateMarketingPills.call(this);
+  // Check for native navigator.share on supported mobile devices
+  if (navigator.share && !targetPhone) {
+    navigator.share({
+      title: 'Share on WhatsApp',
+      text: text.trim()
+    }).catch(() => {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    });
+  } else {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   }
 
-  renderMarketingOverview(): void {
-    return mktHub.renderMarketingOverview.call(this);
+  this.showToast('Opening WhatsApp with your prepared message!', 'success');
+}
+
+handleCopyMarketingText(text: string, label = 'Message'): void {
+  if (!text || !text.trim()) return;
+  navigator.clipboard.writeText(text.trim()).then(() => {
+    this.showToast(`${label} copied to clipboard!`, 'success');
+  }).catch(() => {
+    this.showToast('Could not copy to clipboard', 'warning');
+  });
+}
+
+isOnboardingRequired(): boolean {
+  if (!this.isAuthenticated) return false;
+  try {
+    if (sessionStorage.getItem('flowpilot_onboarding_skipped')) return false;
+  } catch (e) {}
+
+  const u: any = this.data.user || {};
+  if (u.onboardingSkipped || u.onboarding_skipped) return false;
+  if (u.onboardingCompleted || u.onboarding_completed) return false;
+
+  const status = u.onboardingStatus || u.onboarding_status;
+  if (status === 'meta_connected' || status === 'whatsapp_sharing_setup_completed') return false;
+
+  return true;
+}
+
+openOnboardingMetaModal(): void {
+  const modal = document.getElementById('modal-onboarding-meta');
+  modal?.classList.remove('hidden');
+
+  const bizNameInput = document.getElementById('onb-meta-biz-name') as HTMLInputElement | null;
+  if (bizNameInput) {
+    bizNameInput.value = this.data.business?.name || (this.data.user?.fullName ? `${this.data.user.fullName}'s Business` : 'FlowPilot Business');
+  }
+}
+
+switchOnboardingLinkTab(tab: string): void {
+  if (tab === 'manual') return;
+  this.startLinkedDevicePolling();
+}
+
+stopLinkedDevicePolling(): void {
+  if (this.linkedDevicePollTimer) {
+    clearInterval(this.linkedDevicePollTimer);
+    this.linkedDevicePollTimer = null;
+  }
+}
+
+async refreshLinkedDeviceQr(): Promise<void> {
+  const loading = document.getElementById('onb-qr-loading');
+  const img = document.getElementById('onb-qr-image') as HTMLImageElement | null;
+  const status = document.getElementById('onb-qr-status');
+  const timer = document.getElementById('onb-qr-timer');
+  if (loading) loading.classList.remove('hidden');
+  if (img) img.classList.add('hidden');
+  if (timer) timer.textContent = '';
+  if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Refreshing QR code...</span>';
+
+  try {
+    const res = await fetch('/api/whatsapp/device/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forceNew: true, userId: this.data.user?.id || 'default' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Failed to initialize session'}</span>`;
+      }
+      return;
+    }
+    await this.fetchLinkedDeviceStatusOnce();
+  } catch (err) {
+    console.error('Failed to refresh QR:', err);
+    if (loading) loading.classList.add('hidden');
+    if (status) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">Network error: ${(err as Error).message}</span>`;
+    }
+  }
+}
+
+async fetchLinkedDeviceStatusOnce(): Promise<void> {
+  const userId = this.data.user?.id || 'default';
+  try {
+    const res = await fetch(`/api/whatsapp/device/qr?userId=${encodeURIComponent(userId)}`);
+    const img = document.getElementById('onb-qr-image') as HTMLImageElement | null;
+    const loading = document.getElementById('onb-qr-loading');
+    const timer = document.getElementById('onb-qr-timer');
+    const status = document.getElementById('onb-qr-status');
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${errData.error || `Server error (${res.status})`}</span>`;
+      }
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.success) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Connection failed'}</span>`;
+      }
+      return;
+    }
+
+    if (data.isConnected) {
+      this.stopLinkedDevicePolling();
+      if (loading) loading.classList.add('hidden');
+      if (img) img.classList.add('hidden');
+      if (timer) timer.textContent = '';
+      if (status) {
+        status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-bold">Connected successfully!</span>';
+      }
+      await this.handleLinkedDeviceAutoConnect(data);
+      return;
+    }
+
+    if (data.isQrReady && data.qrDataUrl) {
+      if (img) {
+        img.src = data.qrDataUrl;
+        img.classList.remove('hidden');
+      }
+      if (loading) loading.classList.add('hidden');
+      if (timer) timer.textContent = `Expires in ${data.qrExpiresInSeconds}s`;
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Scan QR code with WhatsApp</span>';
+
+      // Auto-refresh when QR countdown reaches zero
+      if (data.qrExpiresInSeconds <= 1 && !this.isAutoRefreshingQr) {
+        this.isAutoRefreshingQr = true;
+        setTimeout(async () => {
+          try {
+            await this.refreshLinkedDeviceQr();
+          } finally {
+            this.isAutoRefreshingQr = false;
+          }
+        }, 1500);
+      }
+    } else if (data.status === 'pairing_code_ready') {
+      if (loading) loading.classList.add('hidden');
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Enter pairing code in WhatsApp</span>';
+    } else {
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Initializing WhatsApp session...</span>';
+    }
+  } catch (e) {
+    const status = document.getElementById('onb-qr-status');
+    if (status && !(document.getElementById('onb-qr-image') as HTMLImageElement | null)?.src) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Connecting to WhatsApp gateway...</span>`;
+    }
+  }
+}
+
+startLinkedDevicePolling(): void {
+  this.stopLinkedDevicePolling();
+
+  const userId = this.data.user?.id || 'default';
+  fetch('/api/whatsapp/device/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ forceNew: false, userId })
+  }).then(() => {
+    this.fetchLinkedDeviceStatusOnce();
+  }).catch(() => {});
+
+  this.linkedDevicePollTimer = setInterval(() => {
+    const modal = document.getElementById('modal-onboarding-link');
+    const viewQr = document.getElementById('view-onb-link-qr');
+    if (!modal || modal.classList.contains('hidden') || viewQr?.classList.contains('hidden')) {
+      this.stopLinkedDevicePolling();
+      return;
+    }
+    this.fetchLinkedDeviceStatusOnce();
+  }, 2000);
+}
+
+async handleLinkedDeviceAutoConnect(deviceData: any): Promise<void> {
+  try {
+    const res = await fetch('/api/onboarding/connect-linked-device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: this.data.user?.id,
+        phoneNumber: deviceData.connectedPhone,
+        businessName: deviceData.connectedName || this.data.business?.name || 'FlowPilot Business'
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (this.data.user) {
+        this.data.user.onboardingCompleted = true;
+        this.data.user.onboarding_completed = true;
+        this.data.user.onboardingStatus = 'meta_connected';
+        this.data.user.onboarding_status = 'meta_connected';
+        this.data.user.onboardingSkipped = false;
+      }
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.connection, status: 'connected' };
+      this.saveDataLocally();
+
+      document.getElementById('modal-onboarding-link')?.classList.add('hidden');
+      this.showToast('WhatsApp Linked Device connected successfully!', 'success');
+      this.navigateTo('/dashboard');
+    }
+  } catch (err) {
+    console.error('Error connecting linked device:', err);
+  }
+}
+
+async handleRequestPairingCode(): Promise<void> {
+  const phoneInput = document.getElementById('onb-pairing-phone') as HTMLInputElement | null;
+  const codeBox = document.getElementById('onb-pairing-code-box');
+  const codeDisplay = document.getElementById('onb-pairing-code-display');
+  const submitBtn = document.getElementById('onb-pairing-submit-btn') as HTMLButtonElement | null;
+
+  const rawPhone = phoneInput?.value?.trim() || '';
+  const cleanPhone = rawPhone.replace(/[^\d+]/g, '');
+  const digitsOnly = cleanPhone.replace(/\D/g, '');
+
+  if (!digitsOnly || digitsOnly.length < 7) {
+    this.showToast('Please enter a valid phone number with country code (e.g. +1 555-640-4830 or +91 9876543210).', 'warning');
+    return;
   }
 
-  renderPromoteBusiness(): void {
-    return mktHub.renderPromoteBusiness.call(this);
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Generating...';
   }
 
-  updatePromoteTemplateDropdown(): void {
-    return mktHub.updatePromoteTemplateDropdown.call(this);
+  try {
+    const res = await fetch('/api/whatsapp/device/pairing-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumber: cleanPhone,
+        userId: this.data.user?.id || 'default'
+      })
+    });
+    const data = await res.json();
+    if (data.success && data.pairingCode) {
+      if (codeDisplay) codeDisplay.textContent = data.pairingCode;
+      if (codeBox) codeBox.classList.remove('hidden');
+      this.showToast('Pairing code generated! Enter this code in WhatsApp on your phone.', 'success');
+      this.startLinkedDevicePolling();
+    } else {
+      this.showToast(data.message || data.error || 'Failed to get pairing code', 'error');
+    }
+  } catch (err) {
+    this.showToast('Network error generating pairing code: ' + (err as Error).message, 'error');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Get Code';
+    }
+  }
+}
+
+async handleVerifyMetaCredentials(prefix: string = 'onb'): Promise<void> {
+  const phoneId = (document.getElementById(prefix === 'onb' ? 'onb-meta-phone-id' : 'conn-input-phone-id') as HTMLInputElement | null)?.value?.trim();
+  const wabaId = (document.getElementById(prefix === 'onb' ? 'onb-meta-waba-id' : 'conn-input-waba-id') as HTMLInputElement | null)?.value?.trim();
+  const token = (document.getElementById(prefix === 'onb' ? 'onb-meta-token' : 'conn-input-token') as HTMLInputElement | null)?.value?.trim();
+  const btn = document.getElementById(prefix === 'onb' ? 'onb-meta-verify-btn' : 'conn-verify-btn') as HTMLButtonElement | null;
+  const resultBox = document.getElementById(prefix === 'onb' ? 'onb-meta-verify-result' : 'conn-verify-result');
+
+  if (!phoneId) {
+    this.showToast('Phone Number ID is required to verify credentials.', 'warning');
+    return;
   }
 
-  prefillPromoteInputs(): void {
-    return mktHub.prefillPromoteInputs.call(this);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Verifying with Meta...';
   }
 
-  applySelectedPromoteTemplate(): void {
-    return mktHub.applySelectedPromoteTemplate.call(this);
+  try {
+    const res = await fetch('/api/whatsapp/verify-meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+    const data = await res.json();
+
+    if (resultBox) {
+      resultBox.classList.remove('hidden');
+      if (data.valid) {
+        resultBox.className = 'text-xs p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 space-y-1';
+        resultBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-emerald-800">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            <span>Meta Credentials Verified Successfully!</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+            <div>Verified Name: <strong class="text-slate-800">${data.verifiedName || 'Verified'}</strong></div>
+            <div>Phone: <strong class="text-slate-800">${data.displayPhoneNumber || phoneId}</strong></div>
+            <div>Quality Rating: <span class="px-1.5 py-0.5 rounded bg-emerald-100 font-bold text-emerald-800">${data.qualityRating || 'HIGH'}</span></div>
+            <div>Status: <span class="px-1.5 py-0.5 rounded bg-emerald-100 font-bold text-emerald-800">${data.codeVerificationStatus || 'VERIFIED'}</span></div>
+          </div>
+        `;
+        this.showToast('Meta Cloud API credentials verified live!', 'success');
+      } else {
+        resultBox.className = 'text-xs p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-950 space-y-1';
+        resultBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-rose-800">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span>Verification Failed (${data.code || 'Error'})</span>
+          </div>
+          <p class="text-[11px] text-rose-800">${data.error || 'Invalid credentials'}</p>
+          ${data.recommendation ? `<p class="text-[11px] text-rose-700 bg-white/70 p-2 rounded border border-rose-200 mt-1"><strong>Action needed:</strong> ${data.recommendation}</p>` : ''}
+        `;
+        this.showToast('Meta credential check failed: ' + (data.error || 'Check details'), 'error');
+      }
+    }
+  } catch (err) {
+    this.showToast('Verification network error: ' + (err as Error).message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Test Credentials Live →';
+    }
+  }
+}
+
+openOnboardingLinkModal(): void {
+  const linkOptions = {
+    userId: this.data.user?.id || 'default',
+    businessName: this.data.business?.name || 'FlowPilot Business',
+    lang: (this.currentLanguage === 'hi' ? 'hi' : 'en') as 'en' | 'hi',
+  };
+
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.__openFlowPilotLinkWhatsAppModal === 'function'
+  ) {
+    window.__openFlowPilotLinkWhatsAppModal(linkOptions);
+    return;
   }
 
-  updatePromoteLanguageUI(): void {
-    return mktHub.updatePromoteLanguageUI.call(this);
+  if (
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    document.getElementById('link-whatsapp-modal-root')
+  ) {
+    window.__pendingFlowPilotLinkWhatsAppModal = linkOptions;
+    return;
   }
 
-  updatePromoteMockup(): void {
-    return mktHub.updatePromoteMockup.call(this);
+  const modal = document.getElementById('modal-onboarding-link');
+  modal?.classList.remove('hidden');
+
+  // Reset pairing code display and input
+  const pairingBox = document.getElementById('onb-pairing-code-box');
+  if (pairingBox) pairingBox.classList.add('hidden');
+  const pairingInput = document.getElementById('onb-pairing-phone') as HTMLInputElement | null;
+  if (pairingInput) pairingInput.value = '';
+
+  // Start polling Baileys Linked Device QR & Connection status
+  this.startLinkedDevicePolling();
+}
+
+async handleOnboardingMetaSubmit(): Promise<void> {
+  const bizName = (document.getElementById('onb-meta-biz-name') as HTMLInputElement | null)?.value || '';
+  const phone = (document.getElementById('onb-meta-phone') as HTMLInputElement | null)?.value || '';
+  const phoneId = (document.getElementById('onb-meta-phone-id') as HTMLInputElement | null)?.value || '';
+  const wabaId = (document.getElementById('onb-meta-waba-id') as HTMLInputElement | null)?.value || '';
+  const token = (document.getElementById('onb-meta-token') as HTMLInputElement | null)?.value || '';
+
+  const submitBtn = document.getElementById('onb-meta-submit-btn') as HTMLButtonElement | null;
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Authenticating with Meta...';
   }
 
-  renderMessageCreator(): void {
-    return mktHub.renderMessageCreator.call(this);
+  try {
+    const res = await fetch('/api/onboarding/connect-meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: this.data.user?.id,
+        businessName: bizName,
+        phoneNumber: phone,
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      if (this.data.user) {
+        this.data.user.onboardingCompleted = true;
+        this.data.user.onboarding_completed = true;
+        this.data.user.onboardingStatus = 'meta_connected';
+        this.data.user.onboarding_status = 'meta_connected';
+        this.data.user.onboardingSkipped = false;
+        this.data.user.onboarding_skipped = false;
+      }
+      if (bizName && this.data.business) this.data.business.name = bizName;
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.connection, status: 'connected' };
+      this.saveDataLocally();
+
+      document.getElementById('modal-onboarding-meta')?.classList.add('hidden');
+      this.showToast('Official Meta WhatsApp Business Account connected!', 'success');
+      this.navigateTo('/dashboard');
+    } else {
+      this.showToast(`Connection error: ${data.message}`, 'error');
+    }
+  } catch (err) {
+    this.showToast(`Network error: ${(err as Error).message}`, 'error');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Save & Complete Setup';
+    }
+  }
+}
+
+async handleOnboardingLinkSubmit(): Promise<void> {
+  // Legacy manual share link submission removed in favor of Baileys Linked Device
+  this.startLinkedDevicePolling();
+}
+
+async handleOnboardingSkip(): Promise<void> {
+  try {
+    sessionStorage.setItem('flowpilot_onboarding_skipped', 'true');
+  } catch (e) {}
+
+  if (this.data.user) {
+    this.data.user.onboardingSkipped = true;
+    this.data.user.onboarding_skipped = true;
+    this.saveDataLocally();
   }
 
-  renderCreatorTemplatesList(): void {
-    return mktHub.renderCreatorTemplatesList.call(this);
-  }
+  fetch('/api/onboarding/skip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: this.data.user?.id, email: this.data.user?.email })
+  }).catch(() => {});
 
-  updateCreatorMockup(): void {
-    return mktHub.updateCreatorMockup.call(this);
-  }
+  this.showToast('Setup skipped for now. Connect anytime from the dashboard.', 'info');
+  this.navigateTo('/dashboard');
+}
 
-  insertFormatting(prefix: string, suffix: string): void {
-    return mktHub.insertFormatting.call(this, prefix, suffix);
-  }
-
-  insertTextAtCursor(text: string): void {
-    return mktHub.insertTextAtCursor.call(this, text);
-  }
-
-  renderAiAssistant(): void {
-    return (mktHub as any).renderAiAssistant.call(this);
-  }
-
-  renderAiMarketingAssistant(): void {
-    return (mktHub as any).renderAiMarketingAssistant.call(this);
-  }
-
-  handleSendAiChat(): Promise<void> {
-    return (mktHub as any).handleSendAiChat.call(this);
-  }
-
-  clearAiChatHistory(): void {
-    return (mktHub as any).clearAiChatHistory.call(this);
-  }
-
-  openEditCustomerModal(id: string): void {
-    return (mktHub as any).openEditCustomerModal.call(this, id);
-  }
-
-  exportCustomersCsv(): Promise<void> {
-    return (mktHub as any).exportCustomersCsv.call(this);
-  }
-
-  handleGenerateAiMarketingCopy(): void {
-    return mktHub.handleGenerateAiMarketingCopy.call(this);
-  }
-
-  renderMarketingCampaigns(): void {
-    return mktHub.renderMarketingCampaigns.call(this);
-  }
-
-  handleBroadcastCampaign(id: string): void {
-    return mktHub.handleBroadcastCampaign.call(this, id);
-  }
-
-  confirmDeleteCampaign(id: string): void {
-    return mktHub.confirmDeleteCampaign.call(this, id);
-  }
-
-  renderMarketingCustomers(): void {
-    return mktHub.renderMarketingCustomers.call(this);
-  }
-
-  handleToggleCustomerOptOut(id: string, curStatus: string): void {
-    return mktHub.handleToggleCustomerOptOut.call(this, id, curStatus);
-  }
-
-  confirmDeleteCustomer(id: string): void {
-    return mktHub.confirmDeleteCustomer.call(this, id);
-  }
-
-  renderWhatsAppConnectionTab(): void {
-    return mktHub.renderWhatsAppConnectionTab.call(this);
-  }
-
-  openConnectWhatsAppModal(): void {
-    return mktHub.openConnectWhatsAppModal.call(this);
-  }
-
-  handleConnectWhatsAppSubmit(): void {
-    return mktHub.handleConnectWhatsAppSubmit.call(this);
-  }
-
-  openAddCustomerModal(): void {
-    return mktHub.openAddCustomerModal.call(this);
-  }
-
-  handleAddCustomerSubmit(): void {
-    return mktHub.handleAddCustomerSubmit.call(this);
-  }
-
-  openImportCustomersModal(): void {
-    return mktHub.openImportCustomersModal.call(this);
-  }
-
-  handleImportCustomersSubmit(): void {
-    return mktHub.handleImportCustomersSubmit.call(this);
-  }
-
-  openCreateCampaignModal(prefill?: string): void {
-    return mktHub.openCreateCampaignModal.call(this, prefill);
-  }
-
-  handleSaveCampaignFromModal(sendNow?: boolean): void {
-    return mktHub.handleSaveCampaignFromModal.call(this, sendNow);
-  }
-
-  openPosterModal(): void {
-    return mktHub.openPosterModal.call(this);
-  }
-
-  handleShareOnWhatsApp(text: string, phone?: string | null): void {
-    return mktHub.handleShareOnWhatsApp.call(this, text, phone);
-  }
-
-  handleCopyMarketingText(text: string, label?: string): void {
-    return mktHub.handleCopyMarketingText.call(this, text, label);
-  }
-
-  handleDownloadPosterCard(): void {
-    return mktHub.handleDownloadPosterCard.call(this);
-  }
-
-  handleDownloadBrochure(): void {
-    return mktHub.handleDownloadBrochure.call(this);
-  }
-
-  renderWhatsAppFormattedText(text: string): string {
-    return mktHub.renderWhatsAppFormattedText.call(this, text);
-  }
-
-  // ==========================================
-  // ONBOARDING WORKFLOW DELEGATES
-  // ==========================================
-
-  isOnboardingRequired(): boolean {
-    return mktHub.isOnboardingRequired.call(this);
-  }
-
-  openOnboardingMetaModal(): void {
-    return mktHub.openOnboardingMetaModal.call(this);
-  }
-
-  openOnboardingLinkModal(): void {
-    return mktHub.openOnboardingLinkModal.call(this);
-  }
-
-  handleOnboardingMetaSubmit(): Promise<void> {
-    return mktHub.handleOnboardingMetaSubmit.call(this);
-  }
-
-  handleOnboardingLinkSubmit(): Promise<void> {
-    return mktHub.handleOnboardingLinkSubmit.call(this);
-  }
-
-  handleOnboardingSkip(): Promise<void> {
-    return mktHub.handleOnboardingSkip.call(this);
-  }
-
-  switchOnboardingLinkTab(tab: 'qr' | 'manual'): void {
-    return (mktHub as any).switchOnboardingLinkTab.call(this, tab);
-  }
-
-  refreshLinkedDeviceQr(): Promise<void> {
-    return (mktHub as any).refreshLinkedDeviceQr.call(this);
-  }
-
-  handleRequestPairingCode(): Promise<void> {
-    return (mktHub as any).handleRequestPairingCode.call(this);
-  }
-
-  handleVerifyMetaCredentials(prefix?: string): Promise<void> {
-    return (mktHub as any).handleVerifyMetaCredentials.call(this, prefix);
-  }
-
-  startLinkedDevicePolling(): void {
-    return (mktHub as any).startLinkedDevicePolling.call(this);
-  }
-
-  stopLinkedDevicePolling(): void {
-    return (mktHub as any).stopLinkedDevicePolling.call(this);
-  }
-
-  fetchLinkedDeviceStatusOnce(): Promise<void> {
-    return (mktHub as any).fetchLinkedDeviceStatusOnce.call(this);
-  }
-
-  handleLinkedDeviceAutoConnect(deviceData: any): Promise<void> {
-    return (mktHub as any).handleLinkedDeviceAutoConnect.call(this, deviceData);
-  }
 }
 
 if (typeof document !== 'undefined') {

@@ -6,7 +6,6 @@
 import { getSavedLanguage, t } from './i18n.js';
 import { legalMarkup } from './legal.js';
 import * as kbPage from './knowledgeBase.js';
-import * as mktHub from './marketingHub.js';
 import { syncWithBackend as refreshDashboard } from './dataSync.js';
 
 // Remove browser state left by the permanently retired test account.
@@ -82,13 +81,9 @@ class FlowPilotApp {
     this.policyLayoutEl = null;
     this.activePolicyTab = 'privacy-policy';
     this.returnUrl = null;
-    this.activeMarketingSubTab = 'overview';
-    this.currentCreatorCat = 'all';
-    this.currentCreatorTemplateId = 'tmpl-promo-brand-intro';
-    this.currentCreatorLang = 'en';
-    this.currentPromoteLang = 'en';
-    this.currentActiveTemplate = null;
-    this._marketingInitialized = false;
+    this.aiChatHistory = [];
+    this.linkedDevicePollTimer = null;
+    this.isAutoRefreshingQr = false;
 
     this.init();
   }
@@ -128,74 +123,10 @@ class FlowPilotApp {
 
   async syncWithBackend() {
     return refreshDashboard.call(this);
-    try {
-      let userEmail = this.data.user?.email || '';
-      try {
-        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
-      } catch (e) {}
-
-      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
-      const res = await fetch(url, { cache: 'no-store' });
-      if (res.ok) {
-        const backendData = await res.json();
-        if (backendData && backendData.business) {
-          if (userEmail && (!backendData.user || !backendData.user.email)) {
-            if (!backendData.user) backendData.user = {};
-            backendData.user.email = userEmail;
-            backendData.user.isEmailVerified = true;
-          }
-          this.data = backendData;
-          this.saveDataLocally();
-          if (this.currentView === 'dashboard') {
-            this.renderAll();
-          }
-        }
-      }
-    } catch (err) {
-      // Backend unavailable or running standalone; client state persists via localStorage
-    }
   }
 
   async pollIncomingUpdates() {
     return refreshDashboard.call(this);
-    try {
-      let userEmail = this.data.user?.email || '';
-      try {
-        if (!userEmail) userEmail = localStorage.getItem('flowpilot_user_email') || '';
-      } catch (e) {}
-
-      const url = userEmail ? `/api/data?email=${encodeURIComponent(userEmail)}` : '/api/data';
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) return;
-      const backendData = await res.json();
-      if (!backendData || !backendData.conversations) return;
-
-      const currentConvCount = this.data.conversations?.length || 0;
-      const currentMsgCount = (this.data.conversations || []).reduce((acc, c) => acc + (c.messages?.length || 0), 0);
-      const newConvCount = backendData.conversations?.length || 0;
-      const newMsgCount = (backendData.conversations || []).reduce((acc, c) => acc + (c.messages?.length || 0), 0);
-
-      if (
-        currentConvCount !== newConvCount ||
-        currentMsgCount !== newMsgCount ||
-        backendData.whatsapp?.status !== this.data.whatsapp?.status
-      ) {
-        if (userEmail && (!backendData.user || !backendData.user.email)) {
-          if (!backendData.user) backendData.user = {};
-          backendData.user.email = userEmail;
-          backendData.user.isEmailVerified = true;
-        }
-        this.data = backendData;
-        this.saveDataLocally();
-        this.updateWhatsAppUI();
-        this.renderOverview();
-        if (this.activeDashTab === 'inbox') {
-          this.renderInbox();
-        }
-      }
-    } catch (e) {
-      // Ignore background poll errors
-    }
   }
 
   // --- INITIALIZATION ---
@@ -333,7 +264,7 @@ class FlowPilotApp {
 
   getDashboardTabFromUrl() {
     const hash = window.location.hash.toLowerCase().replace('#dash-', '').replace('#', '');
-    const validTabs = ['overview', 'customers', 'inbox', 'campaigns', 'message-creator', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'marketing', 'diagnostics'];
+    const validTabs = ['overview', 'inbox', 'ai-assistant', 'knowledge-base', 'automation', 'settings', 'diagnostics'];
     if (validTabs.includes(hash)) return hash;
 
     try {
@@ -436,7 +367,6 @@ class FlowPilotApp {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
 
-    this.initMarketing();
     this.mountOnboardingReact();
     this.applyLanguage(this.currentLanguage);
   }
@@ -768,6 +698,9 @@ class FlowPilotApp {
     if (typeof window !== 'undefined' && typeof window.__setFlowPilotAuthModalLang === 'function') {
       window.__setFlowPilotAuthModalLang(lang === 'hi' ? 'hi' : 'en');
     }
+    if (typeof window !== 'undefined' && typeof window.__setFlowPilotConnectModalLang === 'function') {
+      window.__setFlowPilotConnectModalLang(lang === 'hi' ? 'hi' : 'en');
+    }
     if (this.currentView === 'landing') {
       this.mountLandingHeroReact();
     } else if (this.currentView === 'onboarding') {
@@ -793,15 +726,11 @@ class FlowPilotApp {
     if (titleEl) {
       const tabKeyMap = {
         'overview': 'dash_overview',
-        'customers': 'dash_customers',
         'inbox': 'dash_inbox',
-        'campaigns': 'dash_campaigns',
-        'message-creator': 'dash_creator',
         'ai-assistant': 'dash_ai',
         'knowledge-base': 'dash_kb',
         'automation': 'dash_automation',
         'settings': 'dash_settings',
-        'marketing': 'dash_marketing'
       };
       const key = tabKeyMap[activeTab] || `dash_${activeTab}`;
       const translated = t(key, lang);
@@ -840,12 +769,8 @@ class FlowPilotApp {
 
     const titleMap = {
       'overview': 'Overview',
-      'customers': 'Customers',
       'inbox': 'Customer Inbox',
-      'campaigns': 'Campaigns',
-      'message-creator': 'Message Creator',
       'ai-assistant': 'AI Assistant',
-      'marketing': 'WhatsApp Marketing & Growth Hub',
       'knowledge-base': 'Knowledge Base',
       'automation': 'Automation Settings',
       'settings': 'Settings',
@@ -855,15 +780,11 @@ class FlowPilotApp {
     if (titleEl) {
       const tabKeyMap = {
         'overview': 'dash_overview',
-        'customers': 'dash_customers',
         'inbox': 'dash_inbox',
-        'campaigns': 'dash_campaigns',
-        'message-creator': 'dash_creator',
         'ai-assistant': 'dash_ai',
         'knowledge-base': 'dash_kb',
         'automation': 'dash_automation',
         'settings': 'dash_settings',
-        'marketing': 'dash_marketing'
       };
       const key = tabKeyMap[tabName];
       const translated = key ? t(key, this.currentLanguage) : null;
@@ -878,17 +799,8 @@ class FlowPilotApp {
       case 'overview':
         this.renderOverview();
         break;
-      case 'customers':
-        this.renderMarketingCustomers();
-        break;
       case 'inbox':
         this.renderInbox();
-        break;
-      case 'campaigns':
-        this.renderMarketingCampaigns();
-        break;
-      case 'message-creator':
-        this.renderMessageCreator();
         break;
       case 'ai-assistant':
         this.renderAiAssistant();
@@ -902,9 +814,6 @@ class FlowPilotApp {
       case 'settings':
         this.renderSettings();
         break;
-      case 'marketing':
-        this.renderMarketing();
-        break;
       case 'diagnostics':
         this.fetchDiagnostics();
         break;
@@ -914,7 +823,6 @@ class FlowPilotApp {
   renderAll() {
     if (this.currentView === 'dashboard') {
       this.updateWhatsAppUI();
-      this.updateMarketingPills();
       this.renderOverview();
       this.renderInbox();
       this.renderKnowledgeBase();
@@ -1405,23 +1313,6 @@ class FlowPilotApp {
       this.navigateTo('/');
     });
 
-    this.findInLayout('dash-quick-promote-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('marketing');
-      this.switchMarketingSubTab('promote');
-    });
-
-    this.findInLayout('ov-goto-promote-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('marketing');
-      this.switchMarketingSubTab('promote');
-    });
-
-    this.findInLayout('ov-goto-marketing-btn')?.addEventListener('click', () => {
-      this.switchDashboardTab('marketing');
-      this.switchMarketingSubTab('overview');
-    });
-
-    this.initMarketing();
-
     this.findInLayout('overview-goto-inbox-btn')?.addEventListener('click', () => {
       this.showDashboard('inbox');
     });
@@ -1488,6 +1379,18 @@ class FlowPilotApp {
     };
     this.findInLayout('hero-connect-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('dash-wa-action-btn')?.addEventListener('click', handleOpenConnect);
+    this.findInLayout('form-connect-whatsapp-advanced')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleConnectWhatsAppSubmit(); });
+    this.findInLayout('ai-chat-form')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleSendAiChat(); });
+    this.findInLayout('ai-chat-clear-btn')?.addEventListener('click', () => this.clearAiChatHistory());
+    this.findInLayout('form-onboarding-meta')?.addEventListener('submit', (e) => { e.preventDefault(); this.handleOnboardingMetaSubmit(); });
+    this.findInLayout('conn-verify-btn')?.addEventListener('click', () => this.handleVerifyMetaCredentials('conn'));
+    this.findInLayout('onb-meta-verify-btn')?.addEventListener('click', () => this.handleVerifyMetaCredentials('onb'));
+    this.findInLayout('onb-qr-refresh-btn')?.addEventListener('click', () => this.refreshLinkedDeviceQr());
+    this.findInLayout('onb-pairing-submit-btn')?.addEventListener('click', () => this.handleRequestPairingCode());
+    this.findInLayout('modal-connect-linked-btn')?.addEventListener('click', () => {
+      this.closeAllModals();
+      this.openOnboardingLinkModal();
+    });
     this.findInLayout('settings-connect-wa-btn')?.addEventListener('click', handleOpenConnect);
     this.findInLayout('cta-get-started-btn')?.addEventListener('click', handleOpenConnect);
 
@@ -1522,23 +1425,6 @@ class FlowPilotApp {
     });
 
     // Overview Quick Action Buttons
-    this.findAllInLayout('[data-overview-action]').forEach(button => {
-      button.addEventListener('click', () => {
-        const action = button.getAttribute('data-overview-action');
-        if (action === 'customer') {
-          this.switchDashboardTab('customers');
-          this.openAddCustomerModal();
-        } else if (action === 'creator') {
-          this.switchDashboardTab('message-creator');
-        } else if (action === 'campaign') {
-          this.switchDashboardTab('campaigns');
-          this.openCreateCampaignModal();
-        } else if (action === 'ai') {
-          this.switchDashboardTab('ai-assistant');
-        }
-      });
-    });
-
     // Language Toggle Button Listeners (Desktop, Mobile, Dashboard Header)
     this.findAllInLayout('.lang-toggle-btn').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -2360,6 +2246,25 @@ class FlowPilotApp {
 
   // 10. WhatsApp Connection Experience (Section 5)
   openWhatsAppConnectModal() {
+    const connectOptions = {
+      lang: this.currentLanguage === 'hi' ? 'hi' : 'en',
+      onConnectOfficial: () => this.connectMetaWhatsApp(),
+      onConnectLinked: () => {
+        this.closeModal('whatsapp-connect-modal');
+        this.openOnboardingLinkModal();
+      },
+    };
+
+    if (typeof window !== 'undefined' && typeof window.__openFlowPilotConnectModal === 'function') {
+      window.__openFlowPilotConnectModal(connectOptions);
+      return;
+    }
+
+    if (typeof window !== 'undefined' && typeof document !== 'undefined' && document.getElementById('whatsapp-connect-modal-root')) {
+      window.__pendingFlowPilotConnectModal = connectOptions;
+      return;
+    }
+
     const modal = this.findInLayout('whatsapp-connect-modal');
     if (modal) modal.classList.remove('hidden');
   }
@@ -2399,27 +2304,16 @@ class FlowPilotApp {
   }
 
   confirmDisconnectWhatsApp() {
-    this.showConfirmation(
-      'Disconnect WhatsApp Account',
-      'Are you sure you want to disconnect? Incoming customer messages will no longer be received until reconnected.',
-      () => {
-        this.data.whatsapp = {
-          status: 'not_connected',
-          provider: 'meta_cloud_api',
-          phoneNumber: '',
-          phoneNumberId: '',
-          wabaId: '',
-          webhookVerified: false,
-          lastConnectedAt: null,
-          graphApiVersion: 'v21.0'
-        };
-        this.saveDataLocally();
-        this.updateWhatsAppUI();
-        this.showToast('WhatsApp account disconnected.', 'info');
-
-        fetch('/api/whatsapp/disconnect', { method: 'POST' }).catch(() => {});
-      }
-    );
+    this.showConfirmation('Disconnect WhatsApp', 'Are you sure you want to disconnect your WhatsApp Business account? Automated replies will be paused.', async () => {
+      try {
+        const res = await fetch('/api/whatsapp/disconnect', { method: 'POST' });
+        if (res.ok) {
+          this.data.whatsapp.status = 'not_connected';
+          this.updateWhatsAppUI();
+          this.showToast('WhatsApp Business account disconnected.', 'info');
+        }
+      } catch {}
+    });
   }
 
   // 11. Auth Modal
@@ -2594,6 +2488,14 @@ class FlowPilotApp {
       window.__pendingFlowPilotAuthModal = null;
       window.__closeFlowPilotAuthModal?.();
     }
+    if (id === 'whatsapp-connect-modal' && typeof window !== 'undefined') {
+      window.__pendingFlowPilotConnectModal = null;
+      window.__closeFlowPilotConnectModal?.();
+    }
+    if (id === 'modal-onboarding-link' && typeof window !== 'undefined') {
+      window.__pendingFlowPilotLinkWhatsAppModal = null;
+      window.__closeFlowPilotLinkWhatsAppModal?.();
+    }
     const el = document.getElementById(id);
     if (el) el.classList.add('hidden');
   }
@@ -2602,11 +2504,15 @@ class FlowPilotApp {
     if (typeof window !== 'undefined') {
       window.__pendingFlowPilotAuthModal = null;
       window.__closeFlowPilotAuthModal?.();
+      window.__pendingFlowPilotConnectModal = null;
+      window.__closeFlowPilotConnectModal?.();
+      window.__pendingFlowPilotLinkWhatsAppModal = null;
+      window.__closeFlowPilotLinkWhatsAppModal?.();
     }
     if (typeof this.stopLinkedDevicePolling === 'function') {
       this.stopLinkedDevicePolling();
     }
-    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal, #modal-onboarding-meta, #modal-onboarding-link, #modal-connect-whatsapp-advanced, #modal-add-customer, #modal-import-customers, #modal-create-campaign, #modal-poster-preview').forEach(m => {
+    document.querySelectorAll('#auth-modal, #whatsapp-connect-modal, #kb-item-modal, #confirm-modal, #modal-onboarding-meta, #modal-onboarding-link, #modal-connect-whatsapp-advanced').forEach(m => {
       m.classList.add('hidden');
     });
   }
@@ -2697,237 +2603,656 @@ class FlowPilotApp {
     return `<span class="badge ${cls}">${formatted}</span>`;
   }
 
-  // ==========================================
-  // WHATSAPP MARKETING & GROWTH HUB METHODS
-  // ==========================================
+renderAiAssistant() {
+  const container = document.getElementById('ai-chat-messages-container');
+  if (!container) return;
 
-  initMarketing() {
-    return mktHub.initMarketing.call(this);
+  if (!this.aiChatHistory || this.aiChatHistory.length === 0) {
+    const bizName = this.data.business?.name || 'your business';
+    this.aiChatHistory = [
+      {
+        role: 'assistant',
+        content: `👋 Hello! I am your WhatsApp Business AI Assistant for *${bizName}*.\n\nI can answer questions about your business using the information in your knowledge base.\n\nHow can I help you today?`,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      }
+    ];
   }
 
-  switchMarketingSubTab(tab) {
-    return mktHub.switchMarketingSubTab.call(this, tab);
+  container.innerHTML = this.aiChatHistory.map((msg, idx) => {
+    const isUser = msg.role === 'user';
+    return `
+      <div class="flex ${isUser ? 'justify-end' : 'justify-start'}">
+        <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl p-4 ${isUser ? 'bg-purple-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs shadow-xs'}">
+          <div class="flex items-center justify-between gap-3 mb-1 text-[11px] ${isUser ? 'text-purple-200' : 'text-slate-400'}">
+            <span class="font-bold flex items-center gap-1">
+              ${isUser ? 'You' : '✨ FlowPilot AI'}
+            </span>
+            <span>${msg.timestamp || ''}</span>
+          </div>
+          <div class="text-xs sm:text-sm whitespace-pre-wrap leading-relaxed font-sans">${this.escapeHtml(msg.content)}</div>
+          ${!isUser ? `
+            <div class="flex items-center gap-2 mt-3 pt-2 border-t border-slate-100 text-[11px]">
+              <button type="button" class="btn-chat-copy-text px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📋 Copy
+              </button>
+              <button type="button" class="btn-chat-share-wa px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium transition-colors" data-msg-idx="${idx}">
+                📲 Share WhatsApp
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('.btn-chat-copy-text').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) navigator.clipboard.writeText(text).then(() => this.showToast('AI response copied to clipboard', 'success')).catch(() => this.showToast('Could not copy to clipboard', 'warning'));
+    });
+  });
+
+  container.querySelectorAll('.btn-chat-share-wa').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.getAttribute('data-msg-idx') || '0', 10);
+      const text = this.aiChatHistory[idx]?.content;
+      if (text) this.handleShareOnWhatsApp(text);
+    });
+  });
+
+  container.scrollTop = container.scrollHeight;
+}
+
+async handleSendAiChat() {
+  const inputEl = document.getElementById('ai-chat-input');
+  const userText = inputEl?.value?.trim() || '';
+  if (!userText) return;
+
+  if (!this.aiChatHistory) this.aiChatHistory = [];
+
+  const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  this.aiChatHistory.push({
+    role: 'user',
+    content: userText,
+    timestamp: timeStr
+  });
+
+  if (inputEl) inputEl.value = '';
+  this.renderAiAssistant();
+
+  const typingIndicator = document.getElementById('ai-chat-typing-indicator');
+  typingIndicator?.classList.remove('hidden');
+
+  const tone = document.getElementById('ai-tone-select')?.value || 'friendly';
+  const language = document.getElementById('ai-lang-select')?.value || 'en';
+
+  try {
+    const historyPayload = this.aiChatHistory.map(m => ({
+      role: m.role,
+      content: m.content
+    }));
+
+    const res = await fetch('/api/ai/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        message: userText,
+        conversationHistory: historyPayload,
+        tone,
+        language
+      })
+    });
+
+    const data = await res.json();
+    typingIndicator?.classList.add('hidden');
+
+    if (data.success && (data.reply || data.content)) {
+      const aiReply = data.reply || data.content;
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: aiReply,
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    } else {
+      this.aiChatHistory.push({
+        role: 'assistant',
+        content: data.message || 'Sorry, I encountered an issue processing your request. Please try again.',
+        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      });
+      this.renderAiAssistant();
+    }
+  } catch (err) {
+    typingIndicator?.classList.add('hidden');
+    this.aiChatHistory.push({
+      role: 'assistant',
+      content: `Network error: ${err.message}. Please check your connection and try again.`,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    this.renderAiAssistant();
+  }
+}
+
+clearAiChatHistory() {
+  this.aiChatHistory = [];
+  this.renderAiAssistant();
+  this.showToast('Chat history cleared', 'info');
+}
+
+openConnectWhatsAppModal() {
+  const modal = document.getElementById('modal-connect-whatsapp-advanced');
+  modal?.classList.remove('hidden');
+}
+
+async handleConnectWhatsAppSubmit() {
+  const phone = document.getElementById('conn-input-phone')?.value || '';
+  const phoneId = document.getElementById('conn-input-phone-id')?.value || '';
+  const wabaId = document.getElementById('conn-input-waba-id')?.value || '';
+  const token = document.getElementById('conn-input-token')?.value || '';
+
+  try {
+    const res = await fetch('/api/whatsapp/connect', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumber: phone,
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.whatsapp, status: 'connected' };
+      document.getElementById('modal-connect-whatsapp-advanced')?.classList.add('hidden');
+      this.updateWhatsAppUI();
+      this.showToast('WhatsApp Business account connected successfully!', 'success');
+    } else {
+      this.showToast(`Connection failed: ${data.message}`, 'error');
+    }
+  } catch (err) {
+    this.showToast(`Error connecting WhatsApp: ${err.message}`, 'error');
+  }
+}
+
+handleShareOnWhatsApp(text, targetPhone = null) {
+  if (!text || !text.trim()) {
+      this.showToast('No message text to share', 'info');
+    return;
   }
 
-  renderMarketing() {
-    return mktHub.renderMarketing.call(this);
+  const encoded = encodeURIComponent(text.trim());
+  let targetUrl = '';
+
+  if (targetPhone) {
+    const cleanDigits = targetPhone.replace(/\D/g, '');
+    targetUrl = `https://wa.me/${cleanDigits}?text=${encoded}`;
+  } else {
+    targetUrl = `https://api.whatsapp.com/send?text=${encoded}`;
   }
 
-  updateMarketingPills() {
-    return mktHub.updateMarketingPills.call(this);
+  // Check for native navigator.share on supported mobile devices
+  if (navigator.share && !targetPhone) {
+    navigator.share({
+      title: 'Share on WhatsApp',
+      text: text.trim()
+    }).catch(() => {
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    });
+  } else {
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
   }
 
-  renderMarketingOverview() {
-    return mktHub.renderMarketingOverview.call(this);
+  this.showToast('Opening WhatsApp with your prepared message!', 'success');
+}
+
+handleCopyMarketingText(text, label = 'Message') {
+  if (!text || !text.trim()) return;
+  navigator.clipboard.writeText(text.trim()).then(() => {
+    this.showToast(`${label} copied to clipboard!`, 'success');
+  }).catch(() => {
+    this.showToast('Could not copy to clipboard', 'warning');
+  });
+}
+
+isOnboardingRequired() {
+  if (!this.isAuthenticated) return false;
+  try {
+    if (sessionStorage.getItem('flowpilot_onboarding_skipped')) return false;
+  } catch (e) {}
+
+  const u = this.data.user || {};
+  if (u.onboardingSkipped || u.onboarding_skipped) return false;
+  if (u.onboardingCompleted || u.onboarding_completed) return false;
+
+  const status = u.onboardingStatus || u.onboarding_status;
+  if (status === 'meta_connected' || status === 'whatsapp_sharing_setup_completed') return false;
+
+  return true;
+}
+
+openOnboardingMetaModal() {
+  const modal = document.getElementById('modal-onboarding-meta');
+  modal?.classList.remove('hidden');
+
+  const bizNameInput = document.getElementById('onb-meta-biz-name');
+  if (bizNameInput) {
+    bizNameInput.value = this.data.business?.name || (this.data.user?.fullName ? `${this.data.user.fullName}'s Business` : 'FlowPilot Business');
+  }
+}
+
+switchOnboardingLinkTab(tab) {
+  if (tab === 'manual') return;
+  this.startLinkedDevicePolling();
+}
+
+stopLinkedDevicePolling() {
+  if (this.linkedDevicePollTimer) {
+    clearInterval(this.linkedDevicePollTimer);
+    this.linkedDevicePollTimer = null;
+  }
+}
+
+async refreshLinkedDeviceQr() {
+  const loading = document.getElementById('onb-qr-loading');
+  const img = document.getElementById('onb-qr-image');
+  const status = document.getElementById('onb-qr-status');
+  const timer = document.getElementById('onb-qr-timer');
+  if (loading) loading.classList.remove('hidden');
+  if (img) img.classList.add('hidden');
+  if (timer) timer.textContent = '';
+  if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Refreshing QR code...</span>';
+
+  try {
+    const res = await fetch('/api/whatsapp/device/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ forceNew: true, userId: this.data.user?.id || 'default' })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.success === false) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Failed to initialize session'}</span>`;
+      }
+      return;
+    }
+    await this.fetchLinkedDeviceStatusOnce();
+  } catch (err) {
+    console.error('Failed to refresh QR:', err);
+    if (loading) loading.classList.add('hidden');
+    if (status) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">Network error: ${err.message}</span>`;
+    }
+  }
+}
+
+async fetchLinkedDeviceStatusOnce() {
+  const userId = this.data.user?.id || 'default';
+  try {
+    const res = await fetch(`/api/whatsapp/device/qr?userId=${encodeURIComponent(userId)}`);
+    const img = document.getElementById('onb-qr-image');
+    const loading = document.getElementById('onb-qr-loading');
+    const timer = document.getElementById('onb-qr-timer');
+    const status = document.getElementById('onb-qr-status');
+
+    if (!res.ok) {
+      const errData = await res.json().catch(() => ({}));
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${errData.error || `Server error (${res.status})`}</span>`;
+      }
+      return;
+    }
+
+    const data = await res.json();
+    if (!data.success) {
+      if (loading) loading.classList.add('hidden');
+      if (status) {
+        status.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-red-600 text-[11px]">${data.error || 'Connection failed'}</span>`;
+      }
+      return;
+    }
+
+    if (data.isConnected) {
+      this.stopLinkedDevicePolling();
+      if (loading) loading.classList.add('hidden');
+      if (img) img.classList.add('hidden');
+      if (timer) timer.textContent = '';
+      if (status) {
+        status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="text-emerald-700 font-bold">Connected successfully!</span>';
+      }
+      await handleLinkedDeviceAutoConnect.call(this, data);
+      return;
+    }
+
+    if (data.isQrReady && data.qrDataUrl) {
+      if (img) {
+        img.src = data.qrDataUrl;
+        img.classList.remove('hidden');
+      }
+      if (loading) loading.classList.add('hidden');
+      if (timer) timer.textContent = `Expires in ${data.qrExpiresInSeconds}s`;
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Scan QR code with WhatsApp</span>';
+
+      // Auto-refresh when QR countdown reaches zero
+      if (data.qrExpiresInSeconds <= 1 && !this.isAutoRefreshingQr) {
+        this.isAutoRefreshingQr = true;
+        setTimeout(async () => {
+          try {
+            await this.refreshLinkedDeviceQr();
+          } finally {
+            this.isAutoRefreshingQr = false;
+          }
+        }, 1500);
+      }
+    } else if (data.status === 'pairing_code_ready') {
+      if (loading) loading.classList.add('hidden');
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span>Enter pairing code in WhatsApp</span>';
+    } else {
+      if (status) status.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Initializing WhatsApp session...</span>';
+    }
+  } catch (e) {
+    const status = document.getElementById('onb-qr-status');
+    if (status && !document.getElementById('onb-qr-image')?.src) {
+      status.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span><span>Connecting to WhatsApp gateway...</span>`;
+    }
+  }
+}
+
+startLinkedDevicePolling() {
+  this.stopLinkedDevicePolling();
+
+  const userId = this.data.user?.id || 'default';
+  fetch('/api/whatsapp/device/start', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ forceNew: false, userId })
+  }).then(() => {
+    this.fetchLinkedDeviceStatusOnce();
+  }).catch(() => {});
+
+  this.linkedDevicePollTimer = setInterval(() => {
+    const modal = document.getElementById('modal-onboarding-link');
+    const viewQr = document.getElementById('view-onb-link-qr');
+    if (!modal || modal.classList.contains('hidden') || viewQr?.classList.contains('hidden')) {
+      this.stopLinkedDevicePolling();
+      return;
+    }
+    this.fetchLinkedDeviceStatusOnce();
+  }, 2000);
+}
+
+async handleLinkedDeviceAutoConnect(deviceData) {
+  try {
+    const res = await fetch('/api/onboarding/connect-linked-device', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: this.data.user?.id,
+        phoneNumber: deviceData.connectedPhone,
+        businessName: deviceData.connectedName || this.data.business?.name || 'FlowPilot Business'
+      })
+    });
+    const data = await res.json();
+    if (data.success) {
+      if (this.data.user) {
+        this.data.user.onboardingCompleted = true;
+        this.data.user.onboarding_completed = true;
+        this.data.user.onboardingStatus = 'linked_device_connected';
+        this.data.user.onboarding_status = 'linked_device_connected';
+        this.data.user.onboardingSkipped = false;
+      }
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.connection, status: 'connected' };
+      this.saveDataLocally();
+
+      document.getElementById('modal-onboarding-link')?.classList.add('hidden');
+      this.showToast('WhatsApp Linked Device connected successfully!', 'success');
+      this.navigateTo('/dashboard');
+    }
+  } catch (err) {
+    console.error('Error connecting linked device:', err);
+  }
+}
+
+async handleRequestPairingCode() {
+  const phoneInput = document.getElementById('onb-pairing-phone');
+  const codeBox = document.getElementById('onb-pairing-code-box');
+  const codeDisplay = document.getElementById('onb-pairing-code-display');
+  const submitBtn = document.getElementById('onb-pairing-submit-btn');
+
+  const rawPhone = phoneInput?.value?.trim() || '';
+  const cleanPhone = rawPhone.replace(/[^\d+]/g, '');
+  const digitsOnly = cleanPhone.replace(/\D/g, '');
+
+  if (!digitsOnly || digitsOnly.length < 7) {
+    this.showToast('Please enter a valid phone number with country code (e.g. +1 555-640-4830 or +91 9876543210).', 'warning');
+    return;
   }
 
-  renderPromoteBusiness() {
-    return mktHub.renderPromoteBusiness.call(this);
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Generating...';
   }
 
-  updatePromoteTemplateDropdown() {
-    return mktHub.updatePromoteTemplateDropdown.call(this);
+  try {
+    const res = await fetch('/api/whatsapp/device/pairing-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumber: cleanPhone,
+        userId: this.data.user?.id || 'default'
+      })
+    });
+    const data = await res.json();
+    if (data.success && data.pairingCode) {
+      if (codeDisplay) codeDisplay.textContent = data.pairingCode;
+      if (codeBox) codeBox.classList.remove('hidden');
+      this.showToast('Pairing code generated! Enter this code in WhatsApp on your phone.', 'success');
+      this.startLinkedDevicePolling();
+    } else {
+      this.showToast(data.message || data.error || 'Failed to get pairing code', 'error');
+    }
+  } catch (err) {
+    this.showToast('Network error generating pairing code: ' + err.message, 'error');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Get Code';
+    }
+  }
+}
+
+async handleVerifyMetaCredentials(prefix = 'onb') {
+  const phoneId = document.getElementById(prefix === 'onb' ? 'onb-meta-phone-id' : 'conn-input-phone-id')?.value?.trim();
+  const wabaId = document.getElementById(prefix === 'onb' ? 'onb-meta-waba-id' : 'conn-input-waba-id')?.value?.trim();
+  const token = document.getElementById(prefix === 'onb' ? 'onb-meta-token' : 'conn-input-token')?.value?.trim();
+  const btn = document.getElementById(prefix === 'onb' ? 'onb-meta-verify-btn' : 'conn-verify-btn');
+  const resultBox = document.getElementById(prefix === 'onb' ? 'onb-meta-verify-result' : 'conn-verify-result');
+
+  if (!phoneId) {
+    this.showToast('Phone Number ID is required to verify credentials.', 'warning');
+    return;
   }
 
-  prefillPromoteInputs() {
-    return mktHub.prefillPromoteInputs.call(this);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Verifying with Meta...';
   }
 
-  applySelectedPromoteTemplate() {
-    return mktHub.applySelectedPromoteTemplate.call(this);
+  try {
+    const res = await fetch('/api/whatsapp/verify-meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+    const data = await res.json();
+
+    if (resultBox) {
+      resultBox.classList.remove('hidden');
+      if (data.valid) {
+        resultBox.className = 'text-xs p-3 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-950 space-y-1';
+        resultBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-emerald-800">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+            <span>Meta Credentials Verified Successfully!</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2 pt-1 text-[11px]">
+            <div>Verified Name: <strong class="text-slate-800">${data.verifiedName || 'Verified'}</strong></div>
+            <div>Phone: <strong class="text-slate-800">${data.displayPhoneNumber || phoneId}</strong></div>
+            <div>Quality Rating: <span class="px-1.5 py-0.5 rounded bg-emerald-100 font-bold text-emerald-800">${data.qualityRating || 'HIGH'}</span></div>
+            <div>Status: <span class="px-1.5 py-0.5 rounded bg-emerald-100 font-bold text-emerald-800">${data.codeVerificationStatus || 'VERIFIED'}</span></div>
+          </div>
+        `;
+        this.showToast('Meta Cloud API credentials verified live!', 'success');
+      } else {
+        resultBox.className = 'text-xs p-3 rounded-xl border border-rose-300 bg-rose-50 text-rose-950 space-y-1';
+        resultBox.innerHTML = `
+          <div class="font-bold flex items-center gap-1.5 text-rose-800">
+            <svg class="w-4 h-4 fill-current" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+            <span>Verification Failed (${data.code || 'Error'})</span>
+          </div>
+          <p class="text-[11px] text-rose-800">${data.error || 'Invalid credentials'}</p>
+          ${data.recommendation ? `<p class="text-[11px] text-rose-700 bg-white/70 p-2 rounded border border-rose-200 mt-1"><strong>Action needed:</strong> ${data.recommendation}</p>` : ''}
+        `;
+        this.showToast('Meta credential check failed: ' + (data.error || 'Check details'), 'error');
+      }
+    }
+  } catch (err) {
+    this.showToast('Verification network error: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Test Credentials Live →';
+    }
+  }
+}
+
+openOnboardingLinkModal() {
+  const linkOptions = {
+    userId: this.data.user?.id || 'default',
+    businessName: this.data.business?.name || 'FlowPilot Business',
+    lang: this.currentLanguage === 'hi' ? 'hi' : 'en',
+  };
+
+  if (
+    typeof window !== 'undefined' &&
+    typeof window.__openFlowPilotLinkWhatsAppModal === 'function'
+  ) {
+    window.__openFlowPilotLinkWhatsAppModal(linkOptions);
+    return;
   }
 
-  updatePromoteLanguageUI() {
-    return mktHub.updatePromoteLanguageUI.call(this);
+  if (
+    typeof window !== 'undefined' &&
+    typeof document !== 'undefined' &&
+    document.getElementById('link-whatsapp-modal-root')
+  ) {
+    window.__pendingFlowPilotLinkWhatsAppModal = linkOptions;
+    return;
   }
 
-  updatePromoteMockup() {
-    return mktHub.updatePromoteMockup.call(this);
+  const modal = document.getElementById('modal-onboarding-link');
+  modal?.classList.remove('hidden');
+
+  // Reset pairing code display and input
+  const pairingBox = document.getElementById('onb-pairing-code-box');
+  if (pairingBox) pairingBox.classList.add('hidden');
+  const pairingInput = document.getElementById('onb-pairing-phone');
+  if (pairingInput) pairingInput.value = '';
+
+  // Start polling Baileys Linked Device QR & Connection status
+  this.startLinkedDevicePolling();
+}
+
+async handleOnboardingMetaSubmit() {
+  const bizName = document.getElementById('onb-meta-biz-name')?.value || '';
+  const phone = document.getElementById('onb-meta-phone')?.value || '';
+  const phoneId = document.getElementById('onb-meta-phone-id')?.value || '';
+  const wabaId = document.getElementById('onb-meta-waba-id')?.value || '';
+  const token = document.getElementById('onb-meta-token')?.value || '';
+
+  const submitBtn = document.getElementById('onb-meta-submit-btn');
+  if (submitBtn) {
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Authenticating with Meta...';
   }
 
-  renderMessageCreator() {
-    return mktHub.renderMessageCreator.call(this);
+  try {
+    const res = await fetch('/api/onboarding/connect-meta', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: this.data.user?.id,
+        businessName: bizName,
+        phoneNumber: phone,
+        phoneNumberId: phoneId,
+        wabaId,
+        accessToken: token
+      })
+    });
+
+    const data = await res.json();
+    if (data.success) {
+      if (this.data.user) {
+        this.data.user.onboardingCompleted = true;
+        this.data.user.onboarding_completed = true;
+        this.data.user.onboardingStatus = 'meta_connected';
+        this.data.user.onboarding_status = 'meta_connected';
+        this.data.user.onboardingSkipped = false;
+        this.data.user.onboarding_skipped = false;
+      }
+      if (bizName && this.data.business) this.data.business.name = bizName;
+      this.data.whatsapp = { ...(this.data.whatsapp || {}), ...data.connection, status: 'connected' };
+      this.saveDataLocally();
+
+      document.getElementById('modal-onboarding-meta')?.classList.add('hidden');
+      this.showToast('Official Meta WhatsApp Business Account connected!', 'success');
+      this.navigateTo('/dashboard');
+    } else {
+      this.showToast(`Connection error: ${data.message}`, 'error');
+    }
+  } catch (err) {
+    this.showToast(`Network error: ${err.message}`, 'error');
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Save & Complete Setup';
+    }
+  }
+}
+
+async handleOnboardingLinkSubmit() {
+  // Legacy manual share link submission removed in favor of Baileys Linked Device
+  this.startLinkedDevicePolling();
+}
+
+async handleOnboardingSkip() {
+  try {
+    sessionStorage.setItem('flowpilot_onboarding_skipped', 'true');
+  } catch (e) {}
+
+  if (this.data.user) {
+    this.data.user.onboardingSkipped = true;
+    this.data.user.onboarding_skipped = true;
+    this.saveDataLocally();
   }
 
-  renderCreatorTemplatesList() {
-    return mktHub.renderCreatorTemplatesList.call(this);
-  }
+  fetch('/api/onboarding/skip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: this.data.user?.id, email: this.data.user?.email })
+  }).catch(() => {});
 
-  updateCreatorMockup() {
-    return mktHub.updateCreatorMockup.call(this);
-  }
-
-  insertFormatting(prefix, suffix) {
-    return mktHub.insertFormatting.call(this, prefix, suffix);
-  }
-
-  insertTextAtCursor(text) {
-    return mktHub.insertTextAtCursor.call(this, text);
-  }
-
-  renderAiAssistant() {
-    return mktHub.renderAiAssistant.call(this);
-  }
-
-  renderAiMarketingAssistant() {
-    return mktHub.renderAiMarketingAssistant.call(this);
-  }
-
-  handleSendAiChat() {
-    return mktHub.handleSendAiChat.call(this);
-  }
-
-  clearAiChatHistory() {
-    return mktHub.clearAiChatHistory.call(this);
-  }
-
-  openEditCustomerModal(id) {
-    return mktHub.openEditCustomerModal.call(this, id);
-  }
-
-  exportCustomersCsv() {
-    return mktHub.exportCustomersCsv.call(this);
-  }
-
-  handleGenerateAiMarketingCopy() {
-    return mktHub.handleGenerateAiMarketingCopy.call(this);
-  }
-
-  renderMarketingCampaigns() {
-    return mktHub.renderMarketingCampaigns.call(this);
-  }
-
-  handleBroadcastCampaign(id) {
-    return mktHub.handleBroadcastCampaign.call(this, id);
-  }
-
-  confirmDeleteCampaign(id) {
-    return mktHub.confirmDeleteCampaign.call(this, id);
-  }
-
-  renderMarketingCustomers() {
-    return mktHub.renderMarketingCustomers.call(this);
-  }
-
-  handleToggleCustomerOptOut(id, curStatus) {
-    return mktHub.handleToggleCustomerOptOut.call(this, id, curStatus);
-  }
-
-  confirmDeleteCustomer(id) {
-    return mktHub.confirmDeleteCustomer.call(this, id);
-  }
-
-  renderWhatsAppConnectionTab() {
-    return mktHub.renderWhatsAppConnectionTab.call(this);
-  }
-
-  openConnectWhatsAppModal() {
-    return mktHub.openConnectWhatsAppModal.call(this);
-  }
-
-  handleConnectWhatsAppSubmit() {
-    return mktHub.handleConnectWhatsAppSubmit.call(this);
-  }
-
-  openAddCustomerModal() {
-    return mktHub.openAddCustomerModal.call(this);
-  }
-
-  handleAddCustomerSubmit() {
-    return mktHub.handleAddCustomerSubmit.call(this);
-  }
-
-  openImportCustomersModal() {
-    return mktHub.openImportCustomersModal.call(this);
-  }
-
-  handleImportCustomersSubmit() {
-    return mktHub.handleImportCustomersSubmit.call(this);
-  }
-
-  openCreateCampaignModal(prefill) {
-    return mktHub.openCreateCampaignModal.call(this, prefill);
-  }
-
-  handleSaveCampaignFromModal(sendNow) {
-    return mktHub.handleSaveCampaignFromModal.call(this, sendNow);
-  }
-
-  openPosterModal() {
-    return mktHub.openPosterModal.call(this);
-  }
-
-  handleShareOnWhatsApp(text, phone = null) {
-    return mktHub.handleShareOnWhatsApp.call(this, text, phone);
-  }
-
-  handleCopyMarketingText(text, label) {
-    return mktHub.handleCopyMarketingText.call(this, text, label);
-  }
-
-  handleDownloadPosterCard() {
-    return mktHub.handleDownloadPosterCard.call(this);
-  }
-
-  handleDownloadBrochure() {
-    return mktHub.handleDownloadBrochure.call(this);
-  }
-
-  renderWhatsAppFormattedText(text) {
-    return mktHub.renderWhatsAppFormattedText.call(this, text);
-  }
-
-  // ==========================================
-  // ONBOARDING WORKFLOW DELEGATES
-  // ==========================================
-
-  isOnboardingRequired() {
-    return mktHub.isOnboardingRequired.call(this);
-  }
-
-  openOnboardingMetaModal() {
-    return mktHub.openOnboardingMetaModal.call(this);
-  }
-
-  openOnboardingLinkModal() {
-    return mktHub.openOnboardingLinkModal.call(this);
-  }
-
-  handleOnboardingMetaSubmit() {
-    return mktHub.handleOnboardingMetaSubmit.call(this);
-  }
-
-  handleOnboardingLinkSubmit() {
-    return mktHub.handleOnboardingLinkSubmit.call(this);
-  }
-
-  handleOnboardingSkip() {
-    return mktHub.handleOnboardingSkip.call(this);
-  }
-
-  switchOnboardingLinkTab(tab) {
-    return mktHub.switchOnboardingLinkTab.call(this, tab);
-  }
-
-  refreshLinkedDeviceQr() {
-    return mktHub.refreshLinkedDeviceQr.call(this);
-  }
-
-  handleRequestPairingCode() {
-    return mktHub.handleRequestPairingCode.call(this);
-  }
-
-  handleVerifyMetaCredentials(prefix) {
-    return mktHub.handleVerifyMetaCredentials.call(this, prefix);
-  }
-
-  startLinkedDevicePolling() {
-    return mktHub.startLinkedDevicePolling.call(this);
-  }
-
-  stopLinkedDevicePolling() {
-    return mktHub.stopLinkedDevicePolling.call(this);
-  }
+  this.showToast('Setup skipped for now. Connect anytime from the dashboard.', 'info');
+  this.navigateTo('/dashboard');
+}
 }
 
 // Instantiate FlowPilot app on DOMContentLoaded (or immediately if DOM is already ready in a browser)

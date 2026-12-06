@@ -6,6 +6,8 @@ import { EssentialFeaturesBento } from './EssentialFeaturesBento';
 import { HowItWorksPipeline } from './HowItWorksPipeline';
 import { mountFlowPilotAuthModal } from '../auth/mountAuthModal';
 import { renderFlowPilotOnboarding } from '../onboarding/mountOnboardingStep';
+import { mountFlowPilotLinkWhatsAppModal } from '../onboarding/mountLinkWhatsAppModal';
+import { mountFlowPilotConnectModal } from '../onboarding/mountConnectWhatsAppModal';
 
 let heroRoot: Root | null = null;
 let mountedContainer: HTMLElement | null = null;
@@ -189,6 +191,14 @@ if (typeof window !== 'undefined') {
     const authModalContainer = document.getElementById('auth-modal-root');
     if (authModalContainer) {
       mountFlowPilotAuthModal(authModalContainer);
+    }
+    const connectModalContainer = document.getElementById('whatsapp-connect-modal-root');
+    if (connectModalContainer) {
+      mountFlowPilotConnectModal(connectModalContainer);
+    }
+    const linkWhatsAppModalContainer = document.getElementById('link-whatsapp-modal-root');
+    if (linkWhatsAppModalContainer) {
+      mountFlowPilotLinkWhatsAppModal(linkWhatsAppModalContainer);
     }
     const onboardingContainer = document.getElementById('onboarding-step-root');
     if (onboardingContainer) {

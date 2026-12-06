@@ -1,27 +1,15 @@
 /**
- * FlowPilot AI - Firebase Cloud Firestore Database Module
- * Uses Google Firebase Admin SDK with Cloud Firestore for persistent serverless cloud storage.
- * Works seamlessly across local Node.js and Vercel Serverless / Fluid Compute.
+ * FlowPilot AI - Native Node.js SQLite3 Database Access Layer (DAL)
+ * Uses Node.js built-in `node:sqlite` (`DatabaseSync`) backed by `database/flowpilot.sqlite`,
+ * with all persistent application data stored in SQLite.
  */
-import { initializeApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore } from 'firebase-admin/firestore';
-import path from 'node:path';
-import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import {
-  getMarketingCustomers,
-  getMarketingCampaigns,
-  getMarketingTemplates,
-  getMarketingOverviewStats,
-  addMarketingCustomer,
-  updateMarketingCustomer,
-  deleteMarketingCustomer,
-  importMarketingCustomers,
-  optOutCustomer,
-  createMarketingCampaign,
-  updateMarketingCampaign,
-  deleteMarketingCampaign,
-  recordMarketingMessageStatus,
+  getSqliteDb,
+  getDatabase,
+  withTransaction
+} from './sqlite.js';
+import {
   connectWhatsAppAccount,
   disconnectWhatsAppAccount,
   getWhatsAppDeviceStatus,
@@ -33,343 +21,31 @@ import {
   getOnboardingState,
   switchWhatsAppConnectionMode,
   encryptCredential,
-  decryptCredential,
-  DEFAULT_SEED_CUSTOMERS,
-  DEFAULT_SEED_CAMPAIGNS,
-  DEFAULT_MARKETING_TEMPLATES
-} from './marketingDb.js';
+  decryptCredential
+} from './whatsappDb.js';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-const ROOT_DIR = path.resolve(__dirname, '..');
-const INITIAL_JSON_FILE = path.join(__dirname, 'data.json');
+export { getSqliteDb, getDatabase };
 
-// Possible service account file locations
-const SERVICE_ACCOUNT_PATHS = [
-  path.join(ROOT_DIR, 'firebase-service-account.json'),
-  path.join(__dirname, 'firebase-service-account.json'),
-  process.env.FIREBASE_SERVICE_ACCOUNT_PATH
-].filter(Boolean);
-
-let firestoreInstance = null;
-let isInitialized = false;
 let isSeeded = false;
 
-// In-memory memory cache for ultra-fast reads & consistency
+// In-memory cache for rapid repeated reads
 let memoryCache = null;
 let memoryCacheTime = 0;
-const CACHE_TTL_MS = 2000; // 2 seconds
+const CACHE_TTL_MS = 1500;
 
-/**
- * Returns the resolved Firebase Service Account credential object if available
- */
-export function getFirebaseCredential() {
-  // 1. Full JSON string or base64 from environment variable
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    try {
-      const trimmed = process.env.FIREBASE_SERVICE_ACCOUNT.trim();
-      if (trimmed.startsWith('{')) {
-        return JSON.parse(trimmed);
-      }
-      const decoded = Buffer.from(trimmed, 'base64').toString('utf8');
-      return JSON.parse(decoded);
-    } catch (err) {
-      console.warn('[Firebase] Could not parse FIREBASE_SERVICE_ACCOUNT environment variable:', err.message);
-    }
+function safeJsonParse(str, fallback) {
+  if (!str) return fallback;
+  if (typeof str !== 'string') return str;
+  try {
+    return JSON.parse(str);
+  } catch {
+    return fallback;
   }
+}
 
-  // 2. Individual environment variables
-  if (process.env.FIREBASE_PROJECT_ID && process.env.FIREBASE_CLIENT_EMAIL && process.env.FIREBASE_PRIVATE_KEY) {
+function mapUserRow(row, waRow = null) {
+  if (!row) {
     return {
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: process.env.FIREBASE_PRIVATE_KEY.replace(/\\n/g, '\n')
-    };
-  }
-
-  // 3. Local service account JSON file
-  for (const p of SERVICE_ACCOUNT_PATHS) {
-    if (fs.existsSync(p)) {
-      try {
-        const raw = fs.readFileSync(p, 'utf8');
-        return JSON.parse(raw);
-      } catch (err) {
-        console.warn(`[Firebase] Could not read service account from ${p}:`, err.message);
-      }
-    }
-  }
-
-  return null;
-}
-
-/**
- * Returns true if Firebase credentials are configured
- */
-export function isFirebaseConfigured() {
-  return !!getFirebaseCredential();
-}
-
-/**
- * Initializes and returns the Cloud Firestore database instance
- */
-export function getFirestoreDb() {
-  if (firestoreInstance) return firestoreInstance;
-
-  try {
-    const cred = getFirebaseCredential();
-    if (!cred) {
-      console.warn('[Firebase] No Firebase credentials found. Operating in local JSON mirror mode.');
-      return null;
-    }
-
-    if (getApps().length === 0) {
-      initializeApp({
-        credential: cert(cred)
-      });
-    }
-
-    firestoreInstance = getFirestore();
-    isInitialized = true;
-    return firestoreInstance;
-  } catch (err) {
-    console.error('[Firebase] Failed to initialize Firestore:', err);
-    return null;
-  }
-}
-
-// Alias for getFirestoreDb
-export const getDatabase = getFirestoreDb;
-
-/**
- * Reads the fallback JSON file from disk
- */
-function readFallbackJson() {
-  try {
-    if (fs.existsSync(INITIAL_JSON_FILE)) {
-      const raw = fs.readFileSync(INITIAL_JSON_FILE, 'utf8');
-      return JSON.parse(raw);
-    }
-  } catch (e) {}
-  return {
-    business: { id: 'b101-0001', name: '', description: '', industry: '', supportEmail: '', supportEmailVerified: false, supportPhone: '', address: '', timezone: 'UTC', businessHours: '', currency: 'USD' },
-    user: { id: 'u101-0001', email: 'owner@yourbusiness.com', fullName: 'Business Owner', role: 'owner', isEmailVerified: false, emailVerifiedAt: null, onboardingCompleted: true, onboarding_completed: true, onboardingStatus: 'meta_connected', onboarding_status: 'meta_connected' },
-    whatsapp: { status: 'connected', provider: 'meta_cloud_api', phoneNumber: '+1 555-640-4830', phoneNumberId: '1397511970116821', wabaId: '28339641399044322', webhookVerified: true, lastConnectedAt: new Date().toISOString(), graphApiVersion: 'v21.0' },
-    automation: { autoReplyEnabled: true, welcomeMessage: 'Hello! Thank you for contacting us. How can we help you today?', followupDelayHours: 4, followupMessage: 'Hi! Just following up to see if you have any questions.', confidenceThreshold: 0.75 },
-    knowledgeBase: [],
-    conversations: [],
-    team: [],
-    dataDeletionRequests: [],
-    marketingCustomers: [],
-    marketingCampaigns: [],
-    marketingTemplates: []
-  };
-}
-
-/**
- * Seeds initial records into Firebase Firestore if empty
- */
-export async function seedInitialDataIfEmpty(db = getFirestoreDb()) {
-  if (!db || isSeeded) return;
-
-  try {
-    const bizSnap = await db.collection('businesses').doc('b101-0001').get();
-    if (bizSnap.exists) {
-      isSeeded = true;
-      return;
-    }
-
-    console.log('[Firebase] Initializing and seeding Firestore collections from initial JSON mirror...');
-    const seedData = readFallbackJson();
-    const now = new Date().toISOString();
-
-    const batch = db.batch();
-
-    // 1. User
-    const userDoc = seedData.user || {
-      id: 'u101-0001',
-      email: 'owner@yourbusiness.com',
-      fullName: 'Business Owner',
-      role: 'owner',
-      isEmailVerified: false,
-      emailVerifiedAt: null
-    };
-    batch.set(db.collection('users').doc(userDoc.id || 'u101-0001'), {
-      id: userDoc.id || 'u101-0001',
-      email: userDoc.email || 'owner@yourbusiness.com',
-      fullName: userDoc.fullName || 'Business Owner',
-      role: userDoc.role || 'owner',
-      isEmailVerified: Boolean(userDoc.isEmailVerified),
-      emailVerifiedAt: userDoc.emailVerifiedAt || null,
-      onboarding_completed: Boolean(userDoc.onboarding_completed ?? userDoc.onboardingCompleted ?? true),
-      onboardingCompleted: Boolean(userDoc.onboardingCompleted ?? userDoc.onboarding_completed ?? true),
-      onboarding_status: userDoc.onboarding_status || userDoc.onboardingStatus || 'meta_connected',
-      onboardingStatus: userDoc.onboardingStatus || userDoc.onboarding_status || 'meta_connected',
-      createdAt: now,
-      updatedAt: now
-    }, { merge: true });
-
-    // 2. Business
-    const bizDoc = seedData.business || { id: 'b101-0001' };
-    batch.set(db.collection('businesses').doc(bizDoc.id || 'b101-0001'), {
-      id: bizDoc.id || 'b101-0001',
-      userId: userDoc.id || 'u101-0001',
-      name: bizDoc.name || '',
-      description: bizDoc.description || '',
-      industry: bizDoc.industry || '',
-      supportEmail: bizDoc.supportEmail || '',
-      supportEmailVerified: Boolean(bizDoc.supportEmailVerified),
-      supportPhone: bizDoc.supportPhone || '',
-      address: bizDoc.address || '',
-      timezone: bizDoc.timezone || 'UTC',
-      businessHours: bizDoc.businessHours || '',
-      currency: bizDoc.currency || 'USD',
-      createdAt: now,
-      updatedAt: now
-    }, { merge: true });
-
-    // 3. Automation
-    const autoDoc = seedData.automation || {};
-    batch.set(db.collection('automation_settings').doc(bizDoc.id || 'b101-0001'), {
-      businessId: bizDoc.id || 'b101-0001',
-      userId: userDoc.id || 'u101-0001',
-      autoReplyEnabled: autoDoc.autoReplyEnabled !== false,
-      welcomeMessage: autoDoc.welcomeMessage || 'Hello! Thank you for contacting us. How can we help you today?',
-      followupDelayHours: autoDoc.followupDelayHours || 4,
-      followupMessage: autoDoc.followupMessage || 'Hi! Just following up to see if you have any questions.',
-      confidenceThreshold: autoDoc.confidenceThreshold || 0.75,
-      updatedAt: now
-    }, { merge: true });
-
-    // 4. WhatsApp
-    const waDoc = seedData.whatsapp || {};
-    batch.set(db.collection('whatsapp_connections').doc(bizDoc.id || 'b101-0001'), {
-      businessId: bizDoc.id || 'b101-0001',
-      userId: userDoc.id || 'u101-0001',
-      status: waDoc.status || 'connected',
-      provider: waDoc.provider || 'meta_cloud_api',
-      phoneNumber: waDoc.phoneNumber || '+1 555-640-4830',
-      phoneNumberId: waDoc.phoneNumberId || '1397511970116821',
-      wabaId: waDoc.wabaId || '28339641399044322',
-      webhookVerified: Boolean(waDoc.webhookVerified),
-      lastConnectedAt: waDoc.lastConnectedAt || now,
-      graphApiVersion: waDoc.graphApiVersion || 'v21.0',
-      updatedAt: now
-    }, { merge: true });
-
-    // 5. Knowledge base items
-    if (Array.isArray(seedData.knowledgeBase)) {
-      for (const item of seedData.knowledgeBase) {
-        batch.set(db.collection('knowledge_base_items').doc(item.id), {
-          id: item.id,
-          businessId: bizDoc.id || 'b101-0001',
-          userId: userDoc.id || 'u101-0001',
-          category: item.category,
-          categoryLabel: item.categoryLabel || item.category,
-          title: item.title,
-          content: item.content,
-          createdAt: item.updatedAt || now,
-          updatedAt: item.updatedAt || now
-        }, { merge: true });
-      }
-    }
-
-    // 6. Conversations & messages
-    if (Array.isArray(seedData.conversations)) {
-      for (const conv of seedData.conversations) {
-        batch.set(db.collection('conversations').doc(conv.id), {
-          ...conv,
-          businessId: bizDoc.id || 'b101-0001',
-          userId: userDoc.id || 'u101-0001',
-          updatedAt: conv.updatedAt || now
-        }, { merge: true });
-      }
-    }
-
-    await batch.commit();
-    isSeeded = true;
-    console.log('[Firebase] Seed records successfully committed to Firestore.');
-  } catch (err) {
-    console.warn('[Firebase] Seeding warning:', err.message);
-  }
-}
-
-// ============================================================================
-// DATA ACCESS LAYER (POWERED BY FIREBASE CLOUD FIRESTORE)
-// ============================================================================
-
-/**
- * Returns full composite data matching the AppData contract
- */
-export async function getFullData(userEmailOrId = null) {
-  const db = getFirestoreDb();
-  if (!db) {
-    const full = readFallbackJson();
-    if (userEmailOrId) {
-      const norm = userEmailOrId.trim().toLowerCase();
-      if (Array.isArray(full.users)) {
-        const matched = full.users.find(u => (u.email || '').toLowerCase() === norm || u.id === userEmailOrId);
-        if (matched) full.user = matched;
-      }
-    }
-    return full;
-  }
-
-  // Check cache for rapid repeated reads within TTL
-  const now = Date.now();
-  if (memoryCache && (now - memoryCacheTime < CACHE_TTL_MS)) {
-    if (userEmailOrId) {
-      const match = memoryCache.user && (memoryCache.user.email === userEmailOrId || memoryCache.user.id === userEmailOrId);
-      if (match) return memoryCache;
-    } else {
-      return memoryCache;
-    }
-  }
-
-  try {
-    await seedInitialDataIfEmpty(db);
-  } catch (e) {}
-
-  try {
-    // 1. Fetch User
-    let user = null;
-    if (userEmailOrId) {
-      const norm = userEmailOrId.trim().toLowerCase();
-      const byEmail = await db.collection('users').where('email', '==', norm).limit(1).get();
-      if (!byEmail.empty) {
-        user = byEmail.docs[0].data();
-      } else {
-        const byId = await db.collection('users').doc(userEmailOrId).get();
-        if (byId.exists) user = byId.data();
-      }
-    }
-    if (!user) {
-      const allUsers = await db.collection('users').limit(1).get();
-      if (!allUsers.empty) user = allUsers.docs[0].data();
-    }
-
-    // 4. Fetch WhatsApp Connection first so user mapping can sync with connection state
-    const waSnap = await db.collection('whatsapp_connections').doc('b101-0001').get();
-    const wa = waSnap.exists ? waSnap.data() : null;
-
-    const connectionType = wa?.connection_type || wa?.connectionType || (wa?.status === 'connected' ? 'meta_cloud_api' : 'none');
-    const connectionStatus = wa?.connection_status || wa?.connectionStatus || (wa?.status === 'connected' ? 'connected' : 'disconnected');
-
-    const mappedUser = user ? {
-      id: user.id || 'u101-0001',
-      email: user.email || '',
-      fullName: user.fullName || user.full_name || '',
-      role: user.role || 'owner',
-      isEmailVerified: Boolean(user.isEmailVerified || user.is_email_verified),
-      emailVerifiedAt: user.emailVerifiedAt || user.email_verified_at || null,
-      onboardingCompleted: Boolean(user.onboardingCompleted ?? user.onboarding_completed ?? (connectionStatus === 'connected' || connectionStatus === 'whatsapp_sharing_setup_completed')),
-      onboardingStatus: user.onboardingStatus || user.onboarding_status || (
-        connectionStatus === 'connected' ? 'meta_connected' :
-        connectionStatus === 'whatsapp_sharing_setup_completed' ? 'whatsapp_sharing_setup_completed' :
-        connectionStatus === 'disconnected' ? 'disconnected' :
-        'onboarding_pending'
-      ),
-      onboardingSkipped: Boolean(user.onboardingSkipped ?? user.onboarding_skipped)
-    } : {
       id: 'u101-0001',
       email: '',
       fullName: '',
@@ -377,27 +53,49 @@ export async function getFullData(userEmailOrId = null) {
       isEmailVerified: false,
       emailVerifiedAt: null,
       onboardingCompleted: false,
+      onboarding_completed: false,
       onboardingStatus: 'onboarding_pending',
-      onboardingSkipped: false
+      onboarding_status: 'onboarding_pending',
+      onboardingSkipped: false,
+      onboarding_skipped: false
     };
+  }
 
-    // 2. Fetch Business
-    const bizSnap = await db.collection('businesses').doc('b101-0001').get();
-    const biz = bizSnap.exists ? bizSnap.data() : null;
+  const connectionStatus =
+    waRow?.connection_status ||
+    (waRow?.status === 'connected' ? 'connected' : 'disconnected');
 
-    const mappedBiz = biz ? {
-      id: biz.id || 'b101-0001',
-      name: biz.name || '',
-      description: biz.description || '',
-      industry: biz.industry || '',
-      supportEmail: biz.supportEmail || biz.support_email || '',
-      supportEmailVerified: Boolean(biz.supportEmailVerified || biz.support_email_verified),
-      supportPhone: biz.supportPhone || biz.support_phone || '',
-      address: biz.address || '',
-      timezone: biz.timezone || 'UTC',
-      businessHours: biz.businessHours || biz.business_hours || '',
-      currency: biz.currency || 'USD'
-    } : {
+  const onboardingCompleted = Boolean(row.onboarding_completed);
+  const onboardingStatus =
+    row.onboarding_status ||
+    (connectionStatus === 'connected'
+      ? 'meta_connected'
+      : connectionStatus === 'whatsapp_sharing_setup_completed'
+        ? 'whatsapp_sharing_setup_completed'
+        : 'onboarding_pending');
+
+  return {
+    id: row.id || 'u101-0001',
+    email: row.email || '',
+    fullName: row.full_name || '',
+    full_name: row.full_name || '',
+    role: row.role || 'owner',
+    isEmailVerified: Boolean(row.is_email_verified),
+    is_email_verified: row.is_email_verified ? 1 : 0,
+    emailVerifiedAt: row.email_verified_at || null,
+    email_verified_at: row.email_verified_at || null,
+    onboardingCompleted,
+    onboarding_completed: onboardingCompleted,
+    onboardingStatus,
+    onboarding_status: onboardingStatus,
+    onboardingSkipped: Boolean(row.onboarding_skipped),
+    onboarding_skipped: Boolean(row.onboarding_skipped)
+  };
+}
+
+function mapBusinessRow(row) {
+  if (!row) {
+    return {
       id: 'b101-0001',
       name: '',
       description: '',
@@ -410,176 +108,483 @@ export async function getFullData(userEmailOrId = null) {
       businessHours: '',
       currency: 'USD'
     };
+  }
+  return {
+    id: row.id || 'b101-0001',
+    name: row.name || '',
+    description: row.description || '',
+    industry: row.industry || '',
+    supportEmail: row.support_email || '',
+    supportEmailVerified: Boolean(row.support_email_verified),
+    supportPhone: row.support_phone || '',
+    address: row.address || '',
+    timezone: row.timezone || 'UTC',
+    businessHours: row.business_hours || '',
+    currency: row.currency || 'USD'
+  };
+}
 
-    // 3. Fetch Automation
-    const autoSnap = await db.collection('automation_settings').doc('b101-0001').get();
-    const auto = autoSnap.exists ? autoSnap.data() : null;
-    const mappedAuto = auto ? {
-      autoReplyEnabled: auto.autoReplyEnabled !== false,
-      welcomeMessage: auto.welcomeMessage || 'Hello! Thank you for contacting us. How can we help you today?',
-      followupDelayHours: Number(auto.followupDelayHours) || 4,
-      followupMessage: auto.followupMessage || 'Hi! Just following up to see if you have any questions.',
-      confidenceThreshold: Number(auto.confidenceThreshold) || 0.75
-    } : {
+function mapAutomationRow(row) {
+  if (!row) {
+    return {
       autoReplyEnabled: true,
       welcomeMessage: 'Hello! Thank you for contacting us. How can we help you today?',
       followupDelayHours: 4,
       followupMessage: 'Hi! Just following up to see if you have any questions.',
-      confidenceThreshold: 0.75
+      confidenceThreshold: 0.75,
+      autoReplies: {},
+      autoReplyToAll: true,
+      aiInstructions: ''
     };
+  }
+  return {
+    autoReplyEnabled: row.auto_reply_enabled !== 0,
+    welcomeMessage:
+      row.welcome_message || 'Hello! Thank you for contacting us. How can we help you today?',
+    followupDelayHours: Number(row.followup_delay_hours) || 4,
+    followupMessage:
+      row.followup_message || 'Hi! Just following up to see if you have any questions.',
+    confidenceThreshold: Number(row.confidence_threshold) || 0.75,
+    autoReplies: safeJsonParse(row.auto_replies_json, {}),
+    autoReplyToAll: row.auto_reply_to_all !== 0,
+    aiInstructions: row.ai_instructions || ''
+  };
+}
 
-    const isLinkMode = connectionType === 'whatsapp_sharing_link';
-    const mappedWa = wa ? {
-      status: wa.status || (connectionStatus === 'whatsapp_sharing_setup_completed' ? 'connected' : connectionStatus),
-      connectionType,
-      connectionStatus,
-      provider: wa.provider || (isLinkMode ? 'whatsapp_sharing_link' : 'meta_cloud_api'),
-      businessName: wa.businessName || wa.business_name || mappedBiz.name || '',
-      phoneNumber: wa.phoneNumber || wa.phone_number || '',
-      phoneNumberId: wa.phoneNumberId || wa.phone_number_id || '',
-      wabaId: wa.wabaId || wa.waba_id || '',
-      shareLink: wa.shareLink || wa.share_link || (wa.phoneNumber ? `https://wa.me/${wa.phoneNumber.replace(/\D/g, '')}` : ''),
-      customGreeting: wa.customGreeting || wa.custom_greeting || '',
-      webhookVerified: Boolean(wa.webhookVerified || wa.webhook_verified),
-      isSandbox: Boolean(wa.isSandbox || wa.is_sandbox),
-      qualityRating: wa.qualityRating || wa.quality_rating || (isLinkMode ? 'NOT_APPLICABLE (Direct Link)' : 'HIGH'),
-      messagingLimitTier: wa.messagingLimitTier || wa.messaging_limit_tier || (isLinkMode ? 'Unlimited Native WhatsApp Sharing' : 'TIER_1K (1,000 conversations/24h)'),
-      verifiedName: wa.verifiedName || wa.businessName || mappedBiz.name || 'FlowPilot Business',
-      lastConnectedAt: wa.lastConnectedAt || wa.connected_at || wa.last_connected_at,
-      graphApiVersion: wa.graphApiVersion || wa.graph_api_version || 'v21.0'
-    } : {
-      status: 'connected',
-      connectionType: 'meta_cloud_api',
-      connectionStatus: 'connected',
+function mapWhatsAppRow(wa, mappedBizName = '') {
+  if (!wa) {
+    return {
+      status: 'not_connected',
+      connectionType: 'none',
+      connectionStatus: 'disconnected',
       provider: 'meta_cloud_api',
-      businessName: 'FlowPilot Business',
-      phoneNumber: '+1 555-640-4830',
-      phoneNumberId: '1397511970116821',
-      wabaId: '28339641399044322',
-      shareLink: 'https://wa.me/15556404830',
+      businessName: mappedBizName || '',
+      phoneNumber: '',
+      phoneNumberId: '',
+      wabaId: '',
+      shareLink: '',
       customGreeting: '',
-      webhookVerified: true,
+      webhookVerified: false,
       isSandbox: false,
       qualityRating: 'HIGH',
       messagingLimitTier: 'TIER_1K (1,000 conversations/24h)',
-      verifiedName: 'FlowPilot Business',
-      lastConnectedAt: new Date().toISOString(),
+      verifiedName: mappedBizName || '',
+      lastConnectedAt: null,
       graphApiVersion: 'v21.0'
     };
+  }
 
-    // 5. Parallel fetch remaining collections
-    const [kbSnap, convSnap, teamSnap, delSnap] = await Promise.all([
-      db.collection('knowledge_base_items').get(),
-      db.collection('conversations').get(),
-      db.collection('team_members').get(),
-      db.collection('data_deletion_requests').limit(50).get()
-    ]);
+  const connectionType =
+    wa.connection_type || (wa.status === 'connected' ? 'meta_cloud_api' : 'none');
+  const connectionStatus =
+    wa.connection_status || (wa.status === 'connected' ? 'connected' : 'disconnected');
+  const isLinkMode = connectionType === 'whatsapp_sharing_link';
+  const isLinkedDevice = connectionType === 'baileys_linked_device';
+  const phoneNumber = wa.phone_number || '';
 
-    const knowledgeBase = kbSnap.docs.map(doc => {
-      const k = doc.data();
-      return {
-        id: k.id || doc.id,
-        category: k.category,
-        categoryLabel: k.categoryLabel || k.category_label || k.category,
-        title: k.title,
-        content: k.content,
-        updatedAt: k.updatedAt || k.updated_at || new Date().toISOString()
-      };
-    }).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+  return {
+    status:
+      wa.status ||
+      (connectionStatus === 'whatsapp_sharing_setup_completed'
+        ? 'connected'
+        : connectionStatus === 'connected'
+          ? 'connected'
+          : 'not_connected'),
+    connectionType,
+    connectionStatus,
+    provider:
+      wa.provider ||
+      (isLinkedDevice
+        ? 'baileys_linked_device'
+        : isLinkMode
+          ? 'whatsapp_sharing_link'
+          : 'meta_cloud_api'),
+    businessName: wa.business_name || mappedBizName || '',
+    phoneNumber,
+    phoneNumberId: wa.phone_number_id || '',
+    wabaId: wa.waba_id || '',
+    shareLink:
+      wa.share_link ||
+      (phoneNumber ? `https://wa.me/${phoneNumber.replace(/\D/g, '')}` : ''),
+    customGreeting: wa.custom_greeting || '',
+    webhookVerified: Boolean(wa.webhook_verified),
+    isSandbox: Boolean(wa.is_sandbox),
+    qualityRating:
+      wa.quality_rating ||
+      (isLinkedDevice
+        ? 'CONNECTED (Linked Device)'
+        : isLinkMode
+          ? 'NOT_APPLICABLE (Direct Link)'
+          : 'HIGH'),
+    messagingLimitTier:
+      wa.messaging_limit_tier ||
+      (isLinkedDevice
+        ? 'Multi-Device WhatsApp Web (Standard)'
+        : isLinkMode
+          ? 'Unlimited Native WhatsApp Sharing'
+          : 'TIER_1K (1,000 conversations/24h)'),
+    verifiedName: wa.verified_name || wa.business_name || mappedBizName || '',
+    linkedJid: wa.linked_jid || undefined,
+    lastConnectedAt: wa.last_connected_at || null,
+    lastDisconnectedAt: wa.last_disconnected_at || null,
+    graphApiVersion: wa.graph_api_version || 'v21.0'
+  };
+}
 
-    const conversations = convSnap.docs.map(doc => {
-      const c = doc.data();
-      return {
-        id: c.id || doc.id,
-        contactName: c.contactName || c.contact_name || 'Customer',
-        phoneNumber: c.phoneNumber || c.phone_number || '',
-        rawPhone: c.rawPhone || c.raw_phone || null,
-        whatsappId: c.whatsappId || c.whatsapp_id || null,
-        status: c.status || 'new',
-        needsAttention: Boolean(c.needsAttention || c.needs_attention),
-        isHumanAssigned: Boolean(c.isHumanAssigned || c.is_human_assigned),
-        assignedTo: c.assignedTo || c.assigned_to || 'AI Assistant',
-        lastMessagePreview: c.lastMessagePreview || c.last_message_preview || '',
-        lastMessageTime: c.lastMessageTime || c.last_message_time || '',
-        messages: Array.isArray(c.messages) ? c.messages : [],
-        updatedAt: c.updatedAt || c.updated_at || new Date().toISOString()
-      };
-    }).sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
+function mapMessageRow(row) {
+  const extra = safeJsonParse(row.extra_json, {});
+  const msg = {
+    ...extra,
+    id: row.id,
+    sender: row.sender,
+    text: row.text,
+    timestamp: row.timestamp,
+    deliveryStatus: row.delivery_status || 'delivered',
+    groundedIn: row.grounded_in || null,
+    createdAt: row.created_at
+  };
 
-    const team = teamSnap.docs.map(doc => {
-      const t = doc.data();
-      return {
-        id: t.id || doc.id,
-        name: t.name,
-        email: t.email,
-        role: t.role || 'Agent',
-        status: t.status || 'Active'
-      };
+  if (row.ai_source) msg.aiSource = row.ai_source;
+  if (row.ai_confidence !== null && row.ai_confidence !== undefined) {
+    msg.aiConfidence = Number(row.ai_confidence);
+  }
+  if (row.ai_model) msg.aiModel = row.ai_model;
+  if (row.upstream_model) msg.upstreamModel = row.upstream_model;
+  if (row.reasoning_details_json) {
+    msg.reasoningDetails = safeJsonParse(row.reasoning_details_json, null);
+  }
+  if (row.raw_wamid) msg.rawWamid = row.raw_wamid;
+  if (row.source) msg.source = row.source;
+  if (row.correlation_id) msg.correlationId = row.correlation_id;
+  if (row.error_code) msg.errorCode = row.error_code;
+  if (row.error_recommendation) msg.errorRecommendation = row.error_recommendation;
+
+  return msg;
+}
+
+function upsertMessageRow(db, conversationId, msg, now) {
+  const id =
+    msg.id ||
+    `msg-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`;
+
+  const {
+    id: _id,
+    sender,
+    text,
+    timestamp,
+    deliveryStatus,
+    groundedIn,
+    aiSource,
+    aiConfidence,
+    aiModel,
+    upstreamModel,
+    reasoningDetails,
+    rawWamid,
+    source,
+    correlationId,
+    errorCode,
+    errorRecommendation,
+    createdAt,
+    ...rest
+  } = msg;
+
+  db.prepare(`
+    INSERT INTO messages (
+      id, conversation_id, sender, text, timestamp, delivery_status,
+      grounded_in, ai_source, ai_confidence, ai_model, upstream_model,
+      reasoning_details_json, raw_wamid, source, correlation_id,
+      error_code, error_recommendation, extra_json, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      sender = excluded.sender,
+      text = excluded.text,
+      timestamp = excluded.timestamp,
+      delivery_status = excluded.delivery_status,
+      grounded_in = excluded.grounded_in,
+      ai_source = excluded.ai_source,
+      ai_confidence = excluded.ai_confidence,
+      ai_model = excluded.ai_model,
+      upstream_model = excluded.upstream_model,
+      reasoning_details_json = excluded.reasoning_details_json,
+      raw_wamid = excluded.raw_wamid,
+      source = excluded.source,
+      correlation_id = excluded.correlation_id,
+      error_code = excluded.error_code,
+      error_recommendation = excluded.error_recommendation,
+      extra_json = excluded.extra_json
+  `).run(
+    id,
+    conversationId,
+    sender || 'customer',
+    text || '',
+    timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    deliveryStatus || 'delivered',
+    groundedIn || null,
+    aiSource || null,
+    aiConfidence !== undefined && aiConfidence !== null ? Number(aiConfidence) : null,
+    aiModel || null,
+    upstreamModel || null,
+    reasoningDetails ? JSON.stringify(reasoningDetails) : null,
+    rawWamid || null,
+    source || null,
+    correlationId || null,
+    errorCode || null,
+    errorRecommendation || null,
+    Object.keys(rest).length > 0 ? JSON.stringify(rest) : null,
+    createdAt || now
+  );
+}
+
+/**
+ * Seeds initial baseline records into SQLite3 if the database is brand new
+ */
+export async function seedInitialDataIfEmpty(db = getSqliteDb()) {
+  if (!db || isSeeded) return;
+
+  try {
+    const bizRow = db.prepare('SELECT id FROM businesses WHERE id = ?').get('b101-0001');
+    if (bizRow) {
+      isSeeded = true;
+      return;
+    }
+
+    const now = new Date().toISOString();
+
+    withTransaction(db, () => {
+      const bizDoc = { id: 'b101-0001' };
+      const userDoc = { id: 'u101-0001', email: '' };
+
+      db.prepare(`
+        INSERT OR IGNORE INTO businesses (
+          id, user_id, name, description, industry, support_email, support_email_verified,
+          support_phone, address, timezone, business_hours, currency, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        bizDoc.id || 'b101-0001',
+        userDoc.id || 'u101-0001',
+        bizDoc.name || '',
+        bizDoc.description || '',
+        bizDoc.industry || '',
+        bizDoc.supportEmail || '',
+        bizDoc.supportEmailVerified ? 1 : 0,
+        bizDoc.supportPhone || '',
+        bizDoc.address || '',
+        bizDoc.timezone || 'UTC',
+        bizDoc.businessHours || '',
+        bizDoc.currency || 'USD',
+        now,
+        now
+      );
+
+      db.prepare(`
+        INSERT OR IGNORE INTO automation_settings (
+          business_id, user_id, auto_reply_enabled, welcome_message, followup_delay_hours,
+          followup_message, confidence_threshold, auto_replies_json, auto_reply_to_all,
+          ai_instructions, linked_device_json, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        bizDoc.id || 'b101-0001',
+        userDoc.id || 'u101-0001',
+        1,
+        'Hello! Thank you for contacting us. How can we help you today?',
+        4,
+        'Hi! Just following up to see if you have any questions.',
+        0.75,
+        '{}',
+        1,
+        '',
+        '{}',
+        now
+      );
+
+      db.prepare(`
+        INSERT OR IGNORE INTO whatsapp_connections (
+          business_id, id, user_id, status, connection_type, connection_status, provider,
+          business_name, phone_number, phone_number_id, waba_id, share_link, custom_greeting,
+          webhook_verified, is_sandbox, quality_rating, messaging_limit_tier, verified_name,
+          graph_api_version, last_connected_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        bizDoc.id || 'b101-0001',
+        'waconn-b101-0001',
+        userDoc.id || 'u101-0001',
+        'not_connected',
+        'none',
+        'disconnected',
+        'meta_cloud_api',
+        '',
+        '',
+        '',
+        '',
+        '',
+        0,
+        0,
+        'HIGH',
+        'TIER_1K (1,000 conversations/24h)',
+        '',
+        'v21.0',
+        null,
+        now
+      );
+
     });
 
-    const dataDeletionRequests = delSnap.docs.map(doc => {
-      const d = doc.data();
-      return {
-        confirmationCode: d.confirmationCode || d.confirmation_code || doc.id,
-        userId: d.userId || d.user_id || null,
-        identifier: d.identifier || '',
-        requestType: d.requestType || d.request_type || 'customer_conversation_purge',
-        reason: d.reason || '',
-        status: d.status || 'completed',
-        source: d.source || 'web_form',
-        details: d.details || '',
-        retentionExceptions: d.retentionExceptions || d.retention_exceptions || '',
-        requestedAt: d.requestedAt || d.requested_at || new Date().toISOString(),
-        completedAt: d.completedAt || d.completed_at || null
-      };
-    }).sort((a, b) => new Date(b.requestedAt) - new Date(a.requestedAt));
+    isSeeded = true;
+  } catch (err) {
+    console.warn('[SQLite] Seeding warning:', err.message);
+  }
+}
 
-    const [marketingCustomers, marketingCampaigns, marketingTemplates, marketingOverview] = await Promise.all([
-    getMarketingCustomers({ businessId: mappedBiz.id }).catch(() => []),
-    getMarketingCampaigns({ businessId: mappedBiz.id }).catch(() => []),
-    getMarketingTemplates().catch(() => []),
-       getMarketingOverviewStats({ businessId: mappedBiz.id, conversations, whatsapp: mappedWa }).catch(() => ({ overview: {}, recentCampaigns: [], recentActivities: [] }))
-    ]);
+// ============================================================================
+// DATA ACCESS LAYER (POWERED BY NATIVE NODE.JS SQLITE3)
+// ============================================================================
+
+/**
+ * Returns full composite data matching the AppData contract
+ */
+export async function getFullData(userEmailOrId = null) {
+  const db = getSqliteDb();
+
+  const now = Date.now();
+  if (memoryCache && now - memoryCacheTime < CACHE_TTL_MS) {
+    if (userEmailOrId) {
+      const norm = userEmailOrId.trim().toLowerCase();
+      const match =
+        memoryCache.user &&
+        ((memoryCache.user.email || '').toLowerCase() === norm ||
+          memoryCache.user.id === userEmailOrId);
+      if (match) return memoryCache;
+    } else {
+      return memoryCache;
+    }
+  }
+
+  await seedInitialDataIfEmpty(db);
+
+  try {
+    let userRow = null;
+    if (userEmailOrId) {
+      const norm = userEmailOrId.trim().toLowerCase();
+      userRow =
+        db.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').get(norm) ||
+        db.prepare('SELECT * FROM users WHERE id = ? LIMIT 1').get(userEmailOrId);
+    }
+    if (!userRow) {
+      userRow = db.prepare('SELECT * FROM users ORDER BY updated_at DESC LIMIT 1').get();
+    }
+
+    const waRow = db
+      .prepare('SELECT * FROM whatsapp_connections WHERE business_id = ?')
+      .get('b101-0001');
+    const bizRow = db
+      .prepare('SELECT * FROM businesses WHERE id = ?')
+      .get('b101-0001');
+    const autoRow = db
+      .prepare('SELECT * FROM automation_settings WHERE business_id = ?')
+      .get('b101-0001');
+
+    const mappedUser = mapUserRow(userRow, waRow);
+    const mappedBiz = mapBusinessRow(bizRow);
+    const mappedAuto = mapAutomationRow(autoRow);
+    const mappedWa = mapWhatsAppRow(waRow, mappedBiz.name);
+    const linkedDevice = safeJsonParse(autoRow?.linked_device_json, {});
+
+    const kbRows = db
+      .prepare('SELECT * FROM knowledge_base_items ORDER BY updated_at DESC')
+      .all();
+    const knowledgeBase = kbRows.map(k => ({
+      id: k.id,
+      category: k.category,
+      categoryLabel: k.category_label || k.category,
+      title: k.title,
+      content: k.content,
+      updatedAt: k.updated_at
+    }));
+
+    const convRows = db
+      .prepare('SELECT * FROM conversations ORDER BY updated_at DESC')
+      .all();
+    const allMsgRows = db
+      .prepare('SELECT * FROM messages ORDER BY created_at ASC, rowid ASC')
+      .all();
+
+    const msgsByConv = new Map();
+    for (const m of allMsgRows) {
+      if (!msgsByConv.has(m.conversation_id)) {
+        msgsByConv.set(m.conversation_id, []);
+      }
+      msgsByConv.get(m.conversation_id).push(mapMessageRow(m));
+    }
+
+    const conversations = convRows.map(c => ({
+      id: c.id,
+      contactName: c.contact_name || 'Customer',
+      phoneNumber: c.phone_number || '',
+      rawPhone: c.raw_phone || null,
+      whatsappId: c.whatsapp_id || null,
+      status: c.status || 'new',
+      needsAttention: Boolean(c.needs_attention),
+      isHumanAssigned: Boolean(c.is_human_assigned),
+      assignedTo: c.assigned_to || 'AI Assistant',
+      lastMessagePreview: c.last_message_preview || '',
+      lastMessageTime: c.last_message_time || '',
+      messages: msgsByConv.get(c.id) || [],
+      updatedAt: c.updated_at
+    }));
+
+    const teamRows = db
+      .prepare('SELECT * FROM team_members ORDER BY created_at ASC')
+      .all();
+    const team = teamRows.map(t => ({
+      id: t.id,
+      name: t.name,
+      email: t.email,
+      role: t.role || 'Agent',
+      status: t.status || 'Active'
+    }));
+
+    const delRows = db
+      .prepare('SELECT * FROM data_deletion_requests ORDER BY requested_at DESC LIMIT 50')
+      .all();
+    const dataDeletionRequests = delRows.map(d => ({
+      confirmationCode: d.confirmation_code,
+      userId: d.user_id || null,
+      identifier: d.identifier || '',
+      requestType: d.request_type || 'customer_conversation_purge',
+      reason: d.reason || '',
+      status: d.status || 'completed',
+      source: d.source || 'web_form',
+      details: d.details || '',
+      retentionExceptions: d.retention_exceptions || '',
+      requestedAt: d.requested_at,
+      completedAt: d.completed_at || null
+    }));
 
     const fullData = {
       business: mappedBiz,
       user: mappedUser,
       whatsapp: mappedWa,
       automation: mappedAuto,
+      linkedDevice,
       knowledgeBase,
       conversations,
       team,
-      dataDeletionRequests,
-      marketingCustomers,
-      marketingCampaigns,
-      marketingTemplates,
-      marketingOverview
+      dataDeletionRequests
     };
 
     memoryCache = fullData;
     memoryCacheTime = Date.now();
     return fullData;
   } catch (err) {
-    console.warn('[Firebase] Error in getFullData, falling back to JSON:', err.message);
-    const full = readFallbackJson();
-    if (userEmailOrId) {
-      const norm = userEmailOrId.trim().toLowerCase();
-      if (Array.isArray(full.users)) {
-        const matched = full.users.find(u => (u.email || '').toLowerCase() === norm || u.id === userEmailOrId);
-        if (matched) full.user = matched;
-      } else if (full.user && (full.user.email || '').toLowerCase() === norm) {
-        // already matched
-      }
-    }
-    return full;
+    console.error('[SQLite] Error in getFullData:', err.message);
+    throw err;
   }
 }
 
-// Backward-compatible alias
 export const sqlGetFullData = getFullData;
 
 /**
- * Saves or updates a user in Firestore with local JSON persistence fallback
+ * Saves or updates a user in SQLite.
  */
 export async function upsertUser({
   email,
@@ -595,117 +600,112 @@ export async function upsertUser({
   if (!normEmail) throw new Error('Email is required');
 
   const now = new Date().toISOString();
-  const db = getFirestoreDb();
-  let userId = null;
-  let userData = null;
+  const db = getSqliteDb();
 
-  if (db) {
-    try {
-      const snap = await db.collection('users').where('email', '==', normEmail).limit(1).get();
-      if (!snap.empty) {
-        const existing = snap.docs[0];
-        userId = existing.id;
-        const old = existing.data();
-        userData = {
-          ...old,
-          fullName: fullName || old.fullName || 'Business Owner',
-          role: role || old.role || 'owner',
-          isEmailVerified: isEmailVerified !== undefined ? Boolean(isEmailVerified) : old.isEmailVerified,
-          emailVerifiedAt: emailVerifiedAt || old.emailVerifiedAt,
-          onboardingCompleted: onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : Boolean(old.onboardingCompleted ?? old.onboarding_completed ?? true),
-          onboarding_completed: onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : Boolean(old.onboarding_completed ?? old.onboardingCompleted ?? true),
-          onboardingStatus: onboardingStatus || old.onboardingStatus || old.onboarding_status || 'meta_connected',
-          onboarding_status: onboardingStatus || old.onboarding_status || old.onboardingStatus || 'meta_connected',
-          onboardingSkipped: onboardingSkipped !== undefined ? Boolean(onboardingSkipped) : Boolean(old.onboardingSkipped ?? old.onboarding_skipped),
-          onboarding_skipped: onboardingSkipped !== undefined ? Boolean(onboardingSkipped) : Boolean(old.onboarding_skipped ?? old.onboardingSkipped),
-          updatedAt: now
-        };
-        await db.collection('users').doc(userId).set(userData, { merge: true });
-      } else {
-        userId = 'u-' + Date.now();
-        const isCompleted = onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : false;
-        const status = onboardingStatus || (isCompleted ? 'meta_connected' : 'onboarding_pending');
-        userData = {
-          id: userId,
-          email: normEmail,
-          fullName: fullName || 'Business Owner',
-          role,
-          isEmailVerified: Boolean(isEmailVerified),
-          emailVerifiedAt,
-          onboardingCompleted: isCompleted,
-          onboarding_completed: isCompleted,
-          onboardingStatus: status,
-          onboarding_status: status,
-          onboardingSkipped: Boolean(onboardingSkipped),
-          onboarding_skipped: Boolean(onboardingSkipped),
-          createdAt: now,
-          updatedAt: now
-        };
-        await db.collection('users').doc(userId).set(userData);
-      }
-    } catch (err) {
-      console.warn('[Firebase] upsertUser fallback to JSON storage:', err.message);
-    }
-  }
+  const existing = db
+    .prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1')
+    .get(normEmail);
 
-  // Resilient local persistence
-  const current = readFallbackJson();
-  if (!Array.isArray(current.users)) {
-    current.users = current.user ? [current.user] : [];
-  }
-  let localExisting = current.users.find(u => (u.email || '').toLowerCase() === normEmail);
+  let userId;
+  let userData;
 
-  if (!userData) {
-    if (localExisting) {
-      userId = localExisting.id || ('u-' + Date.now());
-      userData = {
-        ...localExisting,
-        fullName: fullName || localExisting.fullName || 'Business Owner',
-        role: role || localExisting.role || 'owner',
-        isEmailVerified: isEmailVerified !== undefined ? Boolean(isEmailVerified) : localExisting.isEmailVerified,
-        emailVerifiedAt: emailVerifiedAt || localExisting.emailVerifiedAt,
-        onboardingCompleted: onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : Boolean(localExisting.onboardingCompleted ?? localExisting.onboarding_completed ?? true),
-        onboarding_completed: onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : Boolean(localExisting.onboarding_completed ?? localExisting.onboardingCompleted ?? true),
-        onboardingStatus: onboardingStatus || localExisting.onboardingStatus || localExisting.onboarding_status || 'meta_connected',
-        onboarding_status: onboardingStatus || localExisting.onboarding_status || localExisting.onboardingStatus || 'meta_connected',
-        onboardingSkipped: onboardingSkipped !== undefined ? Boolean(onboardingSkipped) : Boolean(localExisting.onboardingSkipped ?? localExisting.onboarding_skipped),
-        onboarding_skipped: onboardingSkipped !== undefined ? Boolean(onboardingSkipped) : Boolean(localExisting.onboarding_skipped ?? localExisting.onboardingSkipped),
-        updatedAt: now
-      };
-    } else {
-      userId = 'u-' + Date.now();
-      const isCompleted = onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : false;
-      const status = onboardingStatus || (isCompleted ? 'meta_connected' : 'onboarding_pending');
-      userData = {
-        id: userId,
-        email: normEmail,
-        fullName: fullName || 'Business Owner',
-        role,
-        isEmailVerified: Boolean(isEmailVerified),
-        emailVerifiedAt,
-        onboardingCompleted: isCompleted,
-        onboarding_completed: isCompleted,
-        onboardingStatus: status,
-        onboarding_status: status,
-        onboardingSkipped: Boolean(onboardingSkipped),
-        onboarding_skipped: Boolean(onboardingSkipped),
-        createdAt: now,
-        updatedAt: now
-      };
-    }
-  }
+  if (existing) {
+    userId = existing.id;
+    const nextCompleted =
+      onboardingCompleted !== undefined
+        ? Boolean(onboardingCompleted)
+        : Boolean(existing.onboarding_completed);
+    const nextStatus =
+      onboardingStatus || existing.onboarding_status || 'onboarding_pending';
+    const nextSkipped =
+      onboardingSkipped !== undefined
+        ? Boolean(onboardingSkipped)
+        : Boolean(existing.onboarding_skipped);
+    const nextVerified =
+      isEmailVerified !== undefined
+        ? Boolean(isEmailVerified)
+        : Boolean(existing.is_email_verified);
+    const nextVerifiedAt = emailVerifiedAt || existing.email_verified_at || null;
+    const nextName = fullName || existing.full_name || 'Business Owner';
+    const nextRole = role || existing.role || 'owner';
 
-  const userIdx = current.users.findIndex(u => (u.email || '').toLowerCase() === normEmail || u.id === userId);
-  if (userIdx !== -1) {
-    current.users[userIdx] = userData;
+    db.prepare(`
+      UPDATE users
+      SET full_name = ?, role = ?, is_email_verified = ?, email_verified_at = ?,
+          onboarding_completed = ?, onboarding_status = ?, onboarding_skipped = ?, updated_at = ?
+      WHERE id = ?
+    `).run(
+      nextName,
+      nextRole,
+      nextVerified ? 1 : 0,
+      nextVerifiedAt,
+      nextCompleted ? 1 : 0,
+      nextStatus,
+      nextSkipped ? 1 : 0,
+      now,
+      userId
+    );
+
+    userData = {
+      id: userId,
+      email: normEmail,
+      fullName: nextName,
+      role: nextRole,
+      isEmailVerified: nextVerified,
+      emailVerifiedAt: nextVerifiedAt,
+      onboardingCompleted: nextCompleted,
+      onboarding_completed: nextCompleted,
+      onboardingStatus: nextStatus,
+      onboarding_status: nextStatus,
+      onboardingSkipped: nextSkipped,
+      onboarding_skipped: nextSkipped,
+      createdAt: existing.created_at,
+      updatedAt: now
+    };
   } else {
-    current.users.push(userData);
-  }
-  current.user = userData;
+    userId = `u-${Date.now()}`;
+    const isCompleted =
+      onboardingCompleted !== undefined ? Boolean(onboardingCompleted) : false;
+    const status =
+      onboardingStatus || (isCompleted ? 'meta_connected' : 'onboarding_pending');
+    const isSkipped = Boolean(onboardingSkipped);
 
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+    db.prepare(`
+      INSERT INTO users (
+        id, email, full_name, role, is_email_verified, email_verified_at,
+        onboarding_completed, onboarding_status, onboarding_skipped, created_at, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      userId,
+      normEmail,
+      fullName || 'Business Owner',
+      role,
+      isEmailVerified ? 1 : 0,
+      emailVerifiedAt,
+      isCompleted ? 1 : 0,
+      status,
+      isSkipped ? 1 : 0,
+      now,
+      now
+    );
+
+    userData = {
+      id: userId,
+      email: normEmail,
+      fullName: fullName || 'Business Owner',
+      role,
+      isEmailVerified: Boolean(isEmailVerified),
+      emailVerifiedAt,
+      onboardingCompleted: isCompleted,
+      onboarding_completed: isCompleted,
+      onboardingStatus: status,
+      onboarding_status: status,
+      onboardingSkipped: isSkipped,
+      onboarding_skipped: isSkipped,
+      createdAt: now,
+      updatedAt: now
+    };
+  }
 
   memoryCache = null;
 
@@ -731,84 +731,88 @@ export async function upsertUser({
 export const sqlUpsertUser = upsertUser;
 
 /**
- * Updates business profile settings in Firestore
+ * Updates business profile settings in SQLite3
  */
 export async function updateBusinessSettings(payload) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
-  const clean = {};
 
-  if (payload.name !== undefined) clean.name = payload.name.trim();
-  if (payload.description !== undefined) clean.description = payload.description.trim();
-  if (payload.industry !== undefined) clean.industry = payload.industry.trim();
-  if (payload.supportEmail !== undefined) clean.supportEmail = payload.supportEmail.trim();
-  if (payload.supportPhone !== undefined) clean.supportPhone = payload.supportPhone.trim();
-  if (payload.address !== undefined) clean.address = payload.address.trim();
-  if (payload.timezone !== undefined) clean.timezone = payload.timezone.trim();
-  if (payload.businessHours !== undefined) clean.businessHours = payload.businessHours.trim();
-  clean.updatedAt = now;
+  await seedInitialDataIfEmpty(db);
 
-  if (db) {
-    try {
-      await db.collection('businesses').doc('b101-0001').set(clean, { merge: true });
-      memoryCache = null;
-      const snap = await db.collection('businesses').doc('b101-0001').get();
-      if (snap.exists) {
-        const updated = snap.data();
-        const current = readFallbackJson();
-        current.business = { ...(current.business || {}), ...updated };
-        try { fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8'); } catch (e) {}
-        return updated;
-      }
-    } catch (e) {
-      console.warn('[Firebase] updateBusinessSettings fallback:', e.message);
-    }
-  }
+  const existing = mapBusinessRow(
+    db.prepare('SELECT * FROM businesses WHERE id = ?').get('b101-0001')
+  );
 
-  const current = readFallbackJson();
-  current.business = { ...(current.business || {}), ...clean };
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  const updated = {
+    ...existing,
+    ...(payload.name !== undefined ? { name: payload.name.trim() } : {}),
+    ...(payload.description !== undefined ? { description: payload.description.trim() } : {}),
+    ...(payload.industry !== undefined ? { industry: payload.industry.trim() } : {}),
+    ...(payload.supportEmail !== undefined ? { supportEmail: payload.supportEmail.trim() } : {}),
+    ...(payload.supportPhone !== undefined ? { supportPhone: payload.supportPhone.trim() } : {}),
+    ...(payload.address !== undefined ? { address: payload.address.trim() } : {}),
+    ...(payload.timezone !== undefined ? { timezone: payload.timezone.trim() } : {}),
+    ...(payload.businessHours !== undefined ? { businessHours: payload.businessHours.trim() } : {}),
+    ...(payload.currency !== undefined ? { currency: payload.currency.trim() } : {}),
+    updatedAt: now
+  };
+
+  db.prepare(`
+    INSERT INTO businesses (
+      id, user_id, name, description, industry, support_email, support_email_verified,
+      support_phone, address, timezone, business_hours, currency, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      name = excluded.name,
+      description = excluded.description,
+      industry = excluded.industry,
+      support_email = excluded.support_email,
+      support_phone = excluded.support_phone,
+      address = excluded.address,
+      timezone = excluded.timezone,
+      business_hours = excluded.business_hours,
+      currency = excluded.currency,
+      updated_at = excluded.updated_at
+  `).run(
+    'b101-0001',
+    'u101-0001',
+    updated.name,
+    updated.description,
+    updated.industry,
+    updated.supportEmail,
+    updated.supportEmailVerified ? 1 : 0,
+    updated.supportPhone,
+    updated.address,
+    updated.timezone,
+    updated.businessHours,
+    updated.currency || 'USD',
+    now,
+    now
+  );
 
   memoryCache = null;
-  return current.business;
+  return updated;
 }
 
 export const sqlUpdateBusinessSettings = updateBusinessSettings;
 
 /**
- * Knowledge Base Firestore CRUD operations
+ * Knowledge Base SQLite3 CRUD operations
  */
 export async function getKnowledgeBase(category = null, search = null) {
-  const db = getFirestoreDb();
-  let items = [];
+  const db = getSqliteDb();
+  const rows = db
+    .prepare('SELECT * FROM knowledge_base_items ORDER BY updated_at DESC')
+    .all();
 
-  if (db) {
-    try {
-      let query = db.collection('knowledge_base_items');
-      const snap = await query.get();
-
-      items = snap.docs.map(doc => {
-        const d = doc.data();
-        return {
-          id: d.id || doc.id,
-          category: d.category,
-          categoryLabel: d.categoryLabel || d.category_label || d.category,
-          title: d.title || '',
-          content: d.content || '',
-          updatedAt: d.updatedAt || d.updated_at || new Date().toISOString()
-        };
-      });
-    } catch (err) {
-      console.warn('[Firebase] getKnowledgeBase error, falling back to local storage:', err.message);
-      const full = readFallbackJson();
-      items = full.knowledgeBase || [];
-    }
-  } else {
-    const full = readFallbackJson();
-    items = full.knowledgeBase || [];
-  }
+  let items = rows.map(d => ({
+    id: d.id,
+    category: d.category,
+    categoryLabel: d.category_label || d.category,
+    title: d.title || '',
+    content: d.content || '',
+    updatedAt: d.updated_at
+  }));
 
   if (category && category !== 'all') {
     const targetCat = category === 'faqs' ? 'faq' : category;
@@ -817,22 +821,22 @@ export async function getKnowledgeBase(category = null, search = null) {
 
   if (search && search.trim()) {
     const q = search.trim().toLowerCase();
-    items = items.filter(k =>
-      (k.title && k.title.toLowerCase().includes(q)) ||
-      (k.content && k.content.toLowerCase().includes(q))
+    items = items.filter(
+      k =>
+        (k.title && k.title.toLowerCase().includes(q)) ||
+        (k.content && k.content.toLowerCase().includes(q))
     );
   }
 
-  items.sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt));
   return items;
 }
 
 export const sqlGetKnowledgeBase = getKnowledgeBase;
 
 export async function createKnowledgeItem(item) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
-  const id = item.id || ('kb-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6));
+  const id = item.id || `kb-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
 
   const docData = {
     id,
@@ -846,20 +850,21 @@ export async function createKnowledgeItem(item) {
     updatedAt: now
   };
 
-  if (db) {
-    try {
-      await db.collection('knowledge_base_items').doc(id).set(docData);
-    } catch (e) {
-      console.warn('[Firebase] createKnowledgeItem fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  if (!current.knowledgeBase) current.knowledgeBase = [];
-  current.knowledgeBase.unshift(docData);
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  db.prepare(`
+    INSERT INTO knowledge_base_items (
+      id, business_id, user_id, category, category_label, title, content, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    docData.id,
+    docData.businessId,
+    docData.userId,
+    docData.category,
+    docData.categoryLabel,
+    docData.title,
+    docData.content,
+    docData.createdAt,
+    docData.updatedAt
+  );
 
   memoryCache = null;
 
@@ -876,35 +881,37 @@ export async function createKnowledgeItem(item) {
 export const sqlCreateKnowledgeItem = createKnowledgeItem;
 
 export async function updateKnowledgeItem(id, payload) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
 
+  const existing = db.prepare('SELECT * FROM knowledge_base_items WHERE id = ?').get(id);
   const clean = { updatedAt: now };
   if (payload.title !== undefined) clean.title = payload.title.trim();
   if (payload.content !== undefined) clean.content = payload.content.trim();
   if (payload.category !== undefined) clean.category = payload.category;
   if (payload.categoryLabel !== undefined) clean.categoryLabel = payload.categoryLabel;
 
-  if (db) {
-    try {
-      const ref = db.collection('knowledge_base_items').doc(id);
-      await ref.set(clean, { merge: true });
-    } catch (e) {
-      console.warn('[Firebase] updateKnowledgeItem fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
   let found = null;
-  if (current.knowledgeBase) {
-    const idx = current.knowledgeBase.findIndex(k => k.id === id);
-    if (idx !== -1) {
-      current.knowledgeBase[idx] = { ...current.knowledgeBase[idx], ...clean };
-      found = current.knowledgeBase[idx];
-      try {
-        fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-      } catch (e) {}
-    }
+  if (existing) {
+    const nextTitle = clean.title ?? existing.title;
+    const nextContent = clean.content ?? existing.content;
+    const nextCategory = clean.category ?? existing.category;
+    const nextCategoryLabel = clean.categoryLabel ?? existing.category_label;
+
+    db.prepare(`
+      UPDATE knowledge_base_items
+      SET category = ?, category_label = ?, title = ?, content = ?, updated_at = ?
+      WHERE id = ?
+    `).run(nextCategory, nextCategoryLabel, nextTitle, nextContent, now, id);
+
+    found = {
+      id,
+      category: nextCategory,
+      categoryLabel: nextCategoryLabel,
+      title: nextTitle,
+      content: nextContent,
+      updatedAt: now
+    };
   }
 
   memoryCache = null;
@@ -914,23 +921,8 @@ export async function updateKnowledgeItem(id, payload) {
 export const sqlUpdateKnowledgeItem = updateKnowledgeItem;
 
 export async function deleteKnowledgeItem(id) {
-  const db = getFirestoreDb();
-  if (db) {
-    try {
-      const ref = db.collection('knowledge_base_items').doc(id);
-      await ref.delete();
-    } catch (e) {
-      console.warn('[Firebase] deleteKnowledgeItem fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  if (current.knowledgeBase) {
-    current.knowledgeBase = current.knowledgeBase.filter(k => k.id !== id);
-    try {
-      fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-    } catch (e) {}
-  }
+  const db = getSqliteDb();
+  db.prepare('DELETE FROM knowledge_base_items WHERE id = ?').run(id);
 
   memoryCache = null;
   return true;
@@ -939,13 +931,13 @@ export async function deleteKnowledgeItem(id) {
 export const sqlDeleteKnowledgeItem = deleteKnowledgeItem;
 
 export async function bulkCreateKnowledgeItems(items) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const created = [];
   const now = new Date().toISOString();
 
   for (const item of items) {
-    const id = item.id || ('kb-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6));
-    const docData = {
+    const id = item.id || `kb-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
+    created.push({
       id,
       businessId: 'b101-0001',
       userId: item.userId || null,
@@ -955,28 +947,31 @@ export async function bulkCreateKnowledgeItems(items) {
       content: (item.content || '').trim(),
       createdAt: now,
       updatedAt: now
-    };
-    created.push(docData);
+    });
   }
 
-  if (db && items.length > 0) {
-    try {
-      const batch = db.batch();
+  if (created.length > 0) {
+    withTransaction(db, () => {
+      const stmt = db.prepare(`
+        INSERT OR REPLACE INTO knowledge_base_items (
+          id, business_id, user_id, category, category_label, title, content, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
       for (const docData of created) {
-        batch.set(db.collection('knowledge_base_items').doc(docData.id), docData);
+        stmt.run(
+          docData.id,
+          docData.businessId,
+          docData.userId,
+          docData.category,
+          docData.categoryLabel,
+          docData.title,
+          docData.content,
+          docData.createdAt,
+          docData.updatedAt
+        );
       }
-      await batch.commit();
-    } catch (e) {
-      console.warn('[Firebase] bulkCreateKnowledgeItems fallback:', e.message);
-    }
+    });
   }
-
-  const current = readFallbackJson();
-  if (!current.knowledgeBase) current.knowledgeBase = [];
-  current.knowledgeBase.unshift(...created);
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
 
   memoryCache = null;
   return created;
@@ -985,107 +980,173 @@ export async function bulkCreateKnowledgeItems(items) {
 export const sqlBulkCreateKnowledgeItems = bulkCreateKnowledgeItems;
 
 /**
- * Automation settings update in Firestore
+ * Automation settings update in SQLite3
  */
 export async function updateAutomation(payload) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
 
-  const clean = {
-    businessId: 'b101-0001',
+  await seedInitialDataIfEmpty(db);
+
+  const existingRow = db
+    .prepare('SELECT * FROM automation_settings WHERE business_id = ?')
+    .get('b101-0001');
+  const existing = mapAutomationRow(existingRow);
+
+  const updated = {
+    ...existing,
+    ...(payload.autoReplyEnabled !== undefined
+      ? { autoReplyEnabled: Boolean(payload.autoReplyEnabled) }
+      : {}),
+    ...(payload.welcomeMessage !== undefined
+      ? { welcomeMessage: payload.welcomeMessage.trim() }
+      : {}),
+    ...(payload.followupDelayHours !== undefined
+      ? { followupDelayHours: Number(payload.followupDelayHours) }
+      : {}),
+    ...(payload.followupMessage !== undefined
+      ? { followupMessage: payload.followupMessage.trim() }
+      : {}),
+    ...(payload.confidenceThreshold !== undefined
+      ? { confidenceThreshold: Number(payload.confidenceThreshold) }
+      : {}),
+    ...(payload.autoReplies !== undefined ? { autoReplies: payload.autoReplies } : {}),
+    ...(payload.autoReplyToAll !== undefined
+      ? { autoReplyToAll: Boolean(payload.autoReplyToAll) }
+      : {}),
+    ...(payload.aiInstructions !== undefined
+      ? { aiInstructions: String(payload.aiInstructions) }
+      : {}),
     updatedAt: now
   };
-  if (payload.autoReplyEnabled !== undefined) clean.autoReplyEnabled = Boolean(payload.autoReplyEnabled);
-  if (payload.welcomeMessage !== undefined) clean.welcomeMessage = payload.welcomeMessage.trim();
-  if (payload.followupDelayHours !== undefined) clean.followupDelayHours = Number(payload.followupDelayHours);
-  if (payload.followupMessage !== undefined) clean.followupMessage = payload.followupMessage.trim();
-  if (payload.confidenceThreshold !== undefined) clean.confidenceThreshold = Number(payload.confidenceThreshold);
 
-  if (db) {
-    try {
-      await db.collection('automation_settings').doc('b101-0001').set(clean, { merge: true });
-      memoryCache = null;
-      const snap = await db.collection('automation_settings').doc('b101-0001').get();
-      if (snap.exists) {
-        const updated = snap.data();
-        const current = readFallbackJson();
-        current.automation = { ...(current.automation || {}), ...updated };
-        try { fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8'); } catch (e) {}
-        return updated;
-      }
-    } catch (e) {
-      console.warn('[Firebase] updateAutomation fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  current.automation = { ...(current.automation || {}), ...clean };
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  db.prepare(`
+    INSERT INTO automation_settings (
+      business_id, user_id, auto_reply_enabled, welcome_message, followup_delay_hours,
+      followup_message, confidence_threshold, auto_replies_json, auto_reply_to_all,
+      ai_instructions, linked_device_json, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(business_id) DO UPDATE SET
+      auto_reply_enabled = excluded.auto_reply_enabled,
+      welcome_message = excluded.welcome_message,
+      followup_delay_hours = excluded.followup_delay_hours,
+      followup_message = excluded.followup_message,
+      confidence_threshold = excluded.confidence_threshold,
+      auto_replies_json = excluded.auto_replies_json,
+      auto_reply_to_all = excluded.auto_reply_to_all,
+      ai_instructions = excluded.ai_instructions,
+      updated_at = excluded.updated_at
+  `).run(
+    'b101-0001',
+    'u101-0001',
+    updated.autoReplyEnabled ? 1 : 0,
+    updated.welcomeMessage,
+    updated.followupDelayHours,
+    updated.followupMessage,
+    updated.confidenceThreshold,
+    JSON.stringify(updated.autoReplies || {}),
+    updated.autoReplyToAll !== false ? 1 : 0,
+    updated.aiInstructions || '',
+    existingRow?.linked_device_json || '{}',
+    now
+  );
 
   memoryCache = null;
-  return current.automation;
+  return updated;
 }
 
 export const sqlUpdateAutomation = updateAutomation;
 
 /**
- * WhatsApp connection update in Firestore
+ * WhatsApp connection update in SQLite3
  */
 export async function updateWhatsAppConnection(payload) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
+
+  await seedInitialDataIfEmpty(db);
+
+  const existing = db
+    .prepare('SELECT * FROM whatsapp_connections WHERE business_id = ?')
+    .get('b101-0001');
+
+  const status = payload.status || existing?.status || 'connected';
+  const connectionStatus =
+    payload.connectionStatus ||
+    payload.connection_status ||
+    (status === 'connected' ? 'connected' : 'disconnected');
+  const connectionType =
+    payload.connectionType ||
+    payload.connection_type ||
+    payload.provider ||
+    existing?.connection_type ||
+    'meta_cloud_api';
 
   const clean = {
     businessId: 'b101-0001',
-    status: payload.status || 'connected',
-    provider: payload.provider || 'meta_cloud_api',
-    phoneNumber: payload.phoneNumber || '',
-    phoneNumberId: payload.phoneNumberId || '',
-    wabaId: payload.wabaId || '',
+    status,
+    connectionType,
+    connectionStatus,
+    provider: payload.provider || existing?.provider || 'meta_cloud_api',
+    phoneNumber: payload.phoneNumber ?? existing?.phone_number ?? '',
+    phoneNumberId: payload.phoneNumberId ?? existing?.phone_number_id ?? '',
+    wabaId: payload.wabaId ?? existing?.waba_id ?? '',
     webhookVerified: Boolean(payload.webhookVerified),
     isSandbox: Boolean(payload.isSandbox),
-    lastConnectedAt: payload.lastConnectedAt || now,
-    graphApiVersion: payload.graphApiVersion || 'v21.0',
+    lastConnectedAt: payload.lastConnectedAt || existing?.last_connected_at || now,
+    graphApiVersion: payload.graphApiVersion || existing?.graph_api_version || 'v21.0',
     updatedAt: now
   };
 
-  if (db) {
-    try {
-      await db.collection('whatsapp_connections').doc('b101-0001').set(clean, { merge: true });
-      memoryCache = null;
-      const snap = await db.collection('whatsapp_connections').doc('b101-0001').get();
-      if (snap.exists) {
-        const updated = snap.data();
-        const current = readFallbackJson();
-        current.whatsapp = { ...(current.whatsapp || {}), ...updated };
-        try { fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8'); } catch (e) {}
-        return updated;
-      }
-    } catch (e) {
-      console.warn('[Firebase] updateWhatsAppConnection fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  current.whatsapp = { ...(current.whatsapp || {}), ...clean };
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  db.prepare(`
+    INSERT INTO whatsapp_connections (
+      business_id, id, user_id, status, connection_type, connection_status, provider,
+      phone_number, phone_number_id, waba_id, webhook_verified, is_sandbox,
+      last_connected_at, graph_api_version, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(business_id) DO UPDATE SET
+      status = excluded.status,
+      connection_type = excluded.connection_type,
+      connection_status = excluded.connection_status,
+      provider = excluded.provider,
+      phone_number = excluded.phone_number,
+      phone_number_id = excluded.phone_number_id,
+      waba_id = excluded.waba_id,
+      webhook_verified = excluded.webhook_verified,
+      is_sandbox = excluded.is_sandbox,
+      last_connected_at = excluded.last_connected_at,
+      graph_api_version = excluded.graph_api_version,
+      updated_at = excluded.updated_at
+  `).run(
+    'b101-0001',
+    'waconn-b101-0001',
+    'u101-0001',
+    clean.status,
+    clean.connectionType,
+    clean.connectionStatus,
+    clean.provider,
+    clean.phoneNumber,
+    clean.phoneNumberId,
+    clean.wabaId,
+    clean.webhookVerified ? 1 : 0,
+    clean.isSandbox ? 1 : 0,
+    clean.lastConnectedAt,
+    clean.graphApiVersion,
+    now
+  );
 
   memoryCache = null;
-  return current.whatsapp;
+  return clean;
 }
 
 export const sqlUpdateWhatsAppConnection = updateWhatsAppConnection;
 
 /**
- * Team member insert in Firestore
+ * Team member insert in SQLite3
  */
 export async function addTeamMember(member) {
-  const db = getFirestoreDb();
-  const id = member.id || ('tm-' + Date.now());
+  const db = getSqliteDb();
+  const id = member.id || `tm-${Date.now()}`;
   const now = new Date().toISOString();
 
   const clean = {
@@ -1098,21 +1159,10 @@ export async function addTeamMember(member) {
     createdAt: now
   };
 
-  if (db) {
-    try {
-      await db.collection('team_members').doc(id).set(clean);
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] addTeamMember fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  if (!current.team) current.team = [];
-  current.team.push(clean);
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  db.prepare(`
+    INSERT INTO team_members (id, business_id, name, email, role, status, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(clean.id, clean.businessId, clean.name, clean.email, clean.role, clean.status, clean.createdAt);
 
   memoryCache = null;
   return clean;
@@ -1121,11 +1171,11 @@ export async function addTeamMember(member) {
 export const sqlAddTeamMember = addTeamMember;
 
 /**
- * Conversation & Message Firestore Operations
+ * Conversation & Message SQLite3 Operations
  */
 export async function upsertConversation(conv) {
-  const db = getFirestoreDb();
-  const id = conv.id || ('conv-' + Date.now());
+  const db = getSqliteDb();
+  const id = conv.id || `conv-${Date.now()}`;
   const now = new Date().toISOString();
 
   const clean = {
@@ -1144,30 +1194,48 @@ export async function upsertConversation(conv) {
     updatedAt: now
   };
 
-  if (Array.isArray(conv.messages)) {
-    clean.messages = conv.messages;
-  }
+  withTransaction(db, () => {
+    db.prepare(`
+      INSERT INTO conversations (
+        id, business_id, user_id, contact_name, phone_number, raw_phone, whatsapp_id,
+        status, needs_attention, is_human_assigned, assigned_to, last_message_preview,
+        last_message_time, updated_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        contact_name = excluded.contact_name,
+        phone_number = excluded.phone_number,
+        raw_phone = excluded.raw_phone,
+        whatsapp_id = excluded.whatsapp_id,
+        status = excluded.status,
+        needs_attention = excluded.needs_attention,
+        is_human_assigned = excluded.is_human_assigned,
+        assigned_to = excluded.assigned_to,
+        last_message_preview = excluded.last_message_preview,
+        last_message_time = excluded.last_message_time,
+        updated_at = excluded.updated_at
+    `).run(
+      clean.id,
+      clean.businessId,
+      'u101-0001',
+      clean.contactName,
+      clean.phoneNumber,
+      clean.rawPhone,
+      clean.whatsappId,
+      clean.status,
+      clean.needsAttention ? 1 : 0,
+      clean.isHumanAssigned ? 1 : 0,
+      clean.assignedTo,
+      clean.lastMessagePreview,
+      clean.lastMessageTime,
+      clean.updatedAt
+    );
 
-  if (db) {
-    try {
-      await db.collection('conversations').doc(id).set(clean, { merge: true });
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] upsertConversation fallback:', e.message);
+    if (Array.isArray(conv.messages)) {
+      for (const m of conv.messages) {
+        upsertMessageRow(db, clean.id, m, now);
+      }
     }
-  }
-
-  const current = readFallbackJson();
-  if (!current.conversations) current.conversations = [];
-  const idx = current.conversations.findIndex(c => c.id === id);
-  if (idx !== -1) {
-    current.conversations[idx] = { ...current.conversations[idx], ...clean };
-  } else {
-    current.conversations.unshift(clean);
-  }
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  });
 
   memoryCache = null;
   return id;
@@ -1176,64 +1244,55 @@ export async function upsertConversation(conv) {
 export const sqlUpsertConversation = upsertConversation;
 
 export async function addMessageToConversation(conversationId, msg) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
-  const id = msg.id || ('msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6));
+  const id =
+    msg.id || `msg-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`;
 
   const newMsg = {
+    ...msg,
     id,
     sender: msg.sender,
     text: msg.text,
-    timestamp: msg.timestamp || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    timestamp:
+      msg.timestamp ||
+      new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     deliveryStatus: msg.deliveryStatus || 'delivered',
     groundedIn: msg.groundedIn || null,
-    createdAt: now
+    createdAt: msg.createdAt || now
   };
 
-  if (db) {
-    try {
-      const convRef = db.collection('conversations').doc(conversationId);
-      const snap = await convRef.get();
-      if (snap.exists) {
-        const convData = snap.data();
-        const messages = Array.isArray(convData.messages) ? convData.messages : [];
-        messages.push(newMsg);
-        await convRef.set({
-          messages,
-          lastMessagePreview: msg.text.slice(0, 100),
-          lastMessageTime: newMsg.timestamp,
-          updatedAt: now
-        }, { merge: true });
-      } else {
-        await convRef.set({
-          id: conversationId,
-          businessId: 'b101-0001',
-          messages: [newMsg],
-          lastMessagePreview: msg.text.slice(0, 100),
-          lastMessageTime: newMsg.timestamp,
-          updatedAt: now
-        });
-      }
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] addMessageToConversation fallback:', e.message);
-    }
-  }
+  withTransaction(db, () => {
+    const existingConv = db
+      .prepare('SELECT id FROM conversations WHERE id = ?')
+      .get(conversationId);
 
-  const current = readFallbackJson();
-  if (current.conversations) {
-    const conv = current.conversations.find(c => c.id === conversationId);
-    if (conv) {
-      if (!Array.isArray(conv.messages)) conv.messages = [];
-      conv.messages.push(newMsg);
-      conv.lastMessagePreview = msg.text.slice(0, 100);
-      conv.lastMessageTime = newMsg.timestamp;
-      conv.updatedAt = now;
-      try {
-        fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-      } catch (e) {}
+    if (!existingConv) {
+      db.prepare(`
+        INSERT INTO conversations (
+          id, business_id, user_id, last_message_preview, last_message_time, updated_at
+        ) VALUES (?, 'b101-0001', 'u101-0001', ?, ?, ?)
+      `).run(
+        conversationId,
+        String(newMsg.text || '').slice(0, 100),
+        newMsg.timestamp,
+        now
+      );
+    } else {
+      db.prepare(`
+        UPDATE conversations
+        SET last_message_preview = ?, last_message_time = ?, updated_at = ?
+        WHERE id = ?
+      `).run(
+        String(newMsg.text || '').slice(0, 100),
+        newMsg.timestamp,
+        now,
+        conversationId
+      );
     }
-  }
+
+    upsertMessageRow(db, conversationId, newMsg, now);
+  });
 
   memoryCache = null;
   return newMsg;
@@ -1242,87 +1301,64 @@ export async function addMessageToConversation(conversationId, msg) {
 export const sqlAddMessageToConversation = addMessageToConversation;
 
 export async function updateConversationHandover(id, isHumanAssigned, assignedTo) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
-  if (db) {
-    try {
-      await db.collection('conversations').doc(id).set({
-        isHumanAssigned: Boolean(isHumanAssigned),
-        assignedTo,
-        updatedAt: now
-      }, { merge: true });
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] updateConversationHandover fallback:', e.message);
-    }
-  }
+
+  db.prepare(`
+    UPDATE conversations
+    SET is_human_assigned = ?, assigned_to = ?, updated_at = ?
+    WHERE id = ?
+  `).run(isHumanAssigned ? 1 : 0, assignedTo, now, id);
+
+  memoryCache = null;
 }
 
 export const sqlUpdateConversationHandover = updateConversationHandover;
 
 export async function updateConversationStatus(id, status) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const now = new Date().toISOString();
-  if (db) {
-    try {
-      await db.collection('conversations').doc(id).set({
-        status,
-        updatedAt: now
-      }, { merge: true });
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] updateConversationStatus fallback:', e.message);
-    }
-  }
+
+  db.prepare(`
+    UPDATE conversations
+    SET status = ?, updated_at = ?
+    WHERE id = ?
+  `).run(status, now, id);
+
+  memoryCache = null;
 }
 
 export const sqlUpdateConversationStatus = updateConversationStatus;
 
 export async function purgeMatchingConversations(identifier) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
+  const cleanId = String(identifier || '').replace(/\s+/g, '');
   let count = 0;
 
-  if (db) {
-    try {
-      const cleanId = identifier.replace(/\s+/g, '');
-      const snap = await db.collection('conversations').get();
-      const batch = db.batch();
+  if (cleanId) {
+    const rows = db
+      .prepare('SELECT id, phone_number, raw_phone, whatsapp_id FROM conversations')
+      .all();
 
-      for (const doc of snap.docs) {
-        const d = doc.data();
-        const phone = (d.phoneNumber || '').replace(/\s+/g, '');
-        const raw = (d.rawPhone || '').replace(/\s+/g, '');
-        const wa = (d.whatsappId || '').replace(/\s+/g, '');
-        if (phone.includes(cleanId) || raw.includes(cleanId) || wa.includes(cleanId)) {
-          batch.delete(doc.ref);
-          count++;
-        }
+    const toDelete = [];
+    for (const r of rows) {
+      const phone = (r.phone_number || '').replace(/\s+/g, '');
+      const raw = (r.raw_phone || '').replace(/\s+/g, '');
+      const wa = (r.whatsapp_id || '').replace(/\s+/g, '');
+      if (phone.includes(cleanId) || raw.includes(cleanId) || wa.includes(cleanId)) {
+        toDelete.push(r.id);
       }
-
-      if (count > 0) {
-        await batch.commit();
-        memoryCache = null;
-      }
-    } catch (e) {
-      console.warn('[Firebase] purgeMatchingConversations fallback:', e.message);
     }
-  }
 
-  const current = readFallbackJson();
-  if (current.conversations) {
-    const cleanId = identifier.replace(/\s+/g, '');
-    const beforeLen = current.conversations.length;
-    current.conversations = current.conversations.filter(c => {
-      const phone = (c.phoneNumber || '').replace(/\s+/g, '');
-      const raw = (c.rawPhone || '').replace(/\s+/g, '');
-      const wa = (c.whatsappId || '').replace(/\s+/g, '');
-      return !(phone.includes(cleanId) || raw.includes(cleanId) || wa.includes(cleanId));
-    });
-    const purged = beforeLen - current.conversations.length;
-    if (count === 0) count = purged;
-    try {
-      fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-    } catch (e) {}
+    if (toDelete.length > 0) {
+      withTransaction(db, () => {
+        const delStmt = db.prepare('DELETE FROM conversations WHERE id = ?');
+        for (const id of toDelete) {
+          delStmt.run(id);
+        }
+      });
+      count = toDelete.length;
+    }
   }
 
   memoryCache = null;
@@ -1332,66 +1368,44 @@ export async function purgeMatchingConversations(identifier) {
 export const sqlPurgeMatchingConversations = purgeMatchingConversations;
 
 export async function wipeAccountData() {
-  const db = getFirestoreDb();
-  let convCount = 0;
-  let kbCount = 0;
+  const db = getSqliteDb();
+  const now = new Date().toISOString();
 
-  if (db) {
-    try {
-      const [convSnap, kbSnap, teamSnap] = await Promise.all([
-        db.collection('conversations').get(),
-        db.collection('knowledge_base_items').get(),
-        db.collection('team_members').get()
-      ]);
+  const convRow = db.prepare('SELECT COUNT(*) AS cnt FROM conversations').get();
+  const kbRow = db.prepare('SELECT COUNT(*) AS cnt FROM knowledge_base_items').get();
+  const convCount = convRow?.cnt || 0;
+  const kbCount = kbRow?.cnt || 0;
 
-      convCount = convSnap.docs.length;
-      kbCount = kbSnap.docs.length;
+  withTransaction(db, () => {
+    db.prepare('DELETE FROM messages').run();
+    db.prepare('DELETE FROM conversations').run();
+    db.prepare('DELETE FROM knowledge_base_items').run();
+    db.prepare('DELETE FROM team_members').run();
+    db.prepare('DELETE FROM whatsapp_sessions').run();
 
-      const batch = db.batch();
-      for (const doc of convSnap.docs) batch.delete(doc.ref);
-      for (const doc of kbSnap.docs) batch.delete(doc.ref);
-      for (const doc of teamSnap.docs) batch.delete(doc.ref);
+    db.prepare(`
+      UPDATE automation_settings
+      SET auto_reply_enabled = 0, updated_at = ?
+      WHERE business_id = 'b101-0001'
+    `).run(now);
 
-      batch.set(db.collection('automation_settings').doc('b101-0001'), { autoReplyEnabled: false }, { merge: true });
-      batch.set(db.collection('whatsapp_connections').doc('b101-0001'), {
-        status: 'not_connected',
-        phoneNumber: '',
-        phoneNumberId: '',
-        wabaId: '',
-        webhookVerified: false,
-        isSandbox: false,
-        lastConnectedAt: null
-      }, { merge: true });
-
-      await batch.commit();
-    } catch (e) {
-      console.warn('[Firebase] wipeAccountData fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  if (current.conversations) {
-    if (convCount === 0) convCount = current.conversations.length;
-    current.conversations = [];
-  }
-  if (current.knowledgeBase) {
-    if (kbCount === 0) kbCount = current.knowledgeBase.length;
-    current.knowledgeBase = [];
-  }
-  if (current.team) current.team = [];
-  if (current.automation) current.automation.autoReplyEnabled = false;
-  if (current.whatsapp) {
-    current.whatsapp.status = 'not_connected';
-    current.whatsapp.phoneNumber = '';
-    current.whatsapp.phoneNumberId = '';
-    current.whatsapp.wabaId = '';
-    current.whatsapp.webhookVerified = false;
-    current.whatsapp.isSandbox = false;
-    current.whatsapp.lastConnectedAt = null;
-  }
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+    db.prepare(`
+      UPDATE whatsapp_connections
+      SET status = 'not_connected',
+          connection_type = 'none',
+          connection_status = 'disconnected',
+          phone_number = '',
+          phone_number_id = '',
+          waba_id = '',
+          share_link = '',
+          encrypted_access_token = NULL,
+          webhook_verified = 0,
+          is_sandbox = 0,
+          last_connected_at = NULL,
+          updated_at = ?
+      WHERE business_id = 'b101-0001'
+    `).run(now);
+  });
 
   memoryCache = null;
   return { convCount, kbCount };
@@ -1400,12 +1414,12 @@ export async function wipeAccountData() {
 export const sqlWipeAccountData = wipeAccountData;
 
 /**
- * Data Deletion Request Firestore Operations
+ * Data Deletion Request SQLite3 Operations
  */
 export async function insertDeletionRequest(req) {
-  const db = getFirestoreDb();
+  const db = getSqliteDb();
   const code = req.confirmationCode;
-  const id = req.id || ('del-' + (code || Date.now()));
+  const id = req.id || `del-${code || Date.now()}`;
 
   const clean = {
     id,
@@ -1422,21 +1436,30 @@ export async function insertDeletionRequest(req) {
     completedAt: req.completedAt || null
   };
 
-  if (db) {
-    try {
-      await db.collection('data_deletion_requests').doc(code).set(clean);
-      memoryCache = null;
-    } catch (e) {
-      console.warn('[Firebase] insertDeletionRequest fallback:', e.message);
-    }
-  }
-
-  const current = readFallbackJson();
-  if (!Array.isArray(current.dataDeletionRequests)) current.dataDeletionRequests = [];
-  current.dataDeletionRequests.unshift(clean);
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(current, null, 2), 'utf-8');
-  } catch (e) {}
+  db.prepare(`
+    INSERT INTO data_deletion_requests (
+      id, confirmation_code, user_id, identifier, request_type, reason,
+      status, source, details, retention_exceptions, requested_at, completed_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(confirmation_code) DO UPDATE SET
+      status = excluded.status,
+      details = excluded.details,
+      retention_exceptions = excluded.retention_exceptions,
+      completed_at = excluded.completed_at
+  `).run(
+    clean.id,
+    clean.confirmationCode,
+    clean.userId,
+    clean.identifier,
+    clean.requestType,
+    clean.reason,
+    clean.status,
+    clean.source,
+    clean.details,
+    clean.retentionExceptions,
+    clean.requestedAt,
+    clean.completedAt
+  );
 
   memoryCache = null;
 }
@@ -1444,51 +1467,26 @@ export async function insertDeletionRequest(req) {
 export const sqlInsertDeletionRequest = insertDeletionRequest;
 
 export async function getDeletionRequest(code) {
-  const db = getFirestoreDb();
-  if (db) {
-    try {
-      const doc = await db.collection('data_deletion_requests').doc(code).get();
-      if (doc.exists) {
-        const d = doc.data();
-        return {
-          confirmation_code: d.confirmationCode,
-          confirmationCode: d.confirmationCode,
-          user_id: d.userId,
-          identifier: d.identifier,
-          request_type: d.requestType,
-          reason: d.reason,
-          status: d.status,
-          source: d.source,
-          details: d.details,
-          retention_exceptions: d.retentionExceptions,
-          requested_at: d.requestedAt,
-          completed_at: d.completedAt
-        };
-      }
-    } catch (e) {
-      console.warn('[Firebase] getDeletionRequest fallback:', e.message);
-    }
-  }
+  const db = getSqliteDb();
+  const d = db
+    .prepare('SELECT * FROM data_deletion_requests WHERE confirmation_code = ?')
+    .get(code);
 
-  const current = readFallbackJson();
-  if (Array.isArray(current.dataDeletionRequests)) {
-    const found = current.dataDeletionRequests.find(r => r.confirmationCode === code || r.confirmation_code === code);
-    if (found) {
-      return {
-        confirmation_code: found.confirmationCode || found.confirmation_code,
-        confirmationCode: found.confirmationCode || found.confirmation_code,
-        user_id: found.userId || found.user_id,
-        identifier: found.identifier,
-        request_type: found.requestType || found.request_type,
-        reason: found.reason,
-        status: found.status,
-        source: found.source,
-        details: found.details,
-        retention_exceptions: found.retentionExceptions || found.retention_exceptions,
-        requested_at: found.requestedAt || found.requested_at,
-        completed_at: found.completedAt || found.completed_at
-      };
-    }
+  if (d) {
+    return {
+      confirmation_code: d.confirmation_code,
+      confirmationCode: d.confirmation_code,
+      user_id: d.user_id,
+      identifier: d.identifier,
+      request_type: d.request_type,
+      reason: d.reason,
+      status: d.status,
+      source: d.source,
+      details: d.details,
+      retention_exceptions: d.retention_exceptions,
+      requested_at: d.requested_at,
+      completed_at: d.completed_at
+    };
   }
 
   return null;
@@ -1497,23 +1495,7 @@ export async function getDeletionRequest(code) {
 export const sqlGetDeletionRequest = getDeletionRequest;
 
 /**
- * Synchronizes and exports current state to database/data.json mirror
- */
-export async function syncExportToJson(providedData = null) {
-  try {
-    const data = providedData || (await getFullData());
-    if (data) {
-      fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(data, null, 2), 'utf-8');
-    }
-  } catch (err) {
-    console.warn('[Firebase] Could not export mirror to data.json:', err.message);
-  }
-}
-
-export const sqlSyncExportToJson = syncExportToJson;
-
-/**
- * Writes updated memory state directly into Firestore collections and disk mirror
+ * Writes updated application state directly into SQLite tables.
  */
 export async function saveFullDb(data) {
   if (!data) return false;
@@ -1521,81 +1503,263 @@ export async function saveFullDb(data) {
   memoryCache = data;
   memoryCacheTime = Date.now();
 
-  const db = getFirestoreDb();
-  if (db) {
-    try {
-      const now = new Date().toISOString();
-      const batch = db.batch();
+  const db = getSqliteDb();
+  const now = new Date().toISOString();
 
+  try {
+    withTransaction(db, () => {
       if (data.business) {
-        batch.set(db.collection('businesses').doc('b101-0001'), {
-          ...data.business,
-          updatedAt: now
-        }, { merge: true });
+        const b = data.business;
+        db.prepare(`
+          INSERT INTO businesses (
+            id, user_id, name, description, industry, support_email, support_email_verified,
+            support_phone, address, timezone, business_hours, currency, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            name = excluded.name,
+            description = excluded.description,
+            industry = excluded.industry,
+            support_email = excluded.support_email,
+            support_email_verified = excluded.support_email_verified,
+            support_phone = excluded.support_phone,
+            address = excluded.address,
+            timezone = excluded.timezone,
+            business_hours = excluded.business_hours,
+            currency = excluded.currency,
+            updated_at = excluded.updated_at
+        `).run(
+          b.id || 'b101-0001',
+          data.user?.id || 'u101-0001',
+          b.name || '',
+          b.description || '',
+          b.industry || '',
+          b.supportEmail || '',
+          b.supportEmailVerified ? 1 : 0,
+          b.supportPhone || '',
+          b.address || '',
+          b.timezone || 'UTC',
+          b.businessHours || '',
+          b.currency || 'USD',
+          now,
+          now
+        );
       }
-      if (data.user) {
-        batch.set(db.collection('users').doc(data.user.id || 'u101-0001'), {
-          ...data.user,
-          updatedAt: now
-        }, { merge: true });
+
+      if (data.user && data.user.email) {
+        const u = data.user;
+        db.prepare(`
+          INSERT INTO users (
+            id, email, full_name, role, is_email_verified, email_verified_at,
+            onboarding_completed, onboarding_status, onboarding_skipped, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(id) DO UPDATE SET
+            email = excluded.email,
+            full_name = excluded.full_name,
+            role = excluded.role,
+            is_email_verified = excluded.is_email_verified,
+            email_verified_at = excluded.email_verified_at,
+            onboarding_completed = excluded.onboarding_completed,
+            onboarding_status = excluded.onboarding_status,
+            onboarding_skipped = excluded.onboarding_skipped,
+            updated_at = excluded.updated_at
+        `).run(
+          u.id || 'u101-0001',
+          u.email.toLowerCase(),
+          u.fullName || u.full_name || '',
+          u.role || 'owner',
+          u.isEmailVerified || u.is_email_verified ? 1 : 0,
+          u.emailVerifiedAt || u.email_verified_at || null,
+          u.onboardingCompleted ?? u.onboarding_completed ? 1 : 0,
+          u.onboardingStatus || u.onboarding_status || 'onboarding_pending',
+          u.onboardingSkipped ?? u.onboarding_skipped ? 1 : 0,
+          now,
+          now
+        );
       }
-      if (data.automation) {
-        batch.set(db.collection('automation_settings').doc('b101-0001'), {
-          ...data.automation,
-          businessId: 'b101-0001',
-          updatedAt: now
-        }, { merge: true });
+
+      if (data.automation || data.linkedDevice) {
+        const a = data.automation || {};
+        const ld = data.linkedDevice || {};
+        db.prepare(`
+          INSERT INTO automation_settings (
+            business_id, user_id, auto_reply_enabled, welcome_message, followup_delay_hours,
+            followup_message, confidence_threshold, auto_replies_json, auto_reply_to_all,
+            ai_instructions, linked_device_json, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(business_id) DO UPDATE SET
+            auto_reply_enabled = excluded.auto_reply_enabled,
+            welcome_message = excluded.welcome_message,
+            followup_delay_hours = excluded.followup_delay_hours,
+            followup_message = excluded.followup_message,
+            confidence_threshold = excluded.confidence_threshold,
+            auto_replies_json = excluded.auto_replies_json,
+            auto_reply_to_all = excluded.auto_reply_to_all,
+            ai_instructions = excluded.ai_instructions,
+            linked_device_json = excluded.linked_device_json,
+            updated_at = excluded.updated_at
+        `).run(
+          'b101-0001',
+          data.user?.id || 'u101-0001',
+          a.autoReplyEnabled !== false ? 1 : 0,
+          a.welcomeMessage || 'Hello! Thank you for contacting us. How can we help you today?',
+          Number(a.followupDelayHours) || 4,
+          a.followupMessage || 'Hi! Just following up to see if you have any questions.',
+          Number(a.confidenceThreshold) || 0.75,
+          JSON.stringify(a.autoReplies || {}),
+          a.autoReplyToAll !== false ? 1 : 0,
+          a.aiInstructions || '',
+          JSON.stringify(ld),
+          now
+        );
       }
+
       if (data.whatsapp) {
-        batch.set(db.collection('whatsapp_connections').doc('b101-0001'), {
-          ...data.whatsapp,
-          businessId: 'b101-0001',
-          updatedAt: now
-        }, { merge: true });
+        const w = data.whatsapp;
+        const existingWa = db
+          .prepare('SELECT encrypted_access_token FROM whatsapp_connections WHERE business_id = ?')
+          .get('b101-0001');
+
+        db.prepare(`
+          INSERT INTO whatsapp_connections (
+            business_id, id, user_id, status, connection_type, connection_status, provider,
+            business_name, phone_number, phone_number_id, waba_id, share_link, custom_greeting,
+            encrypted_access_token, webhook_verified, is_sandbox, quality_rating,
+            messaging_limit_tier, verified_name, linked_jid, graph_api_version,
+            last_connected_at, last_disconnected_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(business_id) DO UPDATE SET
+            status = excluded.status,
+            connection_type = excluded.connection_type,
+            connection_status = excluded.connection_status,
+            provider = excluded.provider,
+            business_name = excluded.business_name,
+            phone_number = excluded.phone_number,
+            phone_number_id = excluded.phone_number_id,
+            waba_id = excluded.waba_id,
+            share_link = excluded.share_link,
+            custom_greeting = excluded.custom_greeting,
+            webhook_verified = excluded.webhook_verified,
+            is_sandbox = excluded.is_sandbox,
+            quality_rating = excluded.quality_rating,
+            messaging_limit_tier = excluded.messaging_limit_tier,
+            verified_name = excluded.verified_name,
+            linked_jid = excluded.linked_jid,
+            graph_api_version = excluded.graph_api_version,
+            last_connected_at = excluded.last_connected_at,
+            last_disconnected_at = excluded.last_disconnected_at,
+            updated_at = excluded.updated_at
+        `).run(
+          'b101-0001',
+          w.id || 'waconn-b101-0001',
+          data.user?.id || 'u101-0001',
+          w.status || 'not_connected',
+          w.connectionType || w.connection_type || 'none',
+          w.connectionStatus || w.connection_status || 'disconnected',
+          w.provider || 'meta_cloud_api',
+          w.businessName || w.business_name || '',
+          w.phoneNumber || w.phone_number || '',
+          w.phoneNumberId || w.phone_number_id || '',
+          w.wabaId || w.waba_id || '',
+          w.shareLink || w.share_link || '',
+          w.customGreeting || w.custom_greeting || '',
+          existingWa?.encrypted_access_token ?? null,
+          w.webhookVerified ? 1 : 0,
+          w.isSandbox ? 1 : 0,
+          w.qualityRating || 'HIGH',
+          w.messagingLimitTier || 'TIER_1K (1,000 conversations/24h)',
+          w.verifiedName || '',
+          w.linkedJid || null,
+          w.graphApiVersion || 'v21.0',
+          w.lastConnectedAt || null,
+          w.lastDisconnectedAt || null,
+          now
+        );
       }
+
       if (Array.isArray(data.conversations)) {
         for (const conv of data.conversations) {
-          batch.set(db.collection('conversations').doc(conv.id), {
-            ...conv,
-            updatedAt: conv.updatedAt || now
-          }, { merge: true });
+          db.prepare(`
+            INSERT INTO conversations (
+              id, business_id, user_id, contact_name, phone_number, raw_phone, whatsapp_id,
+              status, needs_attention, is_human_assigned, assigned_to, last_message_preview,
+              last_message_time, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(id) DO UPDATE SET
+              contact_name = excluded.contact_name,
+              phone_number = excluded.phone_number,
+              raw_phone = excluded.raw_phone,
+              whatsapp_id = excluded.whatsapp_id,
+              status = excluded.status,
+              needs_attention = excluded.needs_attention,
+              is_human_assigned = excluded.is_human_assigned,
+              assigned_to = excluded.assigned_to,
+              last_message_preview = excluded.last_message_preview,
+              last_message_time = excluded.last_message_time,
+              updated_at = excluded.updated_at
+          `).run(
+            conv.id,
+            'b101-0001',
+            'u101-0001',
+            conv.contactName || 'Customer',
+            conv.phoneNumber || '',
+            conv.rawPhone || '',
+            conv.whatsappId || '',
+            conv.status || 'new',
+            conv.needsAttention ? 1 : 0,
+            conv.isHumanAssigned ? 1 : 0,
+            conv.assignedTo || 'AI Assistant',
+            conv.lastMessagePreview || '',
+            conv.lastMessageTime || '',
+            conv.updatedAt || now
+          );
+
+          if (Array.isArray(conv.messages)) {
+            for (const m of conv.messages) {
+              upsertMessageRow(db, conv.id, m, now);
+            }
+          }
         }
       }
+
       if (Array.isArray(data.dataDeletionRequests)) {
         for (const r of data.dataDeletionRequests.slice(0, 30)) {
-          batch.set(db.collection('data_deletion_requests').doc(r.confirmationCode), r, { merge: true });
+          if (!r?.confirmationCode) continue;
+          db.prepare(`
+            INSERT INTO data_deletion_requests (
+              id, confirmation_code, user_id, identifier, request_type, reason,
+              status, source, details, retention_exceptions, requested_at, completed_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(confirmation_code) DO UPDATE SET
+              status = excluded.status,
+              details = excluded.details,
+              retention_exceptions = excluded.retention_exceptions,
+              completed_at = excluded.completed_at
+          `).run(
+            r.id || `del-${r.confirmationCode}`,
+            r.confirmationCode,
+            r.userId || null,
+            r.identifier || '',
+            r.requestType || 'customer_conversation_purge',
+            r.reason || '',
+            r.status || 'completed',
+            r.source || 'web_form',
+            r.details || '',
+            r.retentionExceptions || '',
+            r.requestedAt || now,
+            r.completedAt || null
+          );
         }
       }
-
-      await batch.commit();
-    } catch (err) {
-      console.warn('[Firebase] saveFullDb batch sync warning:', err.message);
-    }
+    });
+  } catch (err) {
+    console.warn('[SQLite] saveFullDb transaction warning:', err.message);
   }
-
-  // Also write local mirror to data.json
-  try {
-    fs.writeFileSync(INITIAL_JSON_FILE, JSON.stringify(data, null, 2), 'utf-8');
-  } catch (e) {}
 
   return true;
 }
 
-// Re-export WhatsApp Marketing & Growth Database operations
+// Re-export WhatsApp Device Connection, Onboarding & Credential Encryption operations
 export {
-  getMarketingCustomers,
-  getMarketingCampaigns,
-  getMarketingTemplates,
-    getMarketingOverviewStats,
-  addMarketingCustomer,
-  updateMarketingCustomer,
-  deleteMarketingCustomer,
-  importMarketingCustomers,
-  optOutCustomer,
-  createMarketingCampaign,
-  updateMarketingCampaign,
-    deleteMarketingCampaign,
-    recordMarketingMessageStatus,
   connectWhatsAppAccount,
   disconnectWhatsAppAccount,
   getWhatsAppDeviceStatus,
@@ -1607,25 +1771,9 @@ export {
   getOnboardingState,
   switchWhatsAppConnectionMode,
   encryptCredential,
-  decryptCredential,
-  DEFAULT_SEED_CUSTOMERS,
-  DEFAULT_SEED_CAMPAIGNS,
-  DEFAULT_MARKETING_TEMPLATES
+  decryptCredential
 };
 
-export const sqlGetMarketingCustomers = getMarketingCustomers;
-export const sqlAddMarketingCustomer = addMarketingCustomer;
-export const sqlUpdateMarketingCustomer = updateMarketingCustomer;
-export const sqlDeleteMarketingCustomer = deleteMarketingCustomer;
-export const sqlImportMarketingCustomers = importMarketingCustomers;
-export const sqlOptOutCustomer = optOutCustomer;
-export const sqlGetMarketingCampaigns = getMarketingCampaigns;
-export const sqlCreateMarketingCampaign = createMarketingCampaign;
-export const sqlUpdateMarketingCampaign = updateMarketingCampaign;
-export const sqlDeleteMarketingCampaign = deleteMarketingCampaign;
-export const sqlRecordMarketingMessageStatus = recordMarketingMessageStatus;
-export const sqlGetMarketingTemplates = getMarketingTemplates;
-export const sqlGetMarketingOverviewStats = getMarketingOverviewStats;
 export const sqlConnectWhatsAppAccount = connectWhatsAppAccount;
 export const sqlDisconnectWhatsAppAccount = disconnectWhatsAppAccount;
 export const sqlGetWhatsAppDeviceStatus = getWhatsAppDeviceStatus;

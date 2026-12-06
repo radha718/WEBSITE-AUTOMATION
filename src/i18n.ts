@@ -66,30 +66,18 @@ export const translations = {
 
     // Dashboard Header & Nav
     dash_overview: "Overview",
-    dash_customers: "Customers",
     dash_inbox: "Inbox",
-    dash_campaigns: "Campaigns",
-    dash_creator: "Message Creator",
     dash_ai: "AI Assistant",
-    dash_marketing: "Marketing & Growth",
     dash_kb: "Knowledge Base",
     dash_automation: "Automation",
     dash_settings: "Settings",
     dash_view_website: "View Website",
     dash_signout: "Sign Out",
-    dash_promote_btn: "Promote Business",
     dash_wa_not_connected: "Not Connected",
     dash_wa_connected: "WhatsApp Live",
     dash_wa_sandbox: "Sandbox Connected",
 
     // Marketing Module Tabs
-    mkt_tab_overview: "Marketing Overview",
-    mkt_tab_promote: "Promote My Business",
-    mkt_tab_creator: "Message Creator",
-    mkt_tab_ai: "AI Marketing Assistant",
-    mkt_tab_broadcast: "Broadcast Campaigns",
-    mkt_tab_customers: "Customers & Consent",
-    mkt_tab_connection: "Device Connection",
 
     // First-Time Login Onboarding
     onboarding_title: "Connect Your WhatsApp",
@@ -228,30 +216,18 @@ export const translations = {
 
     // Dashboard Header & Nav
     dash_overview: "अवलोकन",
-    dash_customers: "ग्राहक",
     dash_inbox: "इनबॉक्स",
-    dash_campaigns: "अभियान",
-    dash_creator: "संदेश निर्माता",
     dash_ai: "एआई सहायक",
-    dash_marketing: "मार्केटिंग एवं ग्रोथ",
     dash_kb: "नॉलेज बेस",
     dash_automation: "ऑटोमेशन",
     dash_settings: "सेटिंग्स",
     dash_view_website: "वेबसाइट देखें",
     dash_signout: "साइन आउट",
-    dash_promote_btn: "बिजनेस प्रमोट करें",
     dash_wa_not_connected: "कनेक्ट नहीं है",
     dash_wa_connected: "व्हाट्सएप चालू है",
     dash_wa_sandbox: "सैंडबॉक्स कनेक्टेड",
 
     // Marketing Module Tabs
-    mkt_tab_overview: "मार्केटिंग अवलोकन",
-    mkt_tab_promote: "मेरा बिजनेस प्रमोट करें",
-    mkt_tab_creator: "मैसेज क्रिएटर",
-    mkt_tab_ai: "एआई मार्केटिंग असिस्टेंट",
-    mkt_tab_broadcast: "ब्रॉडकास्ट कैंपेन",
-    mkt_tab_customers: "ग्राहक एवं सहमति",
-    mkt_tab_connection: "डिवाइस कनेक्शन",
 
     // First-Time Login Onboarding
     onboarding_title: "अपना व्हाट्सएप कनेक्ट करें",
